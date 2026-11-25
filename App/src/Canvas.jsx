@@ -6027,6 +6027,38 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     renameCanvas(cid, newName);
   };
 
+  // ── Tableros favoritos ──
+  // Para saltar a un tablero muy metido sin bajar nivel a nivel. La marca va
+  // en el propio lienzo (`favorito: true`): viaja con su proyecto (bóveda,
+  // Drive, el enlace para ver) sin otra lista que guardar, y si el tablero se
+  // borra, su marca se va con él. Solo se miran los lienzos de ESTE proyecto.
+  // El camino se busca al pulsar, no al pintar: el tablero pudo cambiar de sitio.
+  const favoritos = useMemoCanvas(() => {
+    const lienzos = lienzosDelProyecto(canvases);
+    return Object.keys(lienzos)
+      .filter(cid => cid !== projectId && lienzos[cid] && lienzos[cid].favorito)
+      .map(cid => ({ id: cid, label: window.pickLang(lienzos[cid].title, lang) || window.t('Tablero', 'Board') }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [canvases, projectId, lang]);
+  const esFavorito = (cid) => !!(cid && canvases[cid] && canvases[cid].favorito);
+  const cambiaFavorito = (cid) => {
+    if (!cid || cid === projectId) return;
+    const ahora = !esFavorito(cid);
+    setCanvases(prev => prev[cid] ? { ...prev, [cid]: { ...prev[cid], favorito: ahora } } : prev);
+    window.playAudioTone && window.playAudioTone('click');
+    window.showToast && window.showToast(ahora
+      ? window.t('Tablero añadido a favoritos: lo tienes en la ruta de arriba.', 'Board added to favourites: find it in the path at the top.')
+      : window.t('Tablero quitado de favoritos.', 'Board removed from favourites.'));
+  };
+  const irAFavorito = (cid) => {
+    const camino = caminoHasta(canvases, cid);
+    if (!camino) return;
+    setStack(camino);
+    setTransition('entering');
+    setTimeout(() => setTransition(null), 350);
+    window.playAudioTone && window.playAudioTone('board_open');
+  };
+
   if (!current) return <div style={{padding:40}}>Canvas not found</div>;
 
   const matchesSearch = (item) => {
@@ -6306,6 +6338,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         lang={lang} setLang={setLang}
         theme={theme} setTheme={setTheme}
         crumbs={crumbs} onCrumb={onCrumb} onCrumbRename={onCrumbRename}
+        favoritos={favoritos} onFavorito={irAFavorito}
+        actualFavorito={stack.length > 1 ? esFavorito(currentId) : null}
+        onCambiaFavorito={stack.length > 1 && !soloVer ? () => cambiaFavorito(currentId) : null}
         onSettingsClick={onSettingsClick}
         onManualSync={onManualSync}
         isSyncingDrive={isSyncingDrive}
@@ -7556,6 +7591,12 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                   {window.t('Recortar imagen', 'Crop Image')}
                 </button>
               )}
+              {it.type === 'image' && it.src && window.odiCopiaImagen && (
+                <button onClick={()=>{ window.odiCopiaImagen(it); setContextMenu(null); }}>
+                  <span className="material-symbols-rounded">content_paste</span>
+                  {window.t('Copiar imagen', 'Copy image')}
+                </button>
+              )}
               {it.type === 'doc' && (
                 <button onClick={()=>{ setDocOpen({ id: it.id }); setContextMenu(null); }}>
                   <span className="material-symbols-rounded">edit_note</span>
@@ -7566,6 +7607,12 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                 <button onClick={()=>{ openBoard(it.canvasId, it.id); setContextMenu(null); }}>
                   <span className="material-symbols-rounded">open_in_full</span>
                   {window.t('Abrir tablero', 'Open board')}
+                </button>
+              )}
+              {it.type === 'board' && it.canvasId && canvases[it.canvasId] && !soloVer && (
+                <button onClick={()=>{ cambiaFavorito(it.canvasId); setContextMenu(null); }}>
+                  <span className="material-symbols-rounded" style={esFavorito(it.canvasId) ? { fontVariationSettings: "'FILL' 1" } : undefined}>star</span>
+                  {esFavorito(it.canvasId) ? window.t('Quitar de favoritos', 'Remove from favourites') : window.t('Añadir a favoritos', 'Add to favourites')}
                 </button>
               )}
               {/* La carpeta donde está el archivo (imagen, audio, vídeo, archivo,

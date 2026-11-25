@@ -190,6 +190,9 @@ function Topbar({
   lang, setLang,
   theme, setTheme,
   crumbs, onCrumb, onCrumbRename,
+  // Tableros favoritos del proyecto (ver Canvas.jsx): la lista sale en el
+  // desplegable de la ruta y la estrella de al lado marca el tablero actual.
+  favoritos, onFavorito, actualFavorito, onCambiaFavorito,
   activeTool, setActiveTool,
   onHome,
   onUndo, onRedo, canUndo, canRedo,
@@ -380,7 +383,7 @@ function Topbar({
             ? <div className="crumb-chip" style={{background: actual.chipColor}}/>
             : <span className="material-symbols-rounded crumb-pill-home">home</span>}
           <span className="crumb-pill-label">{actual.label}</span>
-          {crumbs.length > 1 && (
+          {(crumbs.length > 1 || (favoritos && favoritos.length > 0)) && (
             <span className="material-symbols-rounded crumb-pill-caret">
               {pathOpen ? 'expand_less' : 'expand_more'}
             </span>
@@ -409,10 +412,37 @@ function Topbar({
                   )}
                 </button>
               ))}
+              {favoritos && favoritos.length > 0 && (
+                <>
+                  <div className="crumb-path-title crumb-fav-title">{window.t('Favoritos', 'Favourites')}</div>
+                  {favoritos.map(f => (
+                    <button
+                      key={'fav-' + f.id}
+                      className={`crumb-path-item ${f.id === actual.id ? 'current' : ''}`}
+                      onClick={() => { setPathOpen(false); if (f.id !== actual.id) onFavorito(f.id); }}
+                      title={f.label}
+                    >
+                      <span className="material-symbols-rounded crumb-fav-star" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
+                      <span className="crumb-path-label">{f.label}</span>
+                    </button>
+                  ))}
+                </>
+              )}
             </div>
           </>
         )}
       </div>
+      {/* Marcar el tablero en el que estás como favorito. */}
+      {onCambiaFavorito && (
+        <button
+          className={`crumb-fav ${actualFavorito ? 'on' : ''}`}
+          onClick={onCambiaFavorito}
+          title={actualFavorito ? window.t('Quitar este tablero de favoritos', 'Remove this board from favourites') : window.t('Añadir este tablero a favoritos', 'Add this board to favourites')}
+          aria-pressed={!!actualFavorito}
+        >
+          <span className="material-symbols-rounded" style={actualFavorito ? { fontVariationSettings: "'FILL' 1" } : undefined}>star</span>
+        </button>
+      )}
 
       {/* Solo ver (el enlace para ver): se dice arriba, donde se mira. Lo que
           edita (los nodos, deshacer, compartir…) lo esconde styles.css. */}

@@ -33,7 +33,7 @@
     <link rel="icon" type="image/png" href="./Icon/Icon.png" />
     <link rel="stylesheet" href="./lib/fonts.css" />
     <link rel="stylesheet" href="./lib/github.min.css" />
-    <link rel="stylesheet" href="./src/styles.css?v=248" />
+    <link rel="stylesheet" href="./src/styles.css?v=249" />
     
     <!-- Google Analytics (GA4).
          Se envía a DOS propiedades a propósito:
@@ -170,7 +170,7 @@
         position: fixed; inset: 0; z-index: 999999;
         display: flex; flex-direction: column; align-items: center; justify-content: center;
         background: #F4F3EF;
-        transition: opacity 550ms ease;
+        transition: opacity 280ms ease;
         overflow: hidden; font-family: 'Aileron', system-ui, sans-serif;
       }
       #odi-splash.odi-dark { background: #232123; }
@@ -246,14 +246,33 @@
       } catch (e) {}
       // La app llama a esto cuando terminó de montar; respeta un mínimo visible
       window.__odiSplashStart = Date.now();
+      // Librerías pesadas que solo usan unos pocos botones (abrir un Word o un
+      // Excel en el nodo de archivo, bajar un documento en PDF): se cargan la
+      // primera vez que se piden y no al arrancar. Devuelve una promesa.
+      window.odiLib = (function () {
+        var rutas = { mammoth: './lib/mammoth.browser.min.js', xlsx: './lib/xlsx.full.min.js', html2pdf: './lib/html2pdf.bundle.min.js' };
+        var hechas = {};
+        return function (nombre) {
+          if (!hechas[nombre]) {
+            hechas[nombre] = new Promise(function (ok, mal) {
+              var s = document.createElement('script');
+              s.src = rutas[nombre];
+              s.onload = function () { ok(); };
+              s.onerror = function () { delete hechas[nombre]; mal(new Error('no se pudo cargar ' + nombre)); };
+              document.head.appendChild(s);
+            });
+          }
+          return hechas[nombre];
+        };
+      })();
       window.__hideSplash = function () {
         var el = document.getElementById('odi-splash');
         if (!el) return;
         var elapsed = Date.now() - (window.__odiSplashStart || 0);
-        var wait = Math.max(0, 900 - elapsed); // mínimo ~0.9s para que no parpadee
+        var wait = Math.max(0, 250 - elapsed); // un mínimo corto para que no parpadee (era 0,9 s: con el arranque rápido, la espera la ponía la pantalla de carga)
         setTimeout(function () {
           el.style.opacity = '0';
-          setTimeout(function () { el.remove(); }, 600);
+          setTimeout(function () { el.remove(); }, 300);
         }, wait);
       };
       // Respaldo: si algo impidiera que la app llame a __hideSplash, quitarlo a los 12s
@@ -269,82 +288,84 @@
     <script src="./lib/react-dom.production.min.js"></script>
     <!-- Los iconos: tiene que ir justo detrás de React y antes de cualquier .jsx,
          porque cambia React.createElement para pintar cada icono con su dibujo. -->
-    <script src="./src/iconos/iconos.js?v=248"></script>
+    <script src="./src/iconos/iconos.js?v=249"></script>
     <script src="./lib/babel.min.js"></script>
     <script src="./lib/highlight.min.js"></script>
-    <script src="./lib/mammoth.browser.min.js"></script>
-    <script src="./lib/xlsx.full.min.js"></script>
-    <script src="./lib/html2pdf.bundle.min.js"></script>
+    <!-- Word, Excel y PDF (2,4 MB entre las tres) ya no van aquí: casi nadie
+         abre un .docx al arrancar y se traducían en cada apertura. Las pide
+         window.odiLib la primera vez que hacen falta (ver más arriba). -->
 
-    <!-- Firebase SDKs (compatibles con scripts en el navegador) -->
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <!-- Firebase (10.8.0) va DENTRO, no de gstatic.com: era una espera a
+         internet en cada arranque, antes de pintar nada (y sin red, hasta que
+         fallara). Es la misma copia que ya llevaba el APK. -->
+    <script src="./lib/firebase/firebase-app-compat.js"></script>
+    <script src="./lib/firebase/firebase-firestore-compat.js"></script>
+    <script src="./lib/firebase/firebase-auth-compat.js"></script>
 
     <!-- Antes que nada: marca <html data-mobile/data-touch> (de lo que cuelga
          todo el CSS responsive) y traduce gestos táctiles a eventos de ratón. -->
-    <script src="./boveda.js?v=248"></script>
-    <script src="./src/touch.js?v=248"></script>
-    <script src="./src/search.js?v=248"></script>
-    <script src="./src/links.js?v=248"></script>
-    <script src="./src/graph.js?v=248"></script>
-    <script src="./src/drive.js?v=248"></script>
-    <script src="./src/draw.js?v=248"></script>
-    <script src="./src/analytics.js?v=248"></script>
-    <script src="./src/sync.js?v=248"></script>
-    <script src="./src/nube.js?v=248"></script>
-    <script src="./src/vista.js?v=248"></script>
-    <script src="./src/realtime.js?v=248"></script>
-    <script src="./src/patrocinio.js?v=248"></script>
-    <script src="./src/cursor.js?v=248"></script>
-    <script src="./src/calendario-logica.js?v=248"></script>
-    <script src="./src/flecha-recta.js?v=248"></script>
-    <script src="./src/drive-fallos.js?v=248"></script>
-    <script src="./src/google-movil.js?v=248"></script>
-    <script src="./src/progreso.js?v=248"></script>
-    <script src="./src/plantillas.js?v=248"></script>
-    <script src="./src/color-logica.js?v=248"></script>
-    <script src="./src/ejecuta-codigo.js?v=248"></script>
-    <script src="./src/galeria-miniaturas.js?v=248"></script>
-    <script src="./src/cuadricula.js?v=248"></script>
-    <script src="./src/recorte-logica.js?v=248"></script>
-    <script src="./src/actualizacion-logica.js?v=248"></script>
-    <script src="./src/incrustados.js?v=248"></script>
-    <script src="./src/markdown.js?v=248"></script>
+    <script src="./boveda.js?v=249"></script>
+    <script src="./src/touch.js?v=249"></script>
+    <script src="./src/search.js?v=249"></script>
+    <script src="./src/links.js?v=249"></script>
+    <script src="./src/graph.js?v=249"></script>
+    <script src="./src/drive.js?v=249"></script>
+    <script src="./src/draw.js?v=249"></script>
+    <script src="./src/analytics.js?v=249"></script>
+    <script src="./src/sync.js?v=249"></script>
+    <script src="./src/nube.js?v=249"></script>
+    <script src="./src/vista.js?v=249"></script>
+    <script src="./src/realtime.js?v=249"></script>
+    <script src="./src/patrocinio.js?v=249"></script>
+    <script src="./src/cursor.js?v=249"></script>
+    <script src="./src/calendario-logica.js?v=249"></script>
+    <script src="./src/flecha-recta.js?v=249"></script>
+    <script src="./src/drive-fallos.js?v=249"></script>
+    <script src="./src/google-movil.js?v=249"></script>
+    <script src="./src/progreso.js?v=249"></script>
+    <script src="./src/plantillas.js?v=249"></script>
+    <script src="./src/color-logica.js?v=249"></script>
+    <script src="./src/ejecuta-codigo.js?v=249"></script>
+    <script src="./src/galeria-miniaturas.js?v=249"></script>
+    <script src="./src/cuadricula.js?v=249"></script>
+    <script src="./src/recorte-logica.js?v=249"></script>
+    <script src="./src/actualizacion-logica.js?v=249"></script>
+    <script src="./src/incrustados.js?v=249"></script>
+    <script src="./src/markdown.js?v=249"></script>
     <!-- Los otros nueve idiomas: ver src/idiomas/traduce.js -->
-    <script src="./src/idiomas/traduce.js?v=248"></script>
-    <script src="./src/idiomas/frases.js?v=248"></script>
-    <script src="./src/idiomas/fr.js?v=248"></script>
-    <script src="./src/idiomas/de.js?v=248"></script>
-    <script src="./src/idiomas/it.js?v=248"></script>
-    <script src="./src/idiomas/pt.js?v=248"></script>
-    <script src="./src/idiomas/zh.js?v=248"></script>
-    <script src="./src/idiomas/ja.js?v=248"></script>
-    <script src="./src/idiomas/ko.js?v=248"></script>
-    <script src="./src/idiomas/ar.js?v=248"></script>
-    <script src="./src/idiomas/ru.js?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/data.js?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/items.jsx?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/Connector.jsx?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/ColorPicker.jsx?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/Calendario.jsx?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/Carpeta.jsx?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/Ruleta.jsx?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/Galeria.jsx?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/Progreso.jsx?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/Ventana.jsx?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/Corona.jsx?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/Topbar.jsx?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/ContextSidebar.jsx?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/TextFormatSidebar.jsx?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/DocModal.jsx?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/SearchPalette.jsx?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/GraphView.jsx?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/Home.jsx?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/DrawOverlay.jsx?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/Minimapa.jsx?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/EnlaceServicio.jsx?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/Canvas.jsx?v=248"></script>
-    <script type="text/babel" data-presets="react" src="./src/app.jsx?v=248"></script>
+    <script src="./src/idiomas/traduce.js?v=249"></script>
+    <script src="./src/idiomas/frases.js?v=249"></script>
+    <script src="./src/idiomas/fr.js?v=249"></script>
+    <script src="./src/idiomas/de.js?v=249"></script>
+    <script src="./src/idiomas/it.js?v=249"></script>
+    <script src="./src/idiomas/pt.js?v=249"></script>
+    <script src="./src/idiomas/zh.js?v=249"></script>
+    <script src="./src/idiomas/ja.js?v=249"></script>
+    <script src="./src/idiomas/ko.js?v=249"></script>
+    <script src="./src/idiomas/ar.js?v=249"></script>
+    <script src="./src/idiomas/ru.js?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/data.js?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/items.jsx?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/Connector.jsx?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/ColorPicker.jsx?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/Calendario.jsx?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/Carpeta.jsx?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/Ruleta.jsx?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/Galeria.jsx?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/Progreso.jsx?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/Ventana.jsx?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/Corona.jsx?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/Topbar.jsx?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/ContextSidebar.jsx?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/TextFormatSidebar.jsx?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/DocModal.jsx?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/SearchPalette.jsx?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/GraphView.jsx?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/Home.jsx?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/DrawOverlay.jsx?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/Minimapa.jsx?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/EnlaceServicio.jsx?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/Canvas.jsx?v=249"></script>
+    <script type="text/babel" data-presets="react" src="./src/app.jsx?v=249"></script>
   </body>
 </html>

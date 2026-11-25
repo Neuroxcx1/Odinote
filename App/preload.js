@@ -29,6 +29,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   carpetaElegir: (desde) => ipcRenderer.invoke('carpeta-elegir', desde),
   carpetaLeer: (ruta) => ipcRenderer.invoke('carpeta-leer', ruta),
   carpetaAbrir: (ruta) => ipcRenderer.invoke('carpeta-abrir', ruta),
+  // Los bytes de un PNG al portapapeles del sistema («Copiar imagen»).
+  copiaImagen: (bytes) => ipcRenderer.invoke('imagen:copiar', bytes),
   // Copiar las imágenes de un tablero a la carpeta del proyecto en que se convierte.
   fetchImageBase64: (url) => ipcRenderer.invoke('fetch-image-base64', url),
   // carpeta: la del proyecto dentro de la bóveda; sin ella va al 'media' común.

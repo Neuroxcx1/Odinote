@@ -87,7 +87,8 @@ fs.copyFileSync(path.join(APP, 'boveda.js'), path.join(WWW, 'boveda.js'));
 
 // Firebase, guardado en vendor/ y no bajado al vuelo: una compilación no puede
 // depender de que gstatic.com conteste hoy.
-copiaArbol(path.join(VENDOR, 'firebase'), path.join(WWW, 'lib', 'firebase'));
+// Desde la build 249 viaja en App/lib/firebase (también el escritorio lo
+// lleva dentro), así que ya llega con lib/ y aquí no hay nada que copiar.
 
 // ── 3. Traducir el JSX y reescribir el index.html ──
 let html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
@@ -125,9 +126,11 @@ html = html.replace(/[ \t]*<script src="\.\/lib\/babel\.min\.js"><\/script>\r?\n
 // Firebase, de gstatic a la copia local.
 let firebaseCambiados = 0;
 html = html.replace(/https:\/\/www\.gstatic\.com\/firebasejs\/[0-9.]+\/(firebase-[a-z-]+\.js)/g, (_, archivo) => {
-  firebaseCambiados++;
   return './lib/firebase/' + archivo;
 });
+// Se cuentan las que quedan apuntando a la copia de dentro (index.html ya las
+// trae así desde la build 249).
+firebaseCambiados = (html.match(/\.\/lib\/firebase\/firebase-[a-z-]+\.js/g) || []).length;
 
 // Y la plataforma. Se marca con una bandera propia en vez de preguntar por
 // window.Capacitor: la bandera está puesta antes de que corra nada, y así no

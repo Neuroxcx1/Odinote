@@ -1978,7 +1978,7 @@ function isColorDark(hex) {
   return (0.299 * r + 0.587 * g + 0.114 * b) < 140;
 }
 
-function BoardItem({ item, lang, onUpdate, onOpenBoard, editing, getNestedItems, onStartEdit }) {
+function BoardItem({ item, lang, onUpdate, onOpenBoard, editing, getNestedItems, onStartEdit, favorito }) {
   const accent = window.resolveStickyColor ? window.resolveStickyColor(item.color || 'white') : '#FFFFFF';
   const darkAccent = isColorDark(accent);
   const nestedItems = getNestedItems ? getNestedItems(item.canvasId) : [];
@@ -2231,6 +2231,8 @@ function BoardItem({ item, lang, onUpdate, onOpenBoard, editing, getNestedItems,
               }}
             />
           )}
+          {/* Tablero favorito (la marca va en su lienzo: ver «Tableros favoritos» en Canvas.jsx). */}
+          {favorito && <span className="material-symbols-rounded board-fav" style={{ fontVariationSettings: "'FILL' 1" }} title={window.t('Tablero favorito', 'Favourite board')}>star</span>}
           <span className="board-count">{nestedItems.length}</span>
         </div>
         {item.showCaption && (
@@ -4266,7 +4268,11 @@ function renderOdf(entries, kind) {
 // docx → html (mammoth) · xlsx/ods → tabla (SheetJS) · pptx/odp → texto de las
 // diapositivas · odt → texto del documento. Resuelve null si no se puede.
 function renderOfficeFile(kind, src, ext) {
-  return fetchFileBytes(src).then(buf => {
+  // Las librerías ya no se cargan al arrancar (ver window.odiLib en index.html):
+  // se piden aquí, a la vez que los bytes del archivo.
+  const lib = kind === 'docx' ? 'mammoth' : 'xlsx';
+  const pideLib = window.odiLib ? window.odiLib(lib).catch(() => null) : Promise.resolve();
+  return Promise.all([fetchFileBytes(src), pideLib]).then(([buf]) => {
     if (kind === 'docx') {
       if (!window.mammoth) return null;
       return window.mammoth.convertToHtml({ arrayBuffer: buf }).then(r => r.value || '<p></p>');
@@ -5692,7 +5698,7 @@ window.rutaDeArchivo = function (archivo) {
 // a pintar el nodo cuando cambian. El progreso recibe todos los lienzos
 // (cuenta casillas de todo el proyecto) y el tablero el suyo (enseña lo que
 // tiene dentro); los demás, nada, y no se repintan cuando cambia otro nodo.
-function ItemRenderer({ item, lang, editing, callbacks }) {
+function ItemRenderer({ item, lang, editing, callbacks, lienzos }) {
   const cb = callbacks || {};
   const onUpdate = (patch) => {
     if (cb.updateItem) {
@@ -5707,7 +5713,7 @@ function ItemRenderer({ item, lang, editing, callbacks }) {
     case 'link':     return <LinkItem  item={item} lang={lang} editing={editing} onUpdate={onUpdate} onEndEdit={cb.endEdit}/>;
     case 'todo':     return <TodoItem  item={item} lang={lang} editing={editing} onUpdate={onUpdate} callbacks={cb}/>;
     case 'column':   return <ColumnItem item={item} lang={lang} editing={editing} onUpdate={onUpdate} callbacks={cb}/>;
-    case 'board':    return <BoardItem item={item} lang={lang} editing={editing} onUpdate={onUpdate} onOpenBoard={cb.openBoard} getNestedItems={cb.getNestedItems} onStartEdit={cb.startEdit}/>;
+    case 'board':    return <BoardItem item={item} lang={lang} editing={editing} onUpdate={onUpdate} onOpenBoard={cb.openBoard} getNestedItems={cb.getNestedItems} onStartEdit={cb.startEdit} favorito={!!(lienzos && lienzos.favorito)}/>;
     case 'doc':      return <DocItem   item={item} lang={lang} onOpenDoc={cb.openDoc}/>;
     case 'calendar': return window.CalendarItem ? <window.CalendarItem item={item} lang={lang} editing={editing} onUpdate={onUpdate}/> : null;
     case 'table':    return <TableItem item={item} lang={lang} editing={editing} onUpdate={onUpdate} selected={cb.isSelectedItem ? cb.isSelectedItem(item.id) : false} onSelectItem={cb.selectItem} onResize={cb.resizeItemSilent}/>;

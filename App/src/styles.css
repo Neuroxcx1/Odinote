@@ -1208,6 +1208,18 @@ html[data-ventana-fijada] [data-mueve-ventana]:active { cursor: grabbing; }
 }
 .crumb-back:hover { background: var(--bg); color: var(--ink); }
 .crumb-back .material-symbols-rounded { font-size: 19px; }
+/* La estrella de favoritos, al lado de la ruta (Topbar.jsx): gris como el
+   botón de volver y verde cuando el tablero ya es favorito. */
+.crumb-fav {
+  display: grid; place-items: center; flex: 0 0 auto;
+  width: 30px; height: 30px; border-radius: 8px; margin-left: 2px;
+  color: var(--ink-3); transition: background 120ms, color 120ms;
+}
+.crumb-fav:hover { background: var(--bg); color: var(--ink); }
+.crumb-fav.on { color: var(--olive); }
+.crumb-fav .material-symbols-rounded { font-size: 18px; }
+.crumb-fav-title { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line-soft, rgba(0,0,0,0.08)); }
+.crumb-fav-star { font-size: 15px; color: var(--olive); }
 /* El ancho lo manda el CONTENEDOR, no la pastilla. Un min-width en la pastilla
    no la protege: como el contenedor si se encoge, la pastilla se desbordaba y
    volvia a taparle el sitio a la barra de nodos. Reservando aqui, el flex del
@@ -3113,6 +3125,8 @@ body.odi-busy iframe { pointer-events: none !important; }
 .board-foot .board-foot-title:focus { outline: none; }
 
 .board-foot .board-count { font-family: var(--font-mono); font-size: 12px; color: inherit; opacity: 0.7; }
+/* Tablero favorito: una estrella pequeña antes del número de nodos. */
+.board-foot .board-fav { font-size: 15px; color: inherit; opacity: 0.85; flex: none; }
 
 /* ── Board inside a column: Milanote-style horizontal card (icon left, name + count right) ── */
 .board-in-column { cursor: pointer; }

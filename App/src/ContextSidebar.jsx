@@ -126,6 +126,43 @@ function odiAbreUbicacion(it) {
     );
   });
 }
+// ── Copiar la imagen al portapapeles del sistema ──
+// Para pegarla en otro programa (Photoshop, un chat, Word) sin ir a buscar el
+// archivo a la carpeta. Se copia la imagen entera, sin el recorte ni el espejo
+// del nodo: es «la imagen», no cómo se ve aquí. Los portapapeles solo entienden
+// PNG de verdad, así que se pasa siempre a PNG (un GIF pierde la animación).
+// En Electron se le da al proceso principal (clipboard.writeImage), que no pide
+// permisos ni que la página tenga el foco; en la web, navigator.clipboard.
+async function odiPngDeImagen(src) {
+  const url = window.resolveMediaSrc ? window.resolveMediaSrc(src) : src;
+  const blob = await (await fetch(url)).blob();
+  // Con createImageBitmap el lienzo no queda «manchado» aunque venga de fuera.
+  const bmp = await createImageBitmap(blob);
+  const c = document.createElement('canvas');
+  c.width = bmp.width; c.height = bmp.height;
+  c.getContext('2d').drawImage(bmp, 0, 0);
+  if (bmp.close) bmp.close();
+  return await new Promise((ok, mal) => c.toBlob(b => b ? ok(b) : mal(new Error('sin png')), 'image/png'));
+}
+async function odiCopiaImagen(it) {
+  const src = it && (it.src || it.srcLocal);
+  if (!src) return;
+  try {
+    const png = await odiPngDeImagen(src);
+    if (window.electronAPI && window.electronAPI.copiaImagen) {
+      const r = await window.electronAPI.copiaImagen(new Uint8Array(await png.arrayBuffer()));
+      if (!r || !r.ok) throw new Error((r && r.motivo) || 'sin copiar');
+    } else {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+    }
+    window.playAudioTone && window.playAudioTone('click');
+    window.showToast && window.showToast(window.t('Imagen copiada: pégala donde quieras.', 'Image copied: paste it anywhere.'));
+  } catch (e) {
+    console.warn('[Odinote] no se pudo copiar la imagen:', e);
+    window.showToast && window.showToast(window.t('No se pudo copiar la imagen.', 'The image could not be copied.'), 'error');
+  }
+}
+window.odiCopiaImagen = odiCopiaImagen;
 window.odiArchivoDe = odiArchivoDe;
 window.odiPuedeAbrirUbicacion = odiPuedeAbrirUbicacion;
 window.odiAbreUbicacion = odiAbreUbicacion;
@@ -448,7 +485,12 @@ function ContextSidebar({
   ];
   const DRAW_WIDTHS = [2, 4, 8, 14, 22];
 
+  // html2pdf ya no viene cargado de serie (window.odiLib en index.html).
   const downloadDocPdf = () => {
+    if (!window.html2pdf && window.odiLib) {
+      window.odiLib('html2pdf').then(downloadDocPdf).catch(() => {});
+      return;
+    }
     if (!window.html2pdf) return;
     const title = (window.pickLang ? window.pickLang(item.title, lang) : '') || 'documento';
     const bodyHtml = (window.pickLang ? window.pickLang(item.body, lang) : '') || '';
@@ -1541,6 +1583,17 @@ function ContextSidebar({
               >
                 <span className="material-symbols-rounded">crop_free</span>
                 <span>{window.t('Sin recorte', 'Uncrop')}</span>
+              </button>
+            )}
+            {/* La imagen al portapapeles, para pegarla en otro programa. */}
+            {item.src && (
+              <button
+                className="ctx-btn"
+                onClick={() => window.odiCopiaImagen(item)}
+                title={window.t('Copiar la imagen para pegarla en otro programa', 'Copy the image to paste it in another program')}
+              >
+                <span className="material-symbols-rounded">content_paste</span>
+                <span>{window.t('Copiar', 'Copy')}</span>
               </button>
             )}
             {/* Sacar la paleta de la imagen: se guarda entre las paletas del

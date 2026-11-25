@@ -232,16 +232,15 @@ function createWindow() {
     mainWindow.show();
   });
 
+  // Ya NO se vacía la caché al arrancar. Se puso cuando el código no llevaba
+  // marca de versión y salía el Canvas.jsx viejo; ahora cada archivo va con
+  // su ?v=NNN (marca-build.js) y el servidor dice qué se puede guardar.
+  // Vaciarla obligaba a leer y compilar otra vez todo el código en cada
+  // apertura (Chromium guarda el código ya compilado junto a la caché).
   const { session } = require('electron');
   if (session.defaultSession) {
     try {
-      session.defaultSession.clearCache();
       session.defaultSession.setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
-    } catch(e) {}
-  }
-  if (appWC() && appWC().session) {
-    try {
-      appWC().session.clearCache();
     } catch(e) {}
   }
 
@@ -407,17 +406,34 @@ function createWindow() {
     const filePath = path.join(__dirname, decodedPath);
     const ext = path.extname(filePath).toLowerCase();
 
-    logToFile(`HTTP Request: ${req.method} ${req.url} -> Resolved: ${filePath}`);
-
-    fs.readFile(filePath, (err, content) => {
-      if (err) {
-        logToFile(`[404] File not found or failed to read: ${filePath} (${err.message})`);
-        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-        res.end('404 Not Found');
-      } else {
-        res.writeHead(200, { 'Content-Type': mimeTypes[ext] || 'application/octet-stream' });
-        res.end(content);
+    // Lo que lleva ?v=NNN no cambia nunca con esa marca: se guarda para
+    // siempre. Lo demás (index.html, lib/) se guarda pero se pregunta cada vez,
+    // y si no cambió (misma huella de tamaño y fecha) se contesta 304 sin
+    // mandarlo. Así un arranque no vuelve a leer ni a compilar todo el código.
+    // Las imágenes de la bóveda (arriba) no entran: pueden cambiar sin nombre nuevo.
+    fs.stat(filePath, (errStat, st) => {
+      const huella = st ? '"' + st.size.toString(36) + '-' + Math.round(st.mtimeMs).toString(36) + '"' : null;
+      const cabeceras = { 'Content-Type': mimeTypes[ext] || 'application/octet-stream' };
+      if (huella) {
+        cabeceras['ETag'] = huella;
+        cabeceras['Cache-Control'] = /[?&]v=/.test(req.url) ? 'max-age=31536000, immutable' : 'no-cache';
+        if (req.headers['if-none-match'] === huella) {
+          res.writeHead(304, cabeceras);
+          res.end();
+          return;
+        }
       }
+      logToFile(`HTTP Request: ${req.method} ${req.url} -> Resolved: ${filePath}`);
+      fs.readFile(filePath, (err, content) => {
+        if (err) {
+          logToFile(`[404] File not found or failed to read: ${filePath} (${err.message})`);
+          res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end('404 Not Found');
+        } else {
+          res.writeHead(200, cabeceras);
+          res.end(content);
+        }
+      });
     });
   });
 
@@ -1035,6 +1051,22 @@ ipcMain.handle('carpeta-leer', async (event, ruta) => {
     return { ok: true, nombre: path.basename(ruta) || ruta, archivos, carpetas, muestras };
   } catch (err) {
     logToFile(`carpeta-leer failed: ${err.message}`);
+    return { ok: false, motivo: 'error' };
+  }
+});
+
+// «Copiar imagen» de un nodo: llega ya en PNG desde la página. Desde aquí no
+// hace falta que la ventana tenga el foco ni pedir permiso, y Windows la recibe
+// como imagen de verdad (se pega en Paint, Photoshop, WhatsApp…).
+ipcMain.handle('imagen:copiar', async (event, bytes) => {
+  try {
+    const { clipboard } = require('electron');
+    const img = nativeImage.createFromBuffer(Buffer.from(bytes));
+    if (img.isEmpty()) return { ok: false, motivo: 'vacia' };
+    clipboard.writeImage(img);
+    return { ok: true };
+  } catch (err) {
+    logToFile(`imagen:copiar failed: ${err.message}`);
     return { ok: false, motivo: 'error' };
   }
 });

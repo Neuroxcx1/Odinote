@@ -279,7 +279,7 @@
     stacks: "<g fill=\"none\" fill-rule=\"evenodd\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" transform=\"translate(2 4)\"><path d=\"m.5 8.5 8 4 8.017-4\"/><path d=\"m.5 4.657 8.008 3.843 8.009-3.843-8.009-4.157z\"/></g>",
     stadia_controller: "<path d=\"M6.5 6.5h8a3.5 3.5 0 0 1 3.4 2.7l1 4.5a2 2 0 0 1-3.5 1.7L14 14H7l-1.4 1.4a2 2 0 0 1-3.5-1.7l1-4.5a3.5 3.5 0 0 1 3.4-2.7z\"/><path d=\"M7 9v3M5.5 10.5h3\"/><circle fill=\"currentColor\" stroke=\"none\" cx=\"13.5\" cy=\"9.5\" r=\"0.8\"/><circle fill=\"currentColor\" stroke=\"none\" cx=\"15.2\" cy=\"11.5\" r=\"0.8\"/>",
     stairs: "<path d=\"M3.5 17.5V14h4v-3.5H11V7h3.5V3.5h3v14z\"/>",
-    star: "<path d=\"m7.5 11.5-5 3 2-5.131-4-3.869h5l2-5 2 5h5l-4 4 2 5z\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" transform=\"translate(3 3)\"/>",
+    star: "<path class=\"r\" d=\"m7.5 11.5-5 3 2-5.131-4-3.869h5l2-5 2 5h5l-4 4 2 5z\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" transform=\"translate(3 3)\"/>",
     star_border: "<path d=\"m7.5 11.5-5 3 2-5.131-4-3.869h5l2-5 2 5h5l-4 4 2 5z\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" transform=\"translate(3 3)\"/>",
     sticky_note_2: "<g fill=\"none\" fill-rule=\"evenodd\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" transform=\"translate(4 3)\"><path d=\"m12.5 12.5v-7l-5-5h-5c-1.1045695 0-2 .8954305-2 2v10c0 1.1045695.8954305 2 2 2h8c1.1045695 0 2-.8954305 2-2z\"/><path d=\"m7.5.5v3c0 1.1045695.8954305 2 2 2h3\"/></g>",
     stop: "<rect x=\"5\" y=\"5\" width=\"11\" height=\"11\" rx=\"1.5\" class=\"r\"/>",

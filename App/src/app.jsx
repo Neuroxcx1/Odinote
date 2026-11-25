@@ -47,7 +47,7 @@ try {
 
 // Marcador de build: si la consola no muestra esta versión, el navegador está
 // sirviendo JS cacheado (subir ?v= en index.html invalida la caché)
-window.ODINOTE_BUILD = '1.2.2-248';
+window.ODINOTE_BUILD = '1.2.2-249';
 console.log('[ODINOTE] Código cargado: ' + window.ODINOTE_BUILD);
 
 // Global shortcuts configuration
@@ -2465,9 +2465,9 @@ function App() {
       try {
         if (vaultPath && window.electronAPI) {
           const cleanCanvases = await saveBase64MediaLocally(canvases, vaultPath);
-          window.electronAPI.writeVault(vaultPath, sinCamposDelMomento({ view, lang, theme, projects, canvases: cleanCanvases, templatesVersion: 2 }), carpetasProyecto);
+          window.electronAPI.writeVault(vaultPath, sinCamposDelMomento({ view, lang, theme, projects, canvases: cleanCanvases, templatesVersion: 3 }), carpetasProyecto);
         } else {
-          saveStateToDB({ view, lang, theme, projects, canvases, templatesVersion: 2 });
+          saveStateToDB({ view, lang, theme, projects, canvases, templatesVersion: 3 });
         }
       } catch (err) {
         console.error('[SAVE] Local save failed:', err);
@@ -2681,9 +2681,9 @@ function App() {
         if (!e.loading && e.vaultPath) {
           // El mapa de carpetas de AHORA, no el del primer render: con uno viejo
           // los proyectos nuevos se quedaban sin carpeta.
-          await api.writeVault(e.vaultPath, sinCamposDelMomento({ view: e.view, lang: e.lang, theme: e.theme, projects: e.projects, canvases: e.canvases, templatesVersion: 2 }), e.carpetas);
+          await api.writeVault(e.vaultPath, sinCamposDelMomento({ view: e.view, lang: e.lang, theme: e.theme, projects: e.projects, canvases: e.canvases, templatesVersion: 3 }), e.carpetas);
         } else if (!e.loading) {
-          await saveStateToDB({ view: e.view, lang: e.lang, theme: e.theme, projects: e.projects, canvases: e.canvases, templatesVersion: 2 });
+          await saveStateToDB({ view: e.view, lang: e.lang, theme: e.theme, projects: e.projects, canvases: e.canvases, templatesVersion: 3 });
         }
       } catch (err) {
         console.error('[SAVE] al cerrar:', err);
@@ -2697,9 +2697,9 @@ function App() {
     if (loading) return;
     const flush = () => {
       if (vaultPath && window.electronAPI) {
-        window.electronAPI.writeVault(vaultPath, sinCamposDelMomento({ view, lang, theme, projects, canvases, templatesVersion: 2 }), carpetasProyecto);
+        window.electronAPI.writeVault(vaultPath, sinCamposDelMomento({ view, lang, theme, projects, canvases, templatesVersion: 3 }), carpetasProyecto);
       } else {
-        saveStateToDB({ view, lang, theme, projects, canvases, templatesVersion: 2 });
+        saveStateToDB({ view, lang, theme, projects, canvases, templatesVersion: 3 });
       }
     };
     window.addEventListener('beforeunload', flush);
@@ -2730,7 +2730,7 @@ function App() {
         if (migrated.canvases) setCanvases(cleanCanvases(migrated.canvases));
       } else {
         // If empty / new folder, initialize it with the current active state
-        await window.electronAPI.writeVault(path, sinCamposDelMomento({ view, lang, theme, projects, canvases, templatesVersion: 2 }));
+        await window.electronAPI.writeVault(path, sinCamposDelMomento({ view, lang, theme, projects, canvases, templatesVersion: 3 }));
       }
     } catch (err) {
       // Que no se quede elegida: con la bóveda puesta y la lectura fallida, el
