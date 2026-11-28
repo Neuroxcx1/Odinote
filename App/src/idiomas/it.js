@@ -1294,4 +1294,5 @@ window.ODI_IDIOMAS.it = {
   1289: "Tre",
   1290: "Quattro",
   1291: "Si modifica il pannello con il bordo verde. Fai clic su un altro per modificarlo; con il doppio clic entri nelle sue lavagne. Clic destro su una lavagna: «Apri affiancato».",
+  1292: "In modifica",
 };

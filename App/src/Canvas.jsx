@@ -1135,11 +1135,19 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   const currentIdRef = useRefCanvas(currentId);
   currentIdRef.current = currentId;
 
+  const camaraForzadaRef = useRefCanvas(null);
   // Load saved camera when currentId changes
   useEffectCanvas(() => {
     setCroppingId(null);
     const saved = canvases[currentId];
-    if (saved && saved.pan && saved.scale !== undefined) {
+    // Al pasar a editar un panel de la pantalla dividida, lo que ese panel
+    // enseñaba (activaPanel).
+    const forzada = camaraForzadaRef.current;
+    camaraForzadaRef.current = null;
+    if (forzada && forzada.cid === currentId) {
+      setPan(forzada.pan);
+      setScale(forzada.scale);
+    } else if (saved && saved.pan && saved.scale !== undefined) {
       // Si el lienzo ya tiene cámara guardada se respeta tal cual, también en
       // móvil: es el zoom que el usuario dejó puesto.
       setPan(saved.pan);
@@ -6054,7 +6062,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   // `paneles` guarda el camino de cada panel; el del activo es la pila de
   // siempre (`stack`), así que su hueco en la lista se pone al día al cambiar
   // de panel. No se guarda en el proyecto: es cómo miras, no lo que hay.
-  const [division, setDivision] = useStateCanvas(null);   // { disp, paneles, activo }
+  const [division, setDivision] = useStateCanvas(null);   // { disp, paneles, camaras, activo }
   const caminoValido = (camino) => {
     const out = [];
     for (const cid of (camino || [])) {
@@ -6075,13 +6083,25 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       return { disp, paneles, activo };
     });
   };
-  const activaPanel = (i, camino) => {
+  // cam: lo que enseñaba ese panel (coordenadas del panel entero). El lienzo
+  // lo enseña igual en vez de saltar a la cámara guardada del tablero, que es
+  // la de pantalla completa (el usuario: «me cambia la vista con cada clic»).
+  // Y lo que enseñaba el activo pasa al panel que deja, por lo mismo.
+  const activaPanel = (i, camino, cam) => {
     if (!division || i === division.activo) return;
     const paneles = division.paneles.slice();
+    const camaras = (division.camaras || []).slice();
     paneles[division.activo] = stack;
+    camaras[division.activo] = { cid: currentId, x: pan.x, y: pan.y, s: scale };
     paneles[i] = camino;
-    setDivision({ ...division, paneles, activo: i });
-    setStack(caminoValido(camino));
+    camaras[i] = null;
+    setDivision({ ...division, paneles, camaras, activo: i });
+    const destino = caminoValido(camino);
+    if (cam && cam.cid === destino[destino.length - 1]) {
+      if (cam.cid === currentId) { setPan({ x: cam.x, y: cam.y }); setScale(cam.s); }
+      else camaraForzadaRef.current = { cid: cam.cid, pan: { x: cam.x, y: cam.y }, scale: cam.s };
+    }
+    setStack(destino);
     setSelected(null); setSelectedIds([]); setEditing(null);
   };
   const caminoDePanel = (i, camino) => {
@@ -6095,12 +6115,17 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   const cierraPanel = (i) => {
     if (!division) return;
     const paneles = division.paneles.slice();
+    const camaras = (division.camaras || []).slice();
     paneles[division.activo] = stack;
     paneles.splice(i, 1);
+    camaras.splice(i, 1);
     window.playAudioTone && window.playAudioTone('click');
+    // Cerrar el activo: pasa a editarse el que quede en su sitio.
+    const cerrandoActivo = i === division.activo;
+    const activo = cerrandoActivo ? Math.min(i, paneles.length - 1) : (division.activo > i ? division.activo - 1 : division.activo);
+    if (cerrandoActivo) setStack(caminoValido(paneles[activo]));
     if (paneles.length <= 1) { setDivision(null); return; }
-    const activo = division.activo > i ? division.activo - 1 : division.activo;
-    setDivision({ disp: window.disposicionPara(paneles.length, division.disp), paneles, activo });
+    setDivision({ disp: window.disposicionPara(paneles.length, division.disp), paneles, camaras, activo });
   };
   // «Abrir al lado» de un tablero: en el panel que se diga o en uno nuevo.
   const abreEnPanel = (camino, i) => {
@@ -7749,11 +7774,32 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           trail={camino}
           lang={lang}
           theme={theme}
-          onActivar={(c) => activaPanel(i, c)}
+          onActivar={(c, cam) => activaPanel(i, c, cam)}
+          camaraInicial={division.camaras ? division.camaras[i] : null}
           onTrail={(c) => caminoDePanel(i, c)}
           onCerrar={() => cierraPanel(i)}
         />
       ))}
+      {/* La cabecera del panel que se edita: la misma que la de los otros, con
+          su «atrás» para subir un nivel SOLO en este panel. Va encima del
+          lienzo, en su misma celda de la rejilla (no dentro: así no se mueve). */}
+      {division && (
+        <div className="panel-vista-cabeza panel-activo-cabeza" style={{ gridArea: window.ZONAS_DIVISION[division.activo] }}>
+          {stack.length > 1 && (
+            <button className="panel-vista-btn" onClick={() => goBackTo(stack.length - 2)} title={window.t('Volver al nivel anterior', 'Back one level')}>
+              <span className="material-symbols-rounded">arrow_back</span>
+            </button>
+          )}
+          <span className="panel-vista-titulo" title={crumbs.slice(1).map(c => c.label).join('  ›  ')}>{(crumbs[crumbs.length - 1] || {}).label}</span>
+          <span className="panel-activo-marca">
+            <span className="material-symbols-rounded">edit</span>
+            <span>{window.t('Editando', 'Editing')}</span>
+          </span>
+          <button className="panel-vista-btn" onClick={() => cierraPanel(division.activo)} title={window.t('Cerrar este panel', 'Close this pane')}>
+            <span className="material-symbols-rounded">close</span>
+          </button>
+        </div>
+      )}
       </div>
 
       {/* Doc fullscreen modal */}

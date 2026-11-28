@@ -50,7 +50,10 @@ function MiniDisposicion({ disp }) {
 window.MiniDisposicion = MiniDisposicion;
 
 // Un tablero que se ve pero no se edita aquí.
-function PanelVista({ canvases, trail, lang, theme, numero, onActivar, onTrail, onCerrar }) {
+// camaraInicial: lo que se veía en este sitio cuando era el panel activo, en
+// coordenadas del PANEL entero ({ cid, x, y, s }). Así, al dejar de editarlo,
+// se sigue viendo lo mismo y no salta.
+function PanelVista({ canvases, trail, lang, theme, numero, onActivar, onTrail, onCerrar, camaraInicial }) {
   const cuerpoRef = React.useRef(null);
   const [tam, setTam] = React.useState({ w: 0, h: 0 });
   // La cámara de este panel, por tablero: al entrar y volver se recupera.
@@ -93,6 +96,10 @@ function PanelVista({ canvases, trail, lang, theme, numero, onActivar, onTrail, 
     if (!cid || !tam.w || !tam.h) return;
     const guardada = camarasRef.current[cid];
     if (guardada) { setCam(guardada); return; }
+    if (camaraInicial && camaraInicial.cid === cid && cuerpoRef.current) {
+      setCam({ x: camaraInicial.x, y: camaraInicial.y - cuerpoRef.current.offsetTop, s: camaraInicial.s });
+      return;
+    }
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     items.forEach(it => {
       const def = window.defaultDims ? window.defaultDims(it.type) : { w: 200, h: 120 };
@@ -167,12 +174,15 @@ function PanelVista({ canvases, trail, lang, theme, numero, onActivar, onTrail, 
       gestoRef.current = null;
       if (g && !g.movido) {
         clearTimeout(esperaClicRef.current);
-        esperaClicRef.current = setTimeout(() => onActivar(camino), 260);
+        esperaClicRef.current = setTimeout(activa, 260);
       }
     };
     window.addEventListener('pointermove', mueve);
     window.addEventListener('pointerup', suelta);
   };
+  // Lo que se ve ahora, para que el lienzo de verdad lo enseñe igual.
+  const activa = () => onActivar(camino, cam && cuerpoRef.current
+    ? { cid, x: cam.x, y: cam.y + cuerpoRef.current.offsetTop, s: cam.s } : null);
   const dobleClic = (e) => {
     clearTimeout(esperaClicRef.current);
     const it = nodoEn(e.clientX, e.clientY);
@@ -180,7 +190,7 @@ function PanelVista({ canvases, trail, lang, theme, numero, onActivar, onTrail, 
       window.playAudioTone && window.playAudioTone('board_open');
       onTrail([...camino, it.canvasId]);
     } else {
-      onActivar(camino);
+      activa();
     }
   };
 
@@ -209,7 +219,7 @@ function PanelVista({ canvases, trail, lang, theme, numero, onActivar, onTrail, 
           </button>
         )}
         <span className="panel-vista-titulo" title={camino.map(titulo).join('  ›  ')}>{titulo(cid)}</span>
-        <button className="panel-vista-editar" onClick={() => onActivar(camino)} title={window.t('Editar este tablero', 'Edit this board')}>
+        <button className="panel-vista-editar" onClick={activa} title={window.t('Editar este tablero', 'Edit this board')}>
           <span className="material-symbols-rounded">edit</span>
           <span>{window.t('Editar aquí', 'Edit here')}</span>
         </button>

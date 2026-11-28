@@ -1294,4 +1294,5 @@ window.ODI_IDIOMAS.pt = {
   1289: "Três",
   1290: "Quatro",
   1291: "Edita-se o painel com a borda verde. Clique noutro para o editar; com duplo clique entra nos seus quadros. Clique direito num quadro: «Abrir ao lado».",
+  1292: "A editar",
 };

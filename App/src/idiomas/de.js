@@ -1294,4 +1294,5 @@ window.ODI_IDIOMAS.de = {
   1289: "Drei",
   1290: "Vier",
   1291: "Bearbeitet wird der Bereich mit dem grünen Rand. Klicke auf einen anderen, um ihn zu bearbeiten; mit Doppelklick gehst du in seine Boards. Rechtsklick auf ein Board: „Daneben öffnen“.",
+  1292: "Wird bearbeitet",
 };

@@ -1294,4 +1294,5 @@ window.ODI_FRASES = [
   /* 1289 */ ["Tres","Three"],
   /* 1290 */ ["Cuatro","Four"],
   /* 1291 */ ["Se edita el panel del borde verde. Haz clic en otro para editarlo; con doble clic entras en sus tableros. Con el clic derecho en un tablero: «Abrir al lado».","You edit the pane with the green border. Click another one to edit it; double-click to go into its boards. Right-click a board: \"Open side by side\"."],
+  /* 1292 */ ["Editando","Editing"],
 ];

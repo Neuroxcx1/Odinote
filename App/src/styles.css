@@ -9008,3 +9008,11 @@ html[data-mobile="1"][data-orient="landscape"] .plantillas-esquina { bottom: cal
 .division-ayuda { margin: 0; padding: 0 8px 4px; font-size: 11px; line-height: 1.4; color: var(--ink-3); }
 /* En el teléfono no cabe: ni el botón ni la división. */
 html[data-mobile="1"] .division-menu-caja { display: none; }
+/* La cabecera del panel que se edita: encima del lienzo, en su misma celda.
+   El margen deja ver el borde verde por los lados. */
+.panel-activo-cabeza { align-self: start; position: relative; z-index: 45; margin: 2.5px 2.5px 0; border-radius: 8px 8px 0 0; }
+.panel-activo-marca { display: flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 7px; font-size: 12px; font-weight: 700; color: var(--olive); flex: none; }
+.panel-activo-marca .material-symbols-rounded { font-size: 14px; }
+/* Lo que flota arriba del lienzo baja para no quedar bajo la cabecera. */
+.division.dividida > .canvas-wrap.panel-activo .mini-search,
+.division.dividida > .canvas-wrap.panel-activo .fijar-lienzo { top: 52px; }

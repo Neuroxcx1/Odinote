@@ -1294,4 +1294,5 @@ window.ODI_IDIOMAS.fr = {
   1289: "Trois",
   1290: "Quatre",
   1291: "On modifie le panneau à la bordure verte. Cliquez sur un autre pour le modifier ; double-cliquez pour entrer dans ses tableaux. Clic droit sur un tableau : « Ouvrir à côté ».",
+  1292: "En modification",
 };
