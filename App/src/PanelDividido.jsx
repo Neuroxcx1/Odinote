@@ -81,7 +81,9 @@ function PanelVista({ canvases, trail, lang, theme, numero, onActivar, onTrail, 
   const lienzo = cid ? canvases[cid] : null;
   const items = (lienzo && lienzo.items) || [];
 
-  React.useEffect(() => {
+  // Medida y cámara ANTES de pintar: si no, el panel salía vacío un fotograma
+  // al dejar de editarlo y luego aparecía de golpe (un brinco).
+  React.useLayoutEffect(() => {
     const el = cuerpoRef.current;
     if (!el || !window.ResizeObserver) return;
     const ro = new ResizeObserver(() => setTam({ w: el.clientWidth, h: el.clientHeight }));
@@ -92,7 +94,7 @@ function PanelVista({ canvases, trail, lang, theme, numero, onActivar, onTrail, 
 
   // Al cambiar de tablero (o al abrir el panel): su cámara de antes o, si no
   // hay, todo el contenido a la vista.
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     if (!cid || !tam.w || !tam.h) return;
     const guardada = camarasRef.current[cid];
     if (guardada) { setCam(guardada); return; }

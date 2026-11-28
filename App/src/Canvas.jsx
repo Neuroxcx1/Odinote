@@ -1137,7 +1137,10 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
 
   const camaraForzadaRef = useRefCanvas(null);
   // Load saved camera when currentId changes
-  useEffectCanvas(() => {
+  // Antes de pintar (useLayoutEffect): con useEffect se pintaba UN fotograma
+  // el tablero nuevo con la cámara del anterior y luego saltaba. Se notaba
+  // sobre todo al cambiar de panel en la pantalla dividida («hace un brinco»).
+  React.useLayoutEffect(() => {
     setCroppingId(null);
     const saved = canvases[currentId];
     // Al pasar a editar un panel de la pantalla dividida, lo que ese panel
