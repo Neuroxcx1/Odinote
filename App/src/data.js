@@ -2026,10 +2026,29 @@ window.changeBlockTag = function(editor, targetTag) {
 };
 
 // Web Audio API programmatical sound effects engine (ultra-low latency, zero external files)
+// UN solo AudioContext para todos los sonidos, que se suspende a los 3 s de
+// silencio. Antes cada sonido creaba el suyo y no se cerraba nunca: tras un rato
+// de uso había decenas de salidas de audio abiertas a la vez, cada una con su
+// flujo hacia Windows, y el audio de TODO el ordenador iba lento y distorsionado
+// (lo notó el usuario con música de fondo y Oddinote abierto). Suspendido no
+// tiene ningún flujo abierto.
+let odiAudioCtx = null;
+let odiAudioReposo = null;
+window.odiAudioCompartido = function () {
+  if (!odiAudioCtx || odiAudioCtx.state === 'closed') {
+    odiAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (odiAudioCtx.state === 'suspended') odiAudioCtx.resume().catch(() => {});
+  clearTimeout(odiAudioReposo);
+  odiAudioReposo = setTimeout(() => {
+    if (odiAudioCtx && odiAudioCtx.state === 'running') odiAudioCtx.suspend().catch(() => {});
+  }, 3000);
+  return odiAudioCtx;
+};
 window.playAudioTone = function(type) {
   if (window.isAudioMuted) return;
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = window.odiAudioCompartido();
     const now = ctx.currentTime;
     // Los tonos escalan con el deslizador de volumen (antes solo se respetaba el
     // silencio y todo sonaba igual de bajo). Con el volumen por defecto (0.5) los

@@ -39,13 +39,15 @@ const RULETA_RADIO_TEXTO = 60;
 // Cuántos resultados se recuerdan.
 const RULETA_HISTORIAL = 20;
 
-// Un solo reproductor para todos los "tic": el de la aplicación crea uno nuevo
-// en cada sonido, y una ruleta suena decenas de veces por vuelta.
+// Un solo reproductor para todos los "tic": una ruleta suena decenas de veces
+// por vuelta.
 let ruletaAudio = null;
 function ruletaSuena(tipo) {
   if (window.isAudioMuted) return;
   try {
-    ruletaAudio = ruletaAudio || new (window.AudioContext || window.webkitAudioContext)();
+    // El reproductor compartido de la aplicación (data.js), que se suspende
+    // solo en el silencio: uno propio quedaba abierto para siempre.
+    ruletaAudio = window.odiAudioCompartido ? window.odiAudioCompartido() : (ruletaAudio || new (window.AudioContext || window.webkitAudioContext)());
     const ctx = ruletaAudio;
     const k = (typeof window.audioVolume === 'number' ? window.audioVolume : 0.5) * 3.2;
     const ahora = ctx.currentTime;

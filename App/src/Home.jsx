@@ -670,6 +670,24 @@ function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, onCreat
                 <div style={{ fontSize: '11px', color: 'var(--text-soft, #595459)', wordBreak: 'break-all', fontFamily: 'monospace', background: 'var(--bg-main, #FAF8F6)', padding: '6px', borderRadius: '6px', border: '1px solid var(--line-soft, #E5E1DD)' }}>
                   {vaultPath}
                 </div>
+                {/* Abrir la carpeta de la bóveda en el explorador: antes solo
+                    se podía desconectar, y para llegar a los archivos había
+                    que buscar la ruta a mano. */}
+                {window.electronAPI.carpetaAbrir && (
+                  <button
+                    className="btn btn-ghost"
+                    style={{ width: '100%', padding: '6px 12px', fontSize: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', border: '1px solid var(--line-soft, #E5E1DD)', borderRadius: '6px', background: 'transparent', cursor: 'pointer', color: 'var(--text, #1A1A1A)' }}
+                    onClick={() => {
+                      window.playAudioTone && window.playAudioTone('click');
+                      window.electronAPI.carpetaAbrir(vaultPath).then(r => {
+                        if (r && r.ok === false) window.showToast && window.showToast(window.t('No se pudo abrir la carpeta.', 'The folder could not be opened.'), 'error');
+                      });
+                    }}
+                  >
+                    <span className="material-symbols-rounded" style={{ fontSize: '16px' }}>folder_open</span>
+                    <span>{window.t('Abrir bóveda', 'Open vault')}</span>
+                  </button>
+                )}
                 <button
                   className="btn btn-ghost"
                   style={{ width: '100%', padding: '6px 12px', fontSize: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', border: '1px solid var(--line-soft, #E5E1DD)', borderRadius: '6px', background: 'transparent', cursor: 'pointer', color: 'var(--text, #1A1A1A)' }}

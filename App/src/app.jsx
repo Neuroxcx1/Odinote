@@ -47,7 +47,7 @@ try {
 
 // Marcador de build: si la consola no muestra esta versión, el navegador está
 // sirviendo JS cacheado (subir ?v= en index.html invalida la caché)
-window.ODINOTE_BUILD = '1.2.2-249';
+window.ODINOTE_BUILD = '1.2.2-250';
 console.log('[ODINOTE] Código cargado: ' + window.ODINOTE_BUILD);
 
 // Global shortcuts configuration
@@ -1089,7 +1089,10 @@ function App() {
     if (!sharingModalOpen || !salaCodigo) return;
     const lee = () => {
       const v = window.__odiVivo;
-      if (!v || !v.activa()) { setSalaGente([]); return; }
+      // Sin sala, la lista vacía de antes: con setSalaGente([]) cada segundo
+      // era una lista NUEVA y la aplicación entera se volvía a pintar una vez
+      // por segundo, para siempre, aunque nadie compartiera nada.
+      if (!v || !v.activa()) { setSalaGente(prev => (prev.length ? [] : prev)); return; }
       setSalaGente(v.participantes() || []);
       setSalaAnfitrion(!!v.soyAnfitrion());
     };

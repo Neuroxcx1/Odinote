@@ -193,6 +193,8 @@ function Topbar({
   // Tableros favoritos del proyecto (ver Canvas.jsx): la lista sale en el
   // desplegable de la ruta y la estrella de al lado marca el tablero actual.
   favoritos, onFavorito, actualFavorito, onCambiaFavorito,
+  // Pantalla dividida: la disposición actual ('1', '2v', '2h', '3', '4').
+  division, onDivision,
   activeTool, setActiveTool,
   onHome,
   onUndo, onRedo, canUndo, canRedo,
@@ -328,6 +330,8 @@ function Topbar({
 
   // Desplegable con el camino completo hasta donde estas.
   const [pathOpen, setPathOpen] = React.useState(false);
+  // Menú de la pantalla dividida.
+  const [divisionAbierta, setDivisionAbierta] = React.useState(false);
   const actual = crumbs[crumbs.length - 1] || { label: window.t('Inicio', 'Home') };
   // Al cambiar de tablero se cierra solo: si no, se quedaria abierto
   // enseniando una ruta que ya no es la actual.
@@ -442,6 +446,39 @@ function Topbar({
         >
           <span className="material-symbols-rounded" style={actualFavorito ? { fontVariationSettings: "'FILL' 1" } : undefined}>star</span>
         </button>
+      )}
+      {/* Pantalla dividida: hasta cuatro tableros a la vez. */}
+      {onDivision && window.MiniDisposicion && (
+        <div className="division-menu-caja">
+          <button
+            className={`crumb-fav division-btn ${division && division !== '1' ? 'on' : ''}`}
+            onClick={() => { setDivisionAbierta(o => !o); window.playAudioTone && window.playAudioTone('click'); }}
+            title={window.t('Dividir la pantalla: varios tableros a la vez', 'Split the screen: several boards at once')}
+          >
+            <span className="material-symbols-rounded">view_column</span>
+          </button>
+          {divisionAbierta && (
+            <>
+              <div className="crumb-path-scrim" onClick={() => setDivisionAbierta(false)}/>
+              <div className="division-menu">
+                <div className="crumb-path-title">{window.t('Pantalla dividida', 'Split screen')}</div>
+                <div className="division-opciones">
+                  {['1', '2v', '2h', '3', '4'].map(d => (
+                    <button
+                      key={d}
+                      className={`division-opcion ${(division || '1') === d ? 'actual' : ''}`}
+                      onClick={() => { setDivisionAbierta(false); onDivision(d); }}
+                      title={{ '1': window.t('Un solo tablero', 'One board'), '2v': window.t('Dos, lado a lado', 'Two, side by side'), '2h': window.t('Dos, uno encima del otro', 'Two, one above the other'), '3': window.t('Tres', 'Three'), '4': window.t('Cuatro', 'Four') }[d]}
+                    >
+                      <window.MiniDisposicion disp={d}/>
+                    </button>
+                  ))}
+                </div>
+                <p className="division-ayuda">{window.t('Se edita el panel del borde verde. Haz clic en otro para editarlo; con doble clic entras en sus tableros. Con el clic derecho en un tablero: «Abrir al lado».', 'You edit the pane with the green border. Click another one to edit it; double-click to go into its boards. Right-click a board: "Open side by side".')}</p>
+              </div>
+            </>
+          )}
+        </div>
       )}
 
       {/* Solo ver (el enlace para ver): se dice arriba, donde se mira. Lo que

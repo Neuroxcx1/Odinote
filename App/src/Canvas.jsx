@@ -6050,6 +6050,74 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       ? window.t('Tablero añadido a favoritos: lo tienes en la ruta de arriba.', 'Board added to favourites: find it in the path at the top.')
       : window.t('Tablero quitado de favoritos.', 'Board removed from favourites.'));
   };
+  // ── Pantalla dividida (hasta 4 tableros; ver PanelDividido.jsx) ──
+  // `paneles` guarda el camino de cada panel; el del activo es la pila de
+  // siempre (`stack`), así que su hueco en la lista se pone al día al cambiar
+  // de panel. No se guarda en el proyecto: es cómo miras, no lo que hay.
+  const [division, setDivision] = useStateCanvas(null);   // { disp, paneles, activo }
+  const caminoValido = (camino) => {
+    const out = [];
+    for (const cid of (camino || [])) {
+      if (!canvases[cid]) break;
+      out.push(cid);
+    }
+    return out.length && out[0] === projectId ? out : [projectId];
+  };
+  const ponDivision = (disp) => {
+    const n = window.DISPOSICIONES_DIVISION[disp].paneles;
+    window.playAudioTone && window.playAudioTone('click');
+    if (n <= 1) { setDivision(null); return; }
+    setDivision(d => {
+      const paneles = d ? d.paneles.slice(0, n) : [stack];
+      while (paneles.length < n) paneles.push([projectId]);
+      let activo = d ? d.activo : 0;
+      if (activo >= n) { activo = 0; setStack(caminoValido(paneles[0])); }
+      return { disp, paneles, activo };
+    });
+  };
+  const activaPanel = (i, camino) => {
+    if (!division || i === division.activo) return;
+    const paneles = division.paneles.slice();
+    paneles[division.activo] = stack;
+    paneles[i] = camino;
+    setDivision({ ...division, paneles, activo: i });
+    setStack(caminoValido(camino));
+    setSelected(null); setSelectedIds([]); setEditing(null);
+  };
+  const caminoDePanel = (i, camino) => {
+    setDivision(d => {
+      if (!d) return d;
+      const paneles = d.paneles.slice();
+      paneles[i] = camino;
+      return { ...d, paneles };
+    });
+  };
+  const cierraPanel = (i) => {
+    if (!division) return;
+    const paneles = division.paneles.slice();
+    paneles[division.activo] = stack;
+    paneles.splice(i, 1);
+    window.playAudioTone && window.playAudioTone('click');
+    if (paneles.length <= 1) { setDivision(null); return; }
+    const activo = division.activo > i ? division.activo - 1 : division.activo;
+    setDivision({ disp: window.disposicionPara(paneles.length, division.disp), paneles, activo });
+  };
+  // «Abrir al lado» de un tablero: en el panel que se diga o en uno nuevo.
+  const abreEnPanel = (camino, i) => {
+    window.playAudioTone && window.playAudioTone('board_open');
+    setDivision(d => {
+      if (!d) return { disp: '2v', paneles: [stack, camino], activo: 0 };
+      const paneles = d.paneles.slice();
+      if (i === 'nuevo') {
+        if (paneles.length >= 4) return d;
+        paneles.push(camino);
+        return { ...d, disp: window.disposicionPara(paneles.length, d.disp), paneles };
+      }
+      paneles[i] = camino;
+      return { ...d, paneles };
+    });
+  };
+
   const irAFavorito = (cid) => {
     const camino = caminoHasta(canvases, cid);
     if (!camino) return;
@@ -6341,6 +6409,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         favoritos={favoritos} onFavorito={irAFavorito}
         actualFavorito={stack.length > 1 ? esFavorito(currentId) : null}
         onCambiaFavorito={stack.length > 1 && !soloVer ? () => cambiaFavorito(currentId) : null}
+        division={division ? division.disp : '1'}
+        onDivision={!soloVer && window.PanelVista ? ponDivision : null}
         onSettingsClick={onSettingsClick}
         onManualSync={onManualSync}
         isSyncingDrive={isSyncingDrive}
@@ -6702,10 +6772,19 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         </div>
       )}
 
+      {/* La rejilla de la pantalla dividida. Siempre está, también con un solo
+          panel: si apareciera solo al dividir, el lienzo de abajo se montaría
+          de nuevo y perdería lo que ata a su elemento (la rueda, los gestos). */}
+      <div className={'division' + (division ? ' dividida' : '')} style={division ? {
+        gridTemplateAreas: window.DISPOSICIONES_DIVISION[division.disp].zonas,
+        gridTemplateColumns: window.DISPOSICIONES_DIVISION[division.disp].columnas,
+        gridTemplateRows: window.DISPOSICIONES_DIVISION[division.disp].filas,
+      } : undefined}>
       <div
         ref={surfaceRef}
-        className={wrapClass.join(' ')}
+        className={wrapClass.join(' ') + (division ? ' panel-activo' : '')}
         style={{
+          gridArea: division ? window.ZONAS_DIVISION[division.activo] : undefined,
           backgroundSize: `${cuadricula.paso * scale}px ${cuadricula.paso * scale}px`,
           // Medio paso hacia atrás: el triangulito va en el centro de su
           // baldosa, y así cae en los múltiplos del paso, que es donde se
@@ -7609,6 +7688,32 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                   {window.t('Abrir tablero', 'Open board')}
                 </button>
               )}
+              {/* Abrir el tablero en otro panel de la pantalla dividida. */}
+              {it.type === 'board' && it.canvasId && canvases[it.canvasId] && !soloVer && window.PanelVista && !(window.odiIsMobile && window.odiIsMobile()) && (() => {
+                const camino = [...stack, it.canvasId];
+                if (!division) return (
+                  <button onClick={()=>{ abreEnPanel(camino); setContextMenu(null); }}>
+                    <span className="material-symbols-rounded">view_column</span>
+                    {window.t('Abrir al lado', 'Open side by side')}
+                  </button>
+                );
+                return (
+                  <>
+                    {division.paneles.map((_, i) => i === division.activo ? null : (
+                      <button key={'en-' + i} onClick={()=>{ abreEnPanel(camino, i); setContextMenu(null); }}>
+                        <span className="material-symbols-rounded">view_column</span>
+                        {window.t(`Abrir en el panel ${i + 1}`, `Open in pane ${i + 1}`)}
+                      </button>
+                    ))}
+                    {division.paneles.length < 4 && (
+                      <button onClick={()=>{ abreEnPanel(camino, 'nuevo'); setContextMenu(null); }}>
+                        <span className="material-symbols-rounded">grid_view</span>
+                        {window.t('Abrir en un panel nuevo', 'Open in a new pane')}
+                      </button>
+                    )}
+                  </>
+                );
+              })()}
               {it.type === 'board' && it.canvasId && canvases[it.canvasId] && !soloVer && (
                 <button onClick={()=>{ cambiaFavorito(it.canvasId); setContextMenu(null); }}>
                   <span className="material-symbols-rounded" style={esFavorito(it.canvasId) ? { fontVariationSettings: "'FILL' 1" } : undefined}>star</span>
@@ -7635,6 +7740,20 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
             </div>
           );
         })()}
+      </div>
+      {division && window.PanelVista && division.paneles.map((camino, i) => i === division.activo ? null : (
+        <window.PanelVista
+          key={'panel-' + i}
+          numero={i}
+          canvases={canvases}
+          trail={camino}
+          lang={lang}
+          theme={theme}
+          onActivar={(c) => activaPanel(i, c)}
+          onTrail={(c) => caminoDePanel(i, c)}
+          onCerrar={() => cierraPanel(i)}
+        />
+      ))}
       </div>
 
       {/* Doc fullscreen modal */}
