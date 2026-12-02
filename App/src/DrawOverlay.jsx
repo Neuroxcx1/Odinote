@@ -27,6 +27,11 @@ function DrawOverlay({
   const drawingRef = React.useRef(null);
   const dragRef = React.useRef(null);
   const pointersRef = React.useRef(new Set());
+  // Con lápiz (Apple Pencil, el de Samsung o el de Wacom) los dedos ya no
+  // dibujan: la palma apoyada en el iPad llegaba como un segundo dedo, la capa
+  // lo tomaba por un pellizco y tiraba el trazo (discusión 14 de GitHub, «el
+  // dibujo no registra el Apple Pencil»). Sin probar en un iPad de verdad.
+  const lapizVistoRef = React.useRef(false);
 
   const strokesRef = React.useRef(strokes);
   strokesRef.current = strokes;
@@ -212,6 +217,13 @@ function DrawOverlay({
 
   const onPointerDown = (e) => {
     if (e.button != null && e.button !== 0) return;
+    if (e.pointerType === 'pen') {
+      lapizVistoRef.current = true;
+      // La palma que llegó antes que el lápiz no cuenta.
+      pointersRef.current.clear();
+    } else if (e.pointerType === 'touch' && lapizVistoRef.current) {
+      return;
+    }
     pointersRef.current.add(e.pointerId);
     // Mientras se pinta, la barra del dibujo se aparta (styles.css, .pintando;
     // solo en el teléfono, donde tapa media pantalla).
@@ -274,6 +286,8 @@ function DrawOverlay({
   };
 
   const onPointerMove = (e) => {
+    // Un dedo que no cuenta (la palma, con lápiz) no mueve nada.
+    if (e.pointerType === 'touch' && lapizVistoRef.current && !pointersRef.current.has(e.pointerId)) return;
     const drag = dragRef.current;
     if (toolRef.current.tool === 'eraser' && !drawingRef.current) paintRing(e);
     if (drag) {
@@ -310,6 +324,8 @@ function DrawOverlay({
   };
 
   const endPointer = (e) => {
+    // Levantar la palma no termina el trazo del lápiz.
+    if (!pointersRef.current.has(e.pointerId) && e.type !== 'pointerleave') return;
     pointersRef.current.delete(e.pointerId);
     if (!pointersRef.current.size) document.documentElement.classList.remove('pintando');
     const drag = dragRef.current;
@@ -333,6 +349,7 @@ function DrawOverlay({
   };
 
   const onPointerCancel = (e) => {
+    if (!pointersRef.current.has(e.pointerId)) return;
     pointersRef.current.delete(e.pointerId);
     if (!pointersRef.current.size) document.documentElement.classList.remove('pintando');
     drawingRef.current = null;

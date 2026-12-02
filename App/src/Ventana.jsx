@@ -395,6 +395,39 @@ function AjusteActualizaSola() {
 }
 
 window.AjusteActualizaSola = AjusteActualizaSola;
+
+// ── El corrector (Ajustes) ──
+// Dos interruptores, encendidos de fábrica: corregir solas las palabras
+// obvias y marcar la gramática en azul (src/escritura.js los lee de
+// localStorage en cada uso, así que no hace falta avisar a nadie).
+function AjusteCorrector() {
+  const { useState } = React;
+  const lee = (k) => { try { return localStorage.getItem(k) !== '0'; } catch (e) { return true; } };
+  const [auto, setAuto] = useState(() => lee('odinote.autocorrige'));
+  const [azul, setAzul] = useState(() => lee('odinote.gramatica_azul'));
+  const pon = (k, v, set) => {
+    set(v);
+    try { localStorage.setItem(k, v ? '1' : '0'); } catch (e) {}
+    window.playAudioTone && window.playAudioTone('click');
+  };
+  return (
+    <div className="ajuste-cuadricula">
+      <button type="button" role="switch" aria-checked={auto} className={'cuadricula-interruptor' + (auto ? ' on' : '')} onClick={() => pon('odinote.autocorrige', !auto, setAuto)}>
+        <span className="cuadricula-carril" aria-hidden="true"><i /></span>
+        <span>{window.t('Corregir solas las palabras obvias', 'Fix obvious words automatically')}</span>
+      </button>
+      <button type="button" role="switch" aria-checked={azul} className={'cuadricula-interruptor' + (azul ? ' on' : '')} onClick={() => pon('odinote.gramatica_azul', !azul, setAzul)}>
+        <span className="cuadricula-carril" aria-hidden="true"><i /></span>
+        <span>{window.t('Marcar la gramática en azul', 'Underline grammar in blue')}</span>
+      </button>
+      <p className="ajuste-escala-nota">
+        {window.t('Solo con la aplicación en español. Si corrige algo que no querías, pulsa Retroceso justo después y vuelve lo que escribiste. Todo se hace en tu ordenador: el texto no sale de él.',
+          'Only with the app in Spanish. If it fixes something you did not want, press Backspace right after and what you typed comes back. Everything happens on your computer: the text never leaves it.')}
+      </p>
+    </div>
+  );
+}
+window.AjusteCorrector = AjusteCorrector;
 window.BotonFijar = BotonFijar;
 window.useVentana = useVentana;
 window.AjusteEscala = AjusteEscala;

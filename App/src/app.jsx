@@ -47,7 +47,7 @@ try {
 
 // Marcador de build: si la consola no muestra esta versión, el navegador está
 // sirviendo JS cacheado (subir ?v= en index.html invalida la caché)
-window.ODINOTE_BUILD = '1.2.2-252';
+window.ODINOTE_BUILD = '1.3.0-253';
 console.log('[ODINOTE] Código cargado: ' + window.ODINOTE_BUILD);
 
 // Global shortcuts configuration
@@ -1734,7 +1734,18 @@ function App() {
             ? { range: sel.getRangeAt(0).cloneRange(), editor: sel.anchorNode && sel.anchorNode.parentElement }
             : null;
         } catch (e) { savedSelectionRef.current = null; }
-        setContextMenu(data);
+        // Las sugerencias de Hunspell, reordenadas (src/corrector.js: «lienso»
+        // daba liento antes que lienzo), y el error de gramática que haya
+        // debajo del clic (src/escritura.js).
+        let datos = data;
+        try {
+          if (datos && datos.misspelledWord && window.odiOrdenaSugerencias) {
+            datos = { ...datos, dictionarySuggestions: window.odiOrdenaSugerencias(datos.misspelledWord, datos.dictionarySuggestions || []) };
+          }
+          const g = window.odiGramaticaEnMenu && window.odiGramaticaEnMenu();
+          if (g) datos = { ...datos, gramatica: g };
+        } catch (e) {}
+        setContextMenu(datos);
       });
       
       const hideMenu = (e) => {
@@ -3708,6 +3719,25 @@ function App() {
           onMouseDown={(e) => e.stopPropagation()}
         >
           <div className="custom-context-menu-wrapper">
+            {/* Gramática (subrayado azul, src/escritura.js). */}
+            {contextMenu.gramatica && (
+              <>
+                <div className="ctx-menu-header ctx-menu-gramatica">
+                  <span className="material-symbols-rounded" style={{ fontSize: '14px' }}>spellcheck</span>
+                  <span>{contextMenu.gramatica.motivo}</span>
+                </div>
+                <div className="ctx-menu-suggestions">
+                  <button
+                    className="ctx-menu-item suggestion-btn"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => { window.odiAplicaGramatica(contextMenu.gramatica); setContextMenu(null); }}
+                  >
+                    <strong>{contextMenu.gramatica.cambio}</strong>
+                  </button>
+                </div>
+                <div className="ctx-menu-divider" />
+              </>
+            )}
             {contextMenu.misspelledWord && (
               <>
                 <div className="ctx-menu-header">
@@ -3946,6 +3976,17 @@ function App() {
                     )}
                   </p>
                   <window.PanelCuadricula />
+                </div>
+              )}
+
+              {/* El corrector (Ventana.jsx, AjusteCorrector): solo escritorio. */}
+              {window.AjusteCorrector && window.odiDiccionario && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{ fontWeight: '600', fontSize: '14px', color: 'var(--wine, #7B2D26)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>spellcheck</span>
+                    <span>{window.t('Corrector', 'Spell checker')}</span>
+                  </div>
+                  <window.AjusteCorrector />
                 </div>
               )}
 

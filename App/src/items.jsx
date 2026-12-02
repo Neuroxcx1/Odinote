@@ -4553,7 +4553,11 @@ function FileItem({ item, lang, onUpdate, onOpenFile }) {
                   <div className="file-icon" style={{ '--file-accent': meta.color }}><span className="file-icon-label">{meta.label}</span></div>
                   <span>{window.t('En la nube · doble clic para abrirlo', 'In the cloud · double-click to open')}</span>
                 </div>
-              : (yaSeMostro && <iframe title={item.name} src={srcVisor}/>)
+              // En el iPad y en Android un <iframe> no deja pasar de página (o ni
+              // pinta el PDF): ahí va el visor propio (src/VisorPdf.jsx).
+              : (yaSeMostro && (window.VisorPdf && window.odiPdfConVisorPropio && window.odiPdfConVisorPropio()
+                  ? <window.VisorPdf src={srcVisor}/>
+                  : <iframe title={item.name} src={srcVisor}/>))
           )}
           {/* Vídeo y audio se reproducen aquí mismo, en el lienzo.
               El reparto del ratón tiene truco: el reproductor necesita los
@@ -4716,7 +4720,9 @@ function FileViewerModal({ fileItem, lang, onClose }) {
           {kind === 'audio' && (
             <audio className="file-media" src={window.resolveMediaSrc(fileItem.src)} controls autoPlay/>
           )}
-          {kind === 'pdf' && <iframe title={fileItem.name} src={window.resolveMediaSrc(fileItem.src)}/>}
+          {kind === 'pdf' && (window.VisorPdf && window.odiPdfConVisorPropio && window.odiPdfConVisorPropio()
+            ? <window.VisorPdf src={window.resolveMediaSrc(fileItem.src)}/>
+            : <iframe title={fileItem.name} src={window.resolveMediaSrc(fileItem.src)}/>)}
           {kind === 'video' && <video src={window.resolveMediaSrc(fileItem.src)} controls autoPlay/>}
           {kind === 'audio' && (
             <div className="file-viewer-audio">

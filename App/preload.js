@@ -1,4 +1,13 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webFrame } = require('electron');
+
+// El diccionario del corrector de Chromium (Hunspell), para src/escritura.js:
+// saber si una palabra está bien y pedirle sus sugerencias, que luego se
+// reordenan (src/corrector.js). Va aparte de electronAPI para que se vea que
+// es solo lectura del diccionario.
+contextBridge.exposeInMainWorld('odiDiccionario', {
+  mal: (palabra) => { try { return webFrame.isWordMisspelled(String(palabra)); } catch (e) { return false; } },
+  sugiere: (palabra) => { try { return webFrame.getWordSuggestions(String(palabra)); } catch (e) { return []; } },
+});
 
 contextBridge.exposeInMainWorld('electronAPI', {
   selectFolder: () => ipcRenderer.invoke('select-folder'),

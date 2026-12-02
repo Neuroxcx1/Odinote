@@ -199,7 +199,7 @@ function TextFormatSidebar({ item, lang, onUpdate, onClose, variant }) {
       <button
         className={`ctx-btn ${colorOpen ? 'active' : ''}`}
         onClick={()=>setColorOpen(o=>!o)}
-        title={window.t('Color del texto', 'Text color')}
+        title={window.t('Color del texto (Ctrl+Mayús+K)', 'Text color (Ctrl+Shift+K)')}
       >
         <div className="ctx-letter" style={{
           fontWeight: 800,

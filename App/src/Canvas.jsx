@@ -847,6 +847,22 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     const proy = projects ? projects.find(p => p.id === projectId) : null;
     return pick(current.title) || pick(proy && proy.name) || 'Oddinote';
   };
+  // El tablero entero como imagen o PDF (src/exporta.js).
+  const exportaTablero = async (formato) => {
+    if (!window.OdiExporta || !surfaceRef.current) return;
+    const titulo = window.pickLang(current.title, lang) || window.t('Tablero', 'Board');
+    window.showToast && window.showToast(window.t('Preparando la exportación…', 'Preparing the export…'));
+    try {
+      await window.OdiExporta.tablero({ wrap: surfaceRef.current, items: current.items || [], titulo, formato });
+      window.playAudioTone && window.playAudioTone('create');
+    } catch (e) {
+      console.warn('[Odinote] no se pudo exportar el tablero:', e);
+      window.showToast && window.showToast(e && e.message === 'vacio'
+        ? window.t('Este tablero está vacío: no hay nada que exportar.', 'This board is empty: there is nothing to export.')
+        : window.t('No se pudo exportar el tablero.', 'The board could not be exported.'), 'error');
+    }
+  };
+
   const exportaMarkdown = () => {
     const M = window.OdiMarkdown;
     if (!M) return;
@@ -4117,6 +4133,15 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       id: co.id,
       ortho: (co.ortho || []).map(p => ({ x: p.x, y: p.y }))
     }));
+    // Los nodos contra los que alinear: todos menos los que se mueven (el
+    // arrastrado, la selección y lo que va dentro de un marco). Se calcula
+    // una vez: quietos durante el arrastre, y así alineacion.js guarda sus
+    // separaciones sin rehacerlas en cada movimiento.
+    const semueven = new Set([itemId, ...(multiStart || []).map(m => m.id), ...(frameChildrenStart || []).map(m => m.id)]);
+    const otrosParaGuias = (current.items || []).filter(o => !semueven.has(o.id) && o.type !== 'line').map(o => {
+      const d = defaultDims(o.type);
+      return { id: o.id, type: o.type, x: o.x, y: o.y, w: o.w !== undefined ? o.w : d.w, h: o.h !== undefined ? o.h : d.h };
+    });
     let moved = false;
     let wasSnappedX = false;
     let wasSnappedY = false;
@@ -4160,190 +4185,19 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         targetY = window.OdiCuadricula.pega(targetY, pasoCuadricula());
       }
 
+      // Guías de alinear y de espaciado (src/alineacion.js). Con el imán se
+      // callan: si mandaran las dos cosas, el nodo saltaría entre una y otra.
+      // El umbral son 8 px de PANTALLA: con poco zoom se pega igual de fácil.
+      const w = item.w !== undefined ? item.w : defaultDims(item.type).w;
+      const h = item.h !== undefined ? item.h : defaultDims(item.type).h;
       let activeGuidesX = [];
       let activeGuidesY = [];
-
-      // Smart alignment guides relative to other items (salvo con el imán)
-      const snapThreshold = 12;
-      const w = item.w || 200;
-      const h = item.h || 120;
-      let bestDiffX = snapThreshold;
-      let bestDiffY = snapThreshold;
-
-      const currentItems = iman ? [] : (current.items || []);
-      const MAX_ALIGN_DIST = 99999; // Constante de proximidad física perpendicular
-
-      for (const other of currentItems) {
-        if (other.id === itemId || other.type === 'line') continue;
-        const ow = other.w || 200;
-        const oh = other.h || 120;
-
-        // Solo alinear en X (guías verticales) si la distancia vertical entre centros es menor al umbral
-        const centerY = targetY + h / 2;
-        const otherCenterY = other.y + oh / 2;
-        const isNearY = Math.abs(centerY - otherCenterY) < MAX_ALIGN_DIST;
-
-        if (isNearY) {
-          // X alignments: left, center, right, left-to-right, right-to-left
-          const xOpts = [
-            { dragVal: targetX,       otherVal: other.x,        guideVal: other.x,        offset: 0 },
-            { dragVal: targetX + w,   otherVal: other.x + ow,   guideVal: other.x + ow,   offset: -w },
-            { dragVal: targetX,       otherVal: other.x + ow,   guideVal: other.x + ow,   offset: 0 },
-            { dragVal: targetX + w,   otherVal: other.x,        guideVal: other.x,        offset: -w }
-          ];
-          if (other.type !== 'frame') {
-            xOpts.push({ dragVal: targetX + w/2, otherVal: other.x + ow/2, guideVal: other.x + ow/2, offset: -w/2 });
-          }
-          for (const opt of xOpts) {
-            const diff = Math.abs(opt.dragVal - opt.otherVal);
-            if (diff < bestDiffX) {
-              bestDiffX = diff;
-              targetX = opt.otherVal + opt.offset;
-              activeGuidesX = [{
-                x: opt.guideVal,
-                y1: Math.min(targetY, other.y),
-                y2: Math.max(targetY + h, other.y + oh)
-              }];
-            }
-          }
-        }
-
-        // Solo alinear en Y (guías horizontales) si la distancia horizontal entre centros es menor al umbral
-        const centerX = targetX + w / 2;
-        const otherCenterX = other.x + ow / 2;
-        const isNearX = Math.abs(centerX - otherCenterX) < MAX_ALIGN_DIST;
-
-        if (isNearX) {
-          // Y alignments: top, middle, bottom, top-to-bottom, bottom-to-top
-          const yOpts = [
-            { dragVal: targetY,       otherVal: other.y,        guideVal: other.y,        offset: 0 },
-            { dragVal: targetY + h,   otherVal: other.y + oh,   guideVal: other.y + oh,   offset: -h },
-            { dragVal: targetY,       otherVal: other.y + oh,   guideVal: other.y + oh,   offset: 0 },
-            { dragVal: targetY + h,   otherVal: other.y,        guideVal: other.y,        offset: -h }
-          ];
-          if (other.type !== 'frame') {
-            yOpts.push({ dragVal: targetY + h/2, otherVal: other.y + oh/2, guideVal: other.y + oh/2, offset: -h/2 });
-          }
-          for (const opt of yOpts) {
-            const diff = Math.abs(opt.dragVal - opt.otherVal);
-            if (diff < bestDiffY) {
-              bestDiffY = diff;
-              targetY = opt.otherVal + opt.offset;
-              activeGuidesY = [{
-                y: opt.guideVal,
-                x1: Math.min(targetX, other.x),
-                x2: Math.max(targetX + w, other.x + ow)
-              }];
-            }
-          }
-        }
+      let spacing = [];
+      if (!iman && window.OdiAlineacion) {
+        const al = window.OdiAlineacion.calcula({ x: targetX, y: targetY, w, h, otros: otrosParaGuias, umbral: 8 / scale });
+        targetX = al.x; targetY = al.y;
+        activeGuidesX = al.guiasX; activeGuidesY = al.guiasY; spacing = al.espacios;
       }
-
-      // ── Equal-spacing guides (Canva/Miro-style): snap so the gaps to the nearest
-      //    same-row / same-column neighbours are equal, and draw bracket markers. ──
-      const spacing = [];
-      const SPACE_T = 8;
-      const rowMates = currentItems.filter(o => o.id !== itemId && o.type !== 'line'
-        && (targetY + h) > o.y + 4 && targetY < (o.y + (o.h || 120)) - 4);    // vertical overlap
-      const colMates = currentItems.filter(o => o.id !== itemId && o.type !== 'line'
-        && (targetX + w) > o.x + 4 && targetX < (o.x + (o.w || 200)) - 4);    // horizontal overlap
-
-      // Horizontal equal spacing
-      let hSnapped = false;
-      {
-        const Ls = rowMates.filter(o => (o.x + (o.w||200)) <= targetX + SPACE_T).sort((a,b)=>(b.x+(b.w||200))-(a.x+(a.w||200)));
-        const Rs = rowMates.filter(o => o.x >= targetX + w - SPACE_T).sort((a,b)=>a.x-b.x);
-        
-        // Scenario 1: Center (L <- Target -> R)
-        if (!hSnapped && Ls.length > 0 && Rs.length > 0) {
-          const L = Ls[0], R = Rs[0];
-          const lr = L.x + (L.w||200), rl = R.x;
-          const gapL = targetX - lr, gapR = rl - (targetX + w);
-          if (gapL > -SPACE_T && gapR > -SPACE_T && Math.abs(gapL - gapR) < SPACE_T * 2) {
-            const free = rl - lr - w;
-            targetX = lr + free / 2;
-            const gy = targetY + h / 2;
-            spacing.push({ x: lr, y: gy, w: targetX - lr, horizontal: true });
-            spacing.push({ x: targetX + w, y: gy, w: rl - (targetX + w), horizontal: true });
-            hSnapped = true;
-          }
-        }
-        // Scenario 2: Right of two (A -> B -> Target)
-        if (!hSnapped && Ls.length > 1) {
-          const B = Ls[0], A = Ls[1];
-          const gapAB = B.x - (A.x + (A.w||200));
-          const gapBTarget = targetX - (B.x + (B.w||200));
-          if (gapAB > 0 && gapBTarget > -SPACE_T && Math.abs(gapAB - gapBTarget) < SPACE_T * 2) {
-            targetX = B.x + (B.w||200) + gapAB;
-            const gy = targetY + h / 2;
-            spacing.push({ x: A.x + (A.w||200), y: gy, w: gapAB, horizontal: true });
-            spacing.push({ x: B.x + (B.w||200), y: gy, w: targetX - (B.x + (B.w||200)), horizontal: true });
-            hSnapped = true;
-          }
-        }
-        // Scenario 3: Left of two (Target -> A -> B)
-        if (!hSnapped && Rs.length > 1) {
-          const A = Rs[0], B = Rs[1];
-          const gapAB = B.x - (A.x + (A.w||200));
-          const gapTargetA = A.x - (targetX + w);
-          if (gapAB > 0 && gapTargetA > -SPACE_T && Math.abs(gapAB - gapTargetA) < SPACE_T * 2) {
-            targetX = A.x - gapAB - w;
-            const gy = targetY + h / 2;
-            spacing.push({ x: targetX + w, y: gy, w: A.x - (targetX + w), horizontal: true });
-            spacing.push({ x: A.x + (A.w||200), y: gy, w: gapAB, horizontal: true });
-            hSnapped = true;
-          }
-        }
-      }
-
-      // Vertical equal spacing
-      let vSnapped = false;
-      {
-        const Ts = colMates.filter(o => (o.y + (o.h||120)) <= targetY + SPACE_T).sort((a,b)=>(b.y+(b.h||120))-(a.y+(a.h||120)));
-        const Bns = colMates.filter(o => o.y >= targetY + h - SPACE_T).sort((a,b)=>a.y-b.y);
-        
-        // Scenario 1: Center (T <- Target -> B)
-        if (!vSnapped && Ts.length > 0 && Bns.length > 0) {
-          const T = Ts[0], Bn = Bns[0];
-          const tb = T.y + (T.h||120), bt = Bn.y;
-          const gapT = targetY - tb, gapB = bt - (targetY + h);
-          if (gapT > -SPACE_T && gapB > -SPACE_T && Math.abs(gapT - gapB) < SPACE_T * 2) {
-            const free = bt - tb - h;
-            targetY = tb + free / 2;
-            const gx = targetX + w / 2;
-            spacing.push({ x: gx, y: tb, h: targetY - tb, horizontal: false });
-            spacing.push({ x: gx, y: targetY + h, h: bt - (targetY + h), horizontal: false });
-            vSnapped = true;
-          }
-        }
-        // Scenario 2: Below two (A -> B -> Target)
-        if (!vSnapped && Ts.length > 1) {
-          const B = Ts[0], A = Ts[1];
-          const gapAB = B.y - (A.y + (A.h||120));
-          const gapBTarget = targetY - (B.y + (B.h||120));
-          if (gapAB > 0 && gapBTarget > -SPACE_T && Math.abs(gapAB - gapBTarget) < SPACE_T * 2) {
-            targetY = B.y + (B.h||120) + gapAB;
-            const gx = targetX + w / 2;
-            spacing.push({ x: gx, y: A.y + (A.h||120), h: gapAB, horizontal: false });
-            spacing.push({ x: gx, y: B.y + (B.h||120), h: targetY - (B.y + (B.h||120)), horizontal: false });
-            vSnapped = true;
-          }
-        }
-        // Scenario 3: Above two (Target -> A -> B)
-        if (!vSnapped && Bns.length > 1) {
-          const A = Bns[0], B = Bns[1];
-          const gapAB = B.y - (A.y + (A.h||120));
-          const gapTargetA = A.y - (targetY + h);
-          if (gapAB > 0 && gapTargetA > -SPACE_T && Math.abs(gapAB - gapTargetA) < SPACE_T * 2) {
-            targetY = A.y - gapAB - h;
-            const gx = targetX + w / 2;
-            spacing.push({ x: gx, y: targetY + h, h: A.y - (targetY + h), horizontal: false });
-            spacing.push({ x: gx, y: A.y + (A.h||120), h: gapAB, horizontal: false });
-            vSnapped = true;
-          }
-        }
-      }
-
       setGuides({ x: activeGuidesX, y: activeGuidesY, spacing });
 
       if (isMultiDrag && multiStart) {
@@ -4454,8 +4308,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       }
 
       // Snap sound feedback
-      const currentlySnappedX = (bestDiffX < snapThreshold);
-      const currentlySnappedY = (bestDiffY < snapThreshold);
+      const currentlySnappedX = activeGuidesX.length > 0 || spacing.some(sp => sp.horizontal);
+      const currentlySnappedY = activeGuidesY.length > 0 || spacing.some(sp => !sp.horizontal);
       if ((currentlySnappedX && !wasSnappedX) || (currentlySnappedY && !wasSnappedY)) {
         window.playAudioTone && window.playAudioTone('snap');
       }
@@ -7613,6 +7467,18 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
             {window.OdiMarkdown && !soloVer && (
               <>
                 <div className="ctx-sep"/>
+                {window.OdiExporta && (
+                  <>
+                    <button className="ctx-exporta-png" onClick={()=>{ setContextMenu(null); exportaTablero('png'); }}>
+                      <span className="material-symbols-rounded">image</span>
+                      {window.t('Exportar tablero como imagen (PNG)', 'Export board as image (PNG)')}
+                    </button>
+                    <button className="ctx-exporta-pdf" onClick={()=>{ setContextMenu(null); exportaTablero('pdf'); }}>
+                      <span className="material-symbols-rounded">picture_as_pdf</span>
+                      {window.t('Exportar tablero como PDF', 'Export board as PDF')}
+                    </button>
+                  </>
+                )}
                 <button className="ctx-md-exporta" onClick={()=>{ exportaMarkdown(); setContextMenu(null); }}>
                   <span className="material-symbols-rounded">download</span>
                   {window.t('Exportar a Markdown', 'Export to Markdown')}

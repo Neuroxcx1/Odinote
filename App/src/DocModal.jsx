@@ -1381,7 +1381,7 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
             <button
               className={`doc-color-btn ${pop && pop.kind === 'text' ? 'active' : ''}`}
               onClick={(e)=>abrePop('text', e)}
-              title={window.t('Color del texto', 'Text colour')}
+              title={window.t('Color del texto (Ctrl+Mayús+K)', 'Text colour (Ctrl+Shift+K)')}
             >
               <span className="material-symbols-rounded">format_color_text</span>
               <i className="doc-color-bar" style={{ background: ultimoColor.text }}/>
@@ -1389,7 +1389,7 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
             <button
               className={`doc-color-btn ${pop && pop.kind === 'mark' ? 'active' : ''}`}
               onClick={(e)=>abrePop('mark', e)}
-              title={window.t('Resaltar', 'Highlight')}
+              title={window.t('Resaltar (Ctrl+Mayús+H)', 'Highlight (Ctrl+Shift+H)')}
             >
               <span className="material-symbols-rounded">format_ink_highlighter</span>
               <i

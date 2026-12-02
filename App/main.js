@@ -321,6 +321,8 @@ function createWindow() {
       '.html': 'text/html; charset=utf-8',
       '.css': 'text/css; charset=utf-8',
       '.js': 'application/javascript; charset=utf-8',
+      // PDF.js va en módulos .mjs: sin su tipo, el navegador no los carga.
+      '.mjs': 'application/javascript; charset=utf-8',
       '.jsx': 'application/javascript; charset=utf-8',
       '.json': 'application/json; charset=utf-8',
       '.png': 'image/png',
