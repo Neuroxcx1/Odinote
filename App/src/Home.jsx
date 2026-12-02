@@ -393,7 +393,7 @@ function CampoIcono({ emoji, onCambio }) {
   );
 }
 
-function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, onCreate, onDelete, onRename, onRestore, onPurge, onToggleStar, onExport, onImport, vaultPath, onOpenVault, onCloseVault, updateAvailable, onUpdateClick, onSettingsClick, userProfile, esPatrocinador, onAbrirCorona, onUserClick, onJoinProjectClick, onTogglePublic, onManualSync, isSyncingDrive, needsDriveAuth, onSetFolder, onSetFolderMany, onRenameFolder, onDeleteFolder, onColorFolder }) {
+function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, canvases, onCreate, onDelete, onRename, onRestore, onPurge, onToggleStar, onExport, onImport, vaultPath, onOpenVault, onCloseVault, updateAvailable, onUpdateClick, onSettingsClick, userProfile, esPatrocinador, onAbrirCorona, onUserClick, onJoinProjectClick, onTogglePublic, onManualSync, isSyncingDrive, needsDriveAuth, onSetFolder, onSetFolderMany, onRenameFolder, onDeleteFolder, onColorFolder }) {
   const t = window.TRANSLATIONS[lang];
   const [query, setQuery] = useStateHome('');
   const [modal, setModal] = useStateHome(false);
@@ -1141,6 +1141,8 @@ function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, onCreat
           onSave={onRename}
           onTogglePublic={onTogglePublic}
           userProfile={userProfile}
+          canvases={canvases}
+          theme={theme}
         />
       )}
     </div>
@@ -1707,7 +1709,9 @@ function NewProjectModal({ lang, onClose, onCreate }) {
   );
 }
 
-function RenameProjectModal({ project, lang, onClose, onSave, onTogglePublic, userProfile }) {
+function RenameProjectModal({ project, lang, onClose, onSave, onTogglePublic, userProfile, canvases, theme }) {
+  // Exportar todo el proyecto en un PDF (src/ExportaProyecto.jsx).
+  const [exportando, setExportando] = useStateHome(false);
   const [name, setName]     = useStateHome(window.pickLang(project.name, lang));
   const [emoji, setEmoji]   = useStateHome(project.emoji || EMOJI_PRESETS[0]);
   const [cover, setCover]   = useStateHome(project.cover || COVER_PRESETS[0]);
@@ -1802,6 +1806,18 @@ function RenameProjectModal({ project, lang, onClose, onSave, onTogglePublic, us
             </button>
           </div>
         </div>
+
+        {/* Exportar el proyecto: una página de PDF por tablero. */}
+        {window.ModalExportaProyecto && canvases && canvases[project.id] && (
+          <button type="button" className="btn btn-ghost exporta-proyecto-abre" style={{ marginTop: '16px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }} onClick={() => setExportando(true)}>
+            <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>picture_as_pdf</span>
+            <span>{window.t('Exportar el proyecto en PDF…', 'Export the project as PDF…')}</span>
+          </button>
+        )}
+        {exportando && (
+          <window.ModalExportaProyecto projectId={project.id} canvases={canvases} lang={lang} theme={theme}
+            nombreProyecto={window.pickLang(project.name, lang)} onClose={() => setExportando(false)}/>
+        )}
 
         <div className="modal-actions" style={{ marginTop: '20px' }}>
           <button className="btn btn-ghost" onClick={onClose}>{window.t('Cancelar', 'Cancel')}</button>

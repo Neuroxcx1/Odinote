@@ -841,6 +841,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   // archivo (como la copia de seguridad: en el programa, Windows pregunta
   // dónde guardarlo). Importar convierte cada .md en un nodo Documento.
   const importaMdRef = useRefCanvas(null);
+  // La ventana de exportar varios tableros en un PDF (src/ExportaProyecto.jsx).
+  const [exportaVarios, setExportaVarios] = useStateCanvas(false);
   const importaMdEnRef = useRefCanvas({ x: 0, y: 0 });
   const tituloDelLienzo = () => {
     const pick = (v) => (v && typeof v === 'object') ? (v[lang] || v.es || v.en || '') : (v || '');
@@ -7477,6 +7479,12 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                       <span className="material-symbols-rounded">picture_as_pdf</span>
                       {window.t('Exportar tablero como PDF', 'Export board as PDF')}
                     </button>
+                    {window.ModalExportaProyecto && (
+                      <button className="ctx-exporta-varios" onClick={()=>{ setContextMenu(null); setExportaVarios(true); }}>
+                        <span className="material-symbols-rounded">picture_as_pdf</span>
+                        {window.t('Exportar varios tableros en un PDF…', 'Export several boards as one PDF…')}
+                      </button>
+                    )}
                   </>
                 )}
                 <button className="ctx-md-exporta" onClick={()=>{ exportaMarkdown(); setContextMenu(null); }}>
@@ -7670,6 +7678,11 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         </div>
       )}
       </div>
+
+      {exportaVarios && window.ModalExportaProyecto && (
+        <window.ModalExportaProyecto projectId={projectId} canvases={canvases} lang={lang} theme={theme}
+          nombreProyecto={(crumbs[1] || {}).label} onClose={() => setExportaVarios(false)}/>
+      )}
 
       {/* Doc fullscreen modal */}
       {docItem && (

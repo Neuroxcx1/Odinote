@@ -47,7 +47,7 @@ try {
 
 // Marcador de build: si la consola no muestra esta versión, el navegador está
 // sirviendo JS cacheado (subir ?v= en index.html invalida la caché)
-window.ODINOTE_BUILD = '1.2.3-254';
+window.ODINOTE_BUILD = '1.2.3-255';
 console.log('[ODINOTE] Código cargado: ' + window.ODINOTE_BUILD);
 
 // Global shortcuts configuration
@@ -3545,6 +3545,7 @@ function App() {
       lang={lang} setLang={setLang}
       theme={theme} setTheme={setTheme}
       projects={projects}
+      canvases={canvases}
       onOpenProject={openProject}
       onCreate={createProject}
       onDelete={deleteProject}

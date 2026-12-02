@@ -9027,3 +9027,13 @@ html[data-mobile="1"] .division-menu-caja { display: none; }
 .visor-pdf { width: 100%; height: 100%; overflow: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; box-sizing: border-box; background: #e9e7e3; }
 .visor-pdf-pagina { display: block; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.18); flex: none; }
 .visor-pdf-aviso { margin: auto; color: #595459; font-size: 13px; }
+
+/* Exportar varios tableros en un PDF (src/ExportaProyecto.jsx). */
+.exporta-proyecto-atajos { display: flex; gap: 8px; margin: 4px 0 8px; }
+.exporta-proyecto-lista { max-height: 320px; overflow: auto; border: 1.5px solid var(--line-soft); border-radius: 10px; padding: 4px 0; }
+.exporta-proyecto-fila { display: flex; align-items: center; gap: 8px; padding: 6px 10px; cursor: pointer; font-size: 13px; }
+.exporta-proyecto-fila:hover { background: var(--bg); }
+.exporta-proyecto-fila .material-symbols-rounded { font-size: 16px; color: var(--ink-3); }
+.exporta-proyecto-nombre { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.exporta-proyecto-cuenta { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
+.exporta-proyecto-avance { font-size: 12px; color: var(--ink-2); margin: 10px 0 0; }

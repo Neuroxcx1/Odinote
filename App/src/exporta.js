@@ -136,6 +136,12 @@
   async function tablero({ wrap, items, titulo, formato }) {
     const caja = cajaDe(items);
     if (!caja) throw new Error('vacio');
+    // El PDF va por el mismo camino que el de varios tableros: si lo hacía
+    // html2pdf, un tablero muy grande podía salir partido en dos páginas.
+    if (formato === 'pdf') {
+      await varios({ paginas: [{ titulo, prepara: async () => ({ wrap, items }) }], titulo });
+      return { ancho: caja.w, alto: caja.h };
+    }
     if (window.odiLib) await window.odiLib('html2pdf');
     if (!window.html2pdf) throw new Error('sin-libreria');
     // Las imágenes pequeñas se ven nítidas al doble; las grandes, lo que quepa.
@@ -169,5 +175,67 @@
     }
   }
 
-  window.OdiExporta = { tablero, cajaDe };
+  // Un tablero ya montado → su dibujo (<canvas>), para juntarlo con otros.
+  async function dibujo(wrap, items) {
+    const caja = cajaDe(items);
+    if (!caja) return null;
+    const escala = Math.max(0.25, Math.min(2, MAX_LADO / Math.max(caja.w, caja.h)));
+    const { fuera, fondo } = montaCopia(wrap, caja);
+    try {
+      await Promise.all([...fuera.querySelectorAll('img')].map(img => img.complete ? null : new Promise(ok => { img.onload = img.onerror = ok; setTimeout(ok, 4000); })));
+      const canvas = await window.html2pdf().set({
+        margin: 0,
+        html2canvas: { scale: escala, backgroundColor: fondo, useCORS: true, logging: false, width: caja.w, height: caja.h, windowWidth: caja.w, windowHeight: caja.h, x: 0, y: 0, scrollX: 0, scrollY: 0, onclone: coloresClasicos },
+      }).from(fuera).toCanvas().get('canvas');
+      return { canvas, caja };
+    } finally {
+      fuera.remove();
+    }
+  }
+
+  // Un PDF de una página del tamaño dado, con un dibujo diminuto: html2pdf no
+  // deja jsPDF a la vista, y si se le daba el tablero entero lo partía en dos
+  // páginas cuando era muy grande (medido: 5 páginas para 4 tableros). El
+  // tablero se pone luego encima, a página completa.
+  async function pdfVacio(w, h, orientacion) {
+    // Con la MISMA forma que la página: con un dibujo de 1x1, html2pdf calculaba
+    // las páginas dividiendo por cero y se quedaba colgado para siempre.
+    const c = document.createElement('canvas'); c.width = 1000; c.height = Math.max(1, Math.floor(1000 * h / w));
+    return window.html2pdf().set({ margin: 0, image: { type: 'jpeg', quality: 0.5 }, jsPDF: { unit: 'px', format: [w, h], orientation: orientacion, hotfixes: ['px_scaling'] } }).from(c, 'canvas').toPdf().get('pdf');
+  }
+
+  // Varios tableros en UN PDF, una página por tablero (cada página del tamaño
+  // de su tablero). Pedido el 2/12: «exportar una por una a una persona» era
+  // poco práctico. `paginas`: [{ titulo, prepara: async () => ({ wrap, items, quita }) }]:
+  // quien llama monta cada tablero (los que no están abiertos no existen en la
+  // página) y lo quita al terminar. Los vacíos se saltan.
+  async function varios({ paginas, titulo, alAvanzar }) {
+    if (window.odiLib) await window.odiLib('html2pdf');
+    if (!window.html2pdf) throw new Error('sin-libreria');
+    let pdf = null, hechas = 0;
+    for (let i = 0; i < paginas.length; i++) {
+      alAvanzar && alAvanzar(i, paginas.length, paginas[i].titulo);
+      const montado = await paginas[i].prepara();
+      let d = null;
+      try { d = montado ? await dibujo(montado.wrap, montado.items) : null; }
+      finally { try { montado && montado.quita && montado.quita(); } catch (e) {} }
+      if (!d) continue;
+      const { canvas, caja } = d;
+      const orientacion = caja.w >= caja.h ? 'landscape' : 'portrait';
+      const jpg = canvas.toDataURL('image/jpeg', 0.92);
+      if (!pdf) {
+        pdf = await pdfVacio(caja.w, caja.h, orientacion);
+      } else {
+        pdf.addPage([caja.w, caja.h], orientacion);
+      }
+      pdf.addImage(jpg, 'JPEG', 0, 0, caja.w, caja.h);
+      hechas++;
+    }
+    if (!pdf) throw new Error('vacio');
+    const blob = pdf.output('blob');
+    descarga(blob, nombreDe(titulo, 'pdf'));
+    return { paginas: hechas };
+  }
+
+  window.OdiExporta = { tablero, varios, cajaDe };
 })();
