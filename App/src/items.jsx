@@ -4580,7 +4580,7 @@ function FileItem({ item, lang, onUpdate, onOpenFile }) {
               // clics al lienzo. Sin él (no cargó), el de Chromium de antes.
               : window.ReproductorVideo
                 ? <div className="file-video-wrap">
-                    <window.ReproductorVideo src={srcVisor} onError={()=>setMediaError(true)} onAbrirGrande={onOpenFile ? () => onOpenFile(item.id) : null}
+                    <window.ReproductorVideo id={item.id} src={srcVisor} onError={()=>setMediaError(true)} velocidad={item.velocidad}
                       marcas={item.marcas} onMarcas={(m) => onUpdate({ marcas: m })}/>
                   </div>
                 : <div className="file-video-wrap">
@@ -4702,14 +4702,13 @@ function FileViewerModal({ fileItem, lang, onClose, onUpdate }) {
               bóveda se guarda como "media/algo.docx", y así tal cual el
               navegador lo buscaba donde no está y la descarga daba 404. */}
           {kind !== 'pdf' && (
-            <a className="btn btn-ghost" href={srcVer} download={fileItem.name}>
+            <a className="file-viewer-btn" href={srcVer} download={fileItem.name} title={window.t('Guardar una copia del archivo', 'Save a copy of the file')}>
               <span className="material-symbols-rounded">download</span>
               {window.t('Descargar', 'Download')}
             </a>
           )}
-          <button className="btn btn-ghost" onClick={onClose}>
+          <button className="file-viewer-cerrar" onClick={onClose} title={window.t('Cerrar (Esc)', 'Close (Esc)')}>
             <span className="material-symbols-rounded">close</span>
-            {window.t('Cerrar', 'Close')}
           </button>
         </div>
         <div className={`file-viewer-body kind-${kind}`}>

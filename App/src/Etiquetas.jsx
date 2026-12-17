@@ -7,8 +7,8 @@
 //
 // · Cada nodo lleva `etiquetas: ['personaje', 'idea']` (texto libre). Viaja
 //   con el nodo como todo lo demás (bóveda, Drive, el enlace para ver).
-// · Clic derecho en un nodo → «Etiquetas…»: esta ventana, con las del nodo y
-//   las que ya hay en el proyecto para elegirlas de un toque.
+// · «Etiquetas» en la barra del nodo (también clic derecho → Etiquetas… y
+//   Ctrl+Mayús+E): PanelEtiquetas, con las del nodo y las del proyecto.
 // · El botón de la etiqueta junto al buscador del lienzo: lista las del
 //   proyecto con cuántos nodos hay aquí y en qué otros tableros. Elegir una
 //   deja a la vista solo los nodos que la llevan (los demás se apagan, como
@@ -63,56 +63,100 @@ function ChipEtiqueta({ t, onQuita, onClick, activa }) {
   );
 }
 
-function ModalEtiquetas({ etiquetas, todas, onCambia, onClose }) {
+// El panel de etiquetas de la barra del nodo (16/12, tras «no es nada
+// intuitivo»: la ventana de antes salía en medio de la pantalla, tapándolo
+// todo, y había que adivinar que existía). Ahora va como los demás paneles de
+// la barra de la izquierda y funciona como las propiedades de Notion: un
+// campo con las etiquetas dentro y, debajo, la lista para elegir una que ya
+// existe o crear una nueva. Flechas arriba/abajo e Intro para elegir.
+function PanelEtiquetas({ etiquetas, todas, onCambia }) {
   const [texto, setTexto] = React.useState('');
+  const [marcada, setMarcada] = React.useState(0);
+  const campoRef = React.useRef(null);
+  // El cursor al campo, para escribir sin más. Dos veces: el campo invisible
+  // de pegar del lienzo coge el foco a los 50 ms y se lo quitaba.
+  React.useEffect(() => {
+    const pon = () => { const c = campoRef.current; if (c && document.activeElement !== c) c.focus(); };
+    const t1 = setTimeout(pon, 30), t2 = setTimeout(pon, 160);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, []);
   const propias = (etiquetas || []).map(limpiaEtiqueta).filter(Boolean);
+  const tiene = (t) => propias.some(p => p.toLowerCase() === t.toLowerCase());
+  const buscado = limpiaEtiqueta(texto);
+  const opciones = (todas || [])
+    .filter(e => !tiene(e.etiqueta))
+    .filter(e => !buscado || e.etiqueta.toLowerCase().includes(buscado.toLowerCase()))
+    .slice(0, 8)
+    .map(e => ({ etiqueta: e.etiqueta, total: e.total }));
+  const existe = buscado && (todas || []).some(e => e.etiqueta.toLowerCase() === buscado.toLowerCase());
+  if (buscado && !existe && !tiene(buscado)) opciones.push({ etiqueta: buscado, nueva: true });
   const pon = (t) => {
     const k = limpiaEtiqueta(t);
-    if (!k || propias.some(p => p.toLowerCase() === k.toLowerCase())) { setTexto(''); return; }
+    setTexto(''); setMarcada(0);
+    if (!k || tiene(k)) return;
     onCambia([...propias, k]);
-    setTexto('');
     window.playAudioTone && window.playAudioTone('click');
   };
   const quita = (t) => onCambia(propias.filter(p => p !== t));
-  const sugeridas = (todas || []).map(e => e.etiqueta)
-    .filter(t => !propias.some(p => p.toLowerCase() === t.toLowerCase()))
-    .filter(t => !texto.trim() || t.toLowerCase().includes(limpiaEtiqueta(texto).toLowerCase()))
-    .slice(0, 12);
-  return ReactDOM.createPortal(
-    <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal modal-etiquetas" onMouseDown={(e) => e.stopPropagation()} style={{ maxWidth: 420 }}>
-        <h2>{window.t('Etiquetas', 'Tags')}</h2>
-        <p>{window.t('Ponle etiquetas a este nodo para encontrarlo luego junto a los que comparten la misma.', 'Tag this node so you can find it later together with the ones that share a tag.')}</p>
-        <div className="etiquetas-propias">
-          {propias.length ? propias.map(t => <ChipEtiqueta key={t} t={t} onQuita={() => quita(t)}/>)
-            : <span className="etiquetas-vacio">{window.t('Todavía no tiene etiquetas.', 'No tags yet.')}</span>}
+  return (
+    <div className="ctx-popout panel-etiquetas" onMouseDown={(e) => e.stopPropagation()}>
+      <div className="ctx-pop-section">
+        <div className="ctx-pop-title">{window.t('Etiquetas', 'Tags')}</div>
+        <div className="etq-campo" onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); campoRef.current && campoRef.current.focus(); } }}>
+          {propias.map(t => <ChipEtiqueta key={t} t={t} onQuita={() => quita(t)}/>)}
+          <input
+            ref={campoRef}
+            value={texto}
+            placeholder={propias.length ? '' : window.t('Busca o crea una…', 'Search or create one…')}
+            onChange={(e) => { setTexto(e.target.value); setMarcada(0); }}
+            onKeyDown={(e) => {
+              // Que ninguna tecla llegue al lienzo (Retroceso borraría el nodo).
+              e.stopPropagation();
+              if (e.key === 'ArrowDown') { e.preventDefault(); setMarcada(m => Math.min(opciones.length - 1, m + 1)); }
+              else if (e.key === 'ArrowUp') { e.preventDefault(); setMarcada(m => Math.max(0, m - 1)); }
+              else if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); if (opciones[marcada]) pon(opciones[marcada].etiqueta); else pon(texto); }
+              else if (e.key === 'Backspace' && !texto && propias.length) quita(propias[propias.length - 1]);
+              else if (e.key === 'Escape') e.currentTarget.blur();
+            }}
+          />
         </div>
-        <input
-          className="etiquetas-campo"
-          autoFocus
-          value={texto}
-          placeholder={window.t('Escribe una etiqueta y pulsa Intro', 'Type a tag and press Enter')}
-          onChange={(e) => setTexto(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); pon(texto); }
-            else if (e.key === 'Escape') onClose();
-            else if (e.key === 'Backspace' && !texto && propias.length) quita(propias[propias.length - 1]);
-          }}
-        />
-        {sugeridas.length > 0 && (
-          <>
-            <div className="etiquetas-titulo">{window.t('Ya en el proyecto', 'Already in the project')}</div>
-            <div className="etiquetas-sugeridas">
-              {sugeridas.map(t => <ChipEtiqueta key={t} t={t} onClick={() => pon(t)}/>)}
-            </div>
-          </>
-        )}
-        <div className="modal-actions">
-          <button type="button" className="btn btn-primary" onClick={onClose}>{window.t('Listo', 'Done')}</button>
+        <div className="etq-lista">
+          <div className="etq-lista-titulo">
+            {buscado ? window.t('Elige una o créala', 'Pick one or create it')
+              : opciones.length ? window.t('Las del proyecto', 'In this project') : ''}
+          </div>
+          {opciones.map((o, k) => (
+            <button key={(o.nueva ? '+' : '') + o.etiqueta} type="button"
+              className={'etq-opcion' + (k === marcada ? ' marcada' : '')}
+              onMouseEnter={() => setMarcada(k)}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => pon(o.etiqueta)}>
+              {o.nueva ? (
+                <>
+                  <span className="material-symbols-rounded">add</span>
+                  <span className="etq-opcion-texto">{window.t('Crear', 'Create')}</span>
+                  <ChipEtiqueta t={o.etiqueta}/>
+                </>
+              ) : (
+                <>
+                  <ChipEtiqueta t={o.etiqueta}/>
+                  <span className="etq-opcion-cuenta">{o.total}</span>
+                </>
+              )}
+            </button>
+          ))}
+          {!opciones.length && !buscado && (
+            <div className="etq-vacio">{propias.length
+              ? window.t('No hay más etiquetas en el proyecto. Escribe para crear otra.', 'No other tags in the project. Type to create another.')
+              : window.t('Escribe un nombre (por ejemplo «personaje» o «pendiente») y pulsa Intro.', 'Type a name (for example “character” or “to do”) and press Enter.')}</div>
+          )}
         </div>
       </div>
-    </div>,
-    document.body
+      <div className="ctx-pop-section etq-pie">
+        <span className="material-symbols-rounded">label</span>
+        <span>{window.t('Para ver juntos los nodos con una etiqueta, pulsa «Etiquetas» arriba, junto al buscador, o haz clic en la etiqueta encima del nodo.', 'To see the nodes with a tag together, press “Tags” at the top next to the search box, or click the tag above the node.')}</span>
+      </div>
+    </div>
   );
 }
 
@@ -133,7 +177,7 @@ function MenuFiltroEtiquetas({ lista, actual, activa, onElige, onIr, onClose }) 
     <>
       <div ref={cajaRef} className="menu-etiquetas" onMouseDown={(e) => e.stopPropagation()}>
         <div className="crumb-path-title">{window.t('Filtrar por etiqueta', 'Filter by tag')}</div>
-        {!lista.length && <p className="etiquetas-vacio" style={{ padding: '4px 10px 8px' }}>{window.t('Aún no hay etiquetas en este proyecto. Clic derecho en un nodo → Etiquetas…', 'No tags in this project yet. Right-click a node → Tags…')}</p>}
+        {!lista.length && <p className="etiquetas-vacio" style={{ padding: '4px 10px 8px' }}>{window.t('Aún no hay etiquetas. Elige un nodo y pulsa «Etiquetas» en su barra de la izquierda.', 'No tags yet. Select a node and press “Tags” in its bar on the left.')}</p>}
         {activa && (
           <button type="button" className="menu-etiquetas-fila quita" onClick={() => onElige(null)}>
             <span className="material-symbols-rounded">close</span>
@@ -165,5 +209,5 @@ function MenuFiltroEtiquetas({ lista, actual, activa, onElige, onIr, onClose }) 
 
 window.OdiEtiquetas = { colorEtiqueta, limpiaEtiqueta, recuentoEtiquetas };
 window.ChipEtiqueta = ChipEtiqueta;
-window.ModalEtiquetas = ModalEtiquetas;
+window.PanelEtiquetas = PanelEtiquetas;
 window.MenuFiltroEtiquetas = MenuFiltroEtiquetas;

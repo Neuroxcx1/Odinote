@@ -9073,14 +9073,7 @@ html[data-mobile="1"] .division-menu-caja { display: none; }
 .chip-etiqueta button:hover { opacity: 1; background: rgba(0,0,0,0.08); }
 .chip-etiqueta button .material-symbols-rounded { font-size: 12px; }
 .item-etiquetas { position: absolute; left: 0; bottom: 100%; margin-bottom: 4px; display: flex; flex-wrap: wrap; gap: 4px; z-index: 7; max-width: max(100%, 260px); }
-.modal-etiquetas .etiquetas-propias { display: flex; flex-wrap: wrap; gap: 6px; min-height: 28px; margin: 8px 0; }
-.modal-etiquetas .etiquetas-campo { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1.5px solid var(--line-soft); border-radius: 8px; background: var(--bg); color: var(--ink); font-size: 14px; }
-.modal-etiquetas .etiquetas-titulo { font-size: 10px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; color: var(--ink-3); margin: 12px 0 6px; }
-.modal-etiquetas .etiquetas-sugeridas { display: flex; flex-wrap: wrap; gap: 6px; }
 .etiquetas-vacio { font-size: 12px; color: var(--ink-3); }
-.mini-search-etiquetas { display: flex; align-items: center; gap: 4px; padding: 2px 4px; border-radius: 6px; color: var(--ink-3); }
-.mini-search-etiquetas.activa { color: var(--olive); }
-.mini-search-etiqueta { font-size: 11px; font-weight: 700; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu-etiquetas { position: absolute; top: calc(100% + 6px); right: 0; z-index: 301; width: 300px; max-height: 60vh; overflow: auto; background: var(--paper); border: 1.5px solid var(--line); border-radius: 10px; box-shadow: var(--pop-deep); padding: 6px; }
 .menu-etiquetas-fila { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 6px; border-radius: 7px; text-align: left; }
 .menu-etiquetas-fila:hover { background: var(--bg); }
@@ -9112,3 +9105,83 @@ html[data-mobile="1"] .division-menu-caja { display: none; }
 @keyframes marca-entra { from { opacity: 0; } }
 /* La vista grande del vídeo (doble clic): ocupa el cuerpo de la ventana. */
 .file-viewer-video { width: 100%; height: 100%; min-height: 60vh; }
+
+/* Cabecera del visor de archivos (16/12): «Descargar» salía como un enlace
+   azul subrayado. Ahora un botón gris y la X sola, como el resto de la app. */
+.file-viewer { border-radius: 12px; }
+.file-viewer-head { gap: 8px; padding: 10px 12px 10px 16px; }
+.file-viewer-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; background: var(--paper); border: 1.5px solid var(--line-soft); color: var(--ink) !important; text-decoration: none !important; font-size: 13px; font-weight: 600; cursor: pointer; }
+.file-viewer-btn:hover { background: var(--bg); border-color: var(--line); }
+.file-viewer-btn .material-symbols-rounded { font-size: 17px; }
+.file-viewer-cerrar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--ink-2); }
+.file-viewer-cerrar:hover { background: var(--bg); color: var(--ink); }
+.file-viewer-cerrar .material-symbols-rounded { font-size: 18px; }
+.file-viewer-body.kind-video { background: #111; padding: 0; }
+.file-viewer-video { min-height: 0; }
+
+/* El reproductor a pantalla completa: negro detrás, el vídeo centrado. */
+.reproductor:fullscreen { width: 100vw; height: 100vh; background: #000; border-radius: 0; }
+.reproductor-aviso { pointer-events: auto; display: flex; align-items: center; gap: 10px; }
+.reproductor-aviso button { padding: 3px 8px; border-radius: 6px; background: rgba(255,255,255,0.16); color: #fff; font-size: 12px; font-weight: 600; }
+.reproductor-aviso button:hover { background: rgba(255,255,255,0.28); }
+
+/* Etiquetas, rehechas el 16/12: panel en la barra del nodo, como Notion. */
+.panel-etiquetas { width: 290px; }
+.etq-campo { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-height: 36px; padding: 5px 6px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--bg); cursor: text; }
+.etq-campo:focus-within { border-color: var(--olive); box-shadow: 0 0 0 3px color-mix(in srgb, var(--olive) 22%, transparent); }
+.etq-campo input { flex: 1; min-width: 90px; border: none; outline: none; background: transparent; color: var(--ink); font: inherit; font-size: 13px; padding: 2px 2px; }
+.etq-lista { margin-top: 10px; display: flex; flex-direction: column; gap: 1px; }
+.etq-lista-titulo { font-size: 10px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; color: var(--ink-3); margin: 0 0 4px 2px; min-height: 12px; }
+.etq-opcion { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 6px; border-radius: 6px; text-align: left; color: var(--ink-2); }
+.etq-opcion.marcada { background: var(--bg); }
+.etq-opcion .material-symbols-rounded { font-size: 16px; }
+.etq-opcion-texto { font-size: 12px; font-weight: 600; }
+.etq-opcion-cuenta { margin-left: auto; font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.etq-vacio { font-size: 12px; line-height: 1.4; color: var(--ink-3); padding: 2px; }
+.etq-pie { display: flex; gap: 8px; align-items: flex-start; border-top: 1.5px solid var(--line-soft); font-size: 11.5px; line-height: 1.4; color: var(--ink-3); }
+.etq-pie .material-symbols-rounded { font-size: 15px; flex: none; margin-top: 1px; }
+
+/* El botón del filtro junto al buscador: con su nombre, no solo un icono. */
+.mini-search-etiquetas { display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-radius: 7px; border: 1.5px solid var(--line-soft); color: var(--ink-2); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.mini-search-etiquetas:hover, .mini-search-etiquetas.abierta { background: var(--bg); color: var(--ink); }
+.mini-search-etiquetas.activa { background: var(--olive); border-color: var(--olive); color: #fff; }
+.mini-search-etiqueta { max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+.mini-search-etiqueta-quita { display: grid; place-items: center; width: 22px; height: 22px; margin-left: -2px; border-radius: 6px; color: var(--ink-2); }
+.mini-search-etiqueta-quita:hover { background: var(--bg); color: var(--ink); }
+
+/* La lista de flechas del vídeo, en la barra del nodo. */
+.panel-marcas { width: 270px; }
+.marca-fila { display: flex; align-items: center; gap: 4px; }
+.marca-ir { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; text-align: left; color: var(--ink); }
+.marca-ir:hover { background: var(--bg); }
+.marca-tiempo { flex: none; padding: 1px 6px; border-radius: 5px; background: #e6544f; color: #fff; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.marca-texto { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.marca-quita { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--ink-3); }
+.marca-quita:hover { background: var(--bg); color: #e6544f; }
+.marca-quita .material-symbols-rounded { font-size: 16px; }
+/* El buscador crece para que el botón de etiquetas (y su X) quepan dentro. */
+html:not([data-mobile="1"]) .mini-search:has(.mini-search-etiquetas) { width: auto; min-width: 280px; }
+html:not([data-mobile="1"]) .mini-search:has(.mini-search-etiquetas) input { min-width: 130px; }
+/* La nota de la flecha en una línea mientras quepa. */
+.reproductor-nota { width: max-content; }
+/* A pantalla completa todo crece: con los tamaños del nodo la barra y la
+   flecha se quedaban diminutas en una pantalla entera. */
+.reproductor.completa .reproductor-barra { left: 24px; right: 24px; bottom: 24px; padding: 10px 16px 8px; border-radius: 16px; }
+.reproductor.completa .reproductor-linea { height: 20px; }
+.reproductor.completa .reproductor-linea::before, .reproductor.completa .reproductor-cargado, .reproductor.completa .reproductor-hecho { top: 8px; height: 5px; }
+.reproductor.completa .reproductor-bola { top: 3px; width: 15px; height: 15px; margin-left: -7.5px; }
+.reproductor.completa .reproductor-punto { top: 4px; width: 13px; height: 13px; margin-left: -6.5px; }
+.reproductor.completa .reproductor-botones { gap: 6px; }
+.reproductor.completa .reproductor-botones button { min-width: 42px; height: 42px; border-radius: 10px; font-size: 15px; }
+.reproductor.completa .reproductor-botones .material-symbols-rounded { font-size: 26px; }
+.reproductor.completa .reproductor-tiempo { font-size: 15px; margin-left: 10px; }
+.reproductor.completa .reproductor-volumen { width: 110px; }
+.reproductor.completa .reproductor-flecha { width: 110px; height: 110px; left: -7px; top: -7px; }
+.reproductor.completa .reproductor-marca.izq .reproductor-flecha { left: -103px; }
+.reproductor.completa .reproductor-marca.arriba .reproductor-flecha { top: -103px; }
+.reproductor.completa .reproductor-nota { left: 92px; top: 96px; max-width: 420px; padding: 8px 14px; border-radius: 12px; font-size: 20px; }
+.reproductor.completa .reproductor-marca.izq .reproductor-nota { left: auto; right: 92px; }
+.reproductor.completa .reproductor-marca.arriba .reproductor-nota { top: auto; bottom: 96px; }
+.reproductor.completa .reproductor-grande { width: 88px; height: 88px; }
+.reproductor.completa .reproductor-grande .material-symbols-rounded { font-size: 46px; }
+.reproductor.completa .reproductor-aviso { top: 24px; padding: 10px 18px; font-size: 17px; border-radius: 12px; }

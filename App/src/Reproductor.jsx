@@ -7,13 +7,18 @@
 // servidor: no daba el vídeo por trozos; arreglado en main.js).
 //
 //   · Clic en el vídeo = reproducir / pausar. Arrastrar desde el vídeo mueve
-//     el nodo (un clic sin moverse NO lo arrastra). Doble clic = verlo grande.
-//   · Una barra propia abajo, que no deja pasar NINGÚN clic al lienzo:
-//     play, −10 s, +10 s, la línea de tiempo (se arrastra), el tiempo,
-//     velocidad, volumen, marcar y ver en grande.
+//     el nodo (un clic sin moverse NO lo arrastra). Doble clic = pantalla
+//     completa (y otra vez, salir).
+//   · Una barra propia abajo, que no deja pasar NINGÚN clic al lienzo, solo
+//     con lo de siempre: play, −10 s, +10 s, la línea de tiempo (se
+//     arrastra), el tiempo, el volumen y la pantalla completa.
+//   · Lo propio de Oddinote (marcas y velocidad) va en la barra del nodo, a
+//     la izquierda (ContextSidebar), como lo de los demás nodos: lo pidió así.
+//     Esa barra habla con el reproductor con el evento 'odi-video'
+//     { id, accion: 'marcar' | 'ir', t }; la velocidad se guarda en el nodo.
 //
 // MARCAS (pedido el 16/12: «que en un segundo en específico se le pueda
-// poner una flecha»): «Marcar» pausa el vídeo y el siguiente clic encima
+// poner una flecha»): «Poner una flecha» (barra del nodo) pausa el vídeo y el siguiente clic encima
 // pone una flecha en ese punto y en ese segundo, con una nota si se quiere.
 // Al reproducir, la flecha y su nota salen 3 s a partir de su segundo. En
 // la línea de tiempo cada marca es un puntito: clic = ir allí. Se guardan en
@@ -21,7 +26,6 @@
 // imagen del vídeo, no sobre la caja: así no se mueven al cambiar su tamaño).
 // =====================================================
 
-const VELOCIDADES = [1, 1.25, 1.5, 2, 0.75];
 const DURA_MARCA = 3;      // segundos que se ve cada marca al reproducir
 
 function formatoTiempo(s) {
@@ -34,7 +38,7 @@ function formatoTiempo(s) {
 // Que nada de la barra llegue al lienzo (ni a arrastrar el nodo ni a elegirlo).
 const corta = (e) => { e.stopPropagation(); };
 
-function ReproductorVideo({ src, onError, onAbrirGrande, marcas, onMarcas, autoPlay }) {
+function ReproductorVideo({ id, src, onError, marcas, onMarcas, autoPlay, velocidad }) {
   const videoRef = React.useRef(null);
   const cajaRef = React.useRef(null);
   const lineaRef = React.useRef(null);
@@ -45,12 +49,52 @@ function ReproductorVideo({ src, onError, onAbrirGrande, marcas, onMarcas, autoP
   const [cargado, setCargado] = React.useState(0);
   const [mudo, setMudo] = React.useState(false);
   const [volumen, setVolumen] = React.useState(1);
-  const [vel, setVel] = React.useState(1);
+  const [completa, setCompleta] = React.useState(false);
   const [arrastrando, setArrastrando] = React.useState(false);
   const [marcando, setMarcando] = React.useState(false);     // esperando el clic que pone la flecha
   const [editandoId, setEditandoId] = React.useState(null);  // la marca cuya nota se escribe
   const [cajaVideo, setCajaVideo] = React.useState(null);    // dónde cae la imagen dentro de la caja
   const lista = Array.isArray(marcas) ? marcas : [];
+
+  // La velocidad la elige la barra del nodo y se guarda en él.
+  React.useEffect(() => { const el = videoRef.current; if (el) el.playbackRate = Number(velocidad) || 1; }, [velocidad, src]);
+
+  // Pantalla completa de verdad (la de Chromium, sobre la caja entera: así se
+  // ven las flechas y la barra propia también ahí).
+  React.useEffect(() => {
+    const cambia = () => { setCompleta(document.fullscreenElement === cajaRef.current); setTimeout(mideImagen, 60); };
+    document.addEventListener('fullscreenchange', cambia);
+    // En Electron Esc no saca de la pantalla completa por sí solo (en Chrome
+    // sí, lo hace el navegador): se hace aquí.
+    const esc = (e) => {
+      if (e.key === 'Escape' && document.fullscreenElement && document.fullscreenElement === cajaRef.current) {
+        e.preventDefault(); e.stopPropagation();
+        document.exitFullscreen().catch(() => {});
+      }
+    };
+    window.addEventListener('keydown', esc, true);
+    return () => { document.removeEventListener('fullscreenchange', cambia); window.removeEventListener('keydown', esc, true); };
+  }, []);
+  const alternaCompleta = () => {
+    const c = cajaRef.current;
+    if (!c) return;
+    if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+    if (c.requestFullscreen) c.requestFullscreen().catch(() => {});
+  };
+
+  // Las órdenes de la barra del nodo: poner una flecha, ir a una marca.
+  React.useEffect(() => {
+    const oye = (e) => {
+      const d = e.detail || {};
+      if (!id || d.id !== id) return;
+      const el = videoRef.current;
+      if (d.accion === 'marcar') { if (el) el.pause(); setEditandoId(null); mideImagen(); setMarcando(true); }
+      else if (d.accion === 'cancelar') setMarcando(false);
+      else if (d.accion === 'ir' && el) { el.pause(); el.currentTime = Math.max(0, d.t || 0); setActual(el.currentTime); }
+    };
+    window.addEventListener('odi-video', oye);
+    return () => window.removeEventListener('odi-video', oye);
+  }, [id]);
 
   const v = () => videoRef.current;
   const alterna = () => {
@@ -136,7 +180,7 @@ function ReproductorVideo({ src, onError, onAbrirGrande, marcas, onMarcas, autoP
   const pct = duracion ? (actual / duracion) * 100 : 0;
   const pctCargado = duracion ? (cargado / duracion) * 100 : 0;
   return (
-    <div ref={cajaRef} className={'reproductor' + (sonando ? ' sonando' : '') + (arrastrando ? ' arrastrando' : '') + (marcando ? ' marcando' : '')}>
+    <div ref={cajaRef} className={'reproductor' + (sonando ? ' sonando' : '') + (arrastrando ? ' arrastrando' : '') + (marcando ? ' marcando' : '') + (completa ? ' completa' : '')}>
       <video
         ref={videoRef}
         className="reproductor-video"
@@ -146,7 +190,7 @@ function ReproductorVideo({ src, onError, onAbrirGrande, marcas, onMarcas, autoP
         autoPlay={!!autoPlay}
         onMouseDown={abajo}
         onClick={clic}
-        onDoubleClick={(e) => { e.stopPropagation(); if (marcando) return; if (v() && !v().paused) v().pause(); onAbrirGrande && onAbrirGrande(); }}
+        onDoubleClick={(e) => { e.stopPropagation(); if (marcando) return; alternaCompleta(); }}
         onPlay={() => { setSonando(true); setEditandoId(null); }}
         onPause={() => setSonando(false)}
         onEnded={() => setSonando(false)}
@@ -192,7 +236,12 @@ function ReproductorVideo({ src, onError, onAbrirGrande, marcas, onMarcas, autoP
           </div>
         );
       })}
-      {marcando && <div className="reproductor-aviso">{window.t('Haz clic en el vídeo donde va la flecha', 'Click on the video where the arrow goes')}</div>}
+      {marcando && (
+        <div className="reproductor-aviso" onMouseDown={corta}>
+          {window.t('Haz clic en el vídeo donde va la flecha', 'Click on the video where the arrow goes')}
+          <button type="button" onClick={(e) => { e.stopPropagation(); setMarcando(false); }}>{window.t('Cancelar', 'Cancel')}</button>
+        </div>
+      )}
       {!sonando && !marcando && !editandoId && (
         <button type="button" className="reproductor-grande" onMouseDown={corta} onClick={(e) => { e.stopPropagation(); alterna(); }}
           title={window.t('Reproducir', 'Play')}>
@@ -222,28 +271,15 @@ function ReproductorVideo({ src, onError, onAbrirGrande, marcas, onMarcas, autoP
           </button>
           <span className="reproductor-tiempo">{formatoTiempo(actual)} / {formatoTiempo(duracion)}</span>
           <span className="reproductor-hueco"/>
-          {onMarcas && (
-            <button type="button" className={'reproductor-marcar' + (marcando ? ' activo' : '')}
-              onClick={() => { if (v()) v().pause(); setEditandoId(null); setMarcando(m => !m); mideImagen(); }}
-              title={window.t('Marcar: pon una flecha con nota en este segundo', 'Mark: put an arrow with a note at this second')}>
-              <span className="material-symbols-rounded">near_me</span>
-            </button>
-          )}
-          <button type="button" className="reproductor-vel" onClick={() => { const i = VELOCIDADES.indexOf(vel); const n = VELOCIDADES[(i + 1) % VELOCIDADES.length]; setVel(n); if (v()) v().playbackRate = n; }}
-            title={window.t('Velocidad', 'Speed')}>
-            {vel}×
-          </button>
           <button type="button" onClick={() => { if (v()) v().muted = !v().muted; }} title={mudo ? window.t('Con sonido', 'Unmute') : window.t('Silenciar', 'Mute')}>
             <span className="material-symbols-rounded">{mudo || volumen === 0 ? 'volume_off' : 'volume_up'}</span>
           </button>
           <input className="reproductor-volumen" type="range" min="0" max="1" step="0.05" value={mudo ? 0 : volumen}
             onChange={(e) => { const el = v(); if (!el) return; el.volume = Number(e.target.value); el.muted = el.volume === 0; }}
             title={window.t('Volumen', 'Volume')}/>
-          {onAbrirGrande && (
-            <button type="button" onClick={() => { if (v() && !v().paused) v().pause(); onAbrirGrande(); }} title={window.t('Ver en grande', 'Open large')}>
-              <span className="material-symbols-rounded">open_in_full</span>
-            </button>
-          )}
+          <button type="button" onClick={alternaCompleta} title={completa ? window.t('Salir de pantalla completa', 'Exit full screen') : window.t('Pantalla completa (o doble clic en el vídeo)', 'Full screen (or double-click the video)')}>
+            <span className="material-symbols-rounded">{completa ? 'fullscreen_exit' : 'fullscreen'}</span>
+          </button>
         </div>
       </div>
     </div>

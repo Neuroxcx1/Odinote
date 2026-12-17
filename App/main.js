@@ -207,6 +207,20 @@ function createWindow() {
   // navegar).
   escalaApp = leeEscalaGuardada();
   vistaApp.webContents.on('did-finish-load', aplicaEscala);
+  // Un vídeo a pantalla completa (el botón del reproductor o su doble clic):
+  // la vista es una BrowserView y Electron no pone a pantalla completa la
+  // ventana por ella; sin esto, el vídeo solo llenaba el hueco de la vista.
+  // Si la ventana ya lo estaba (F11), al salir del vídeo se queda como estaba.
+  let completaPorVideo = false;
+  vistaApp.webContents.on('enter-html-full-screen', () => {
+    if (!mainWindow || mainWindow.isFullScreen()) return;
+    completaPorVideo = true;
+    mainWindow.setFullScreen(true);
+  });
+  vistaApp.webContents.on('leave-html-full-screen', () => {
+    if (mainWindow && completaPorVideo) mainWindow.setFullScreen(false);
+    completaPorVideo = false;
+  });
   mainWindow.webContents.on('did-finish-load', aplicaEscala);
   colocaVistas();
   mainWindow.loadFile(path.join(__dirname, 'barra-titulo.html'), { query: { tema: savedTheme === 'dark' ? 'dark' : 'light', mac: ES_MAC ? '1' : '' } });
