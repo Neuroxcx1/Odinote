@@ -390,10 +390,10 @@ function ContextSidebar({
     if (modoPrevio.current !== modo) {
       const mismoNodo = modoPrevio.current.split('|')[0] === modo.split('|')[0];
       modoPrevio.current = modo;
-      // Las etiquetas y las flechas del vídeo no dependen de estar escribiendo:
+      // Las etiquetas no dependen de estar escribiendo:
       // pulsar su botón con el nodo en modo escribir sale de escribir, y eso
       // cerraba el panel en el mismo instante en que se abría.
-      if (mismoNodo && (pane === 'etiquetas' || pane === 'marcasVideo')) return;
+      if (mismoNodo && pane === 'etiquetas') return;
       setPane(null);
     }
   }, [modo]);
@@ -456,7 +456,6 @@ function ContextSidebar({
   const isColor = item.type === 'color';
   const isFile = item.type === 'file';
   const esVideo = isFile && window.fileKind && window.fileKind((item.fileType || (item.name ? item.name.split('.').pop() : '') || '')) === 'video';
-  const marcasVideo = esVideo && Array.isArray(item.marcas) ? item.marcas : [];
   const isDoc = item.type === 'doc';
   const isFrame = item.type === 'frame';
   const isBigTitle = item.type === 'bigtitle';
@@ -718,6 +717,15 @@ function ContextSidebar({
           </>
         ) : (
           <>
+            {/* Un fotograma sacado de un vídeo: volver a ese segundo del vídeo.
+                Lo primero de la barra: es lo que se busca en una imagen así. */}
+            {item.fotograma && item.fotograma.video && (
+              <button className="ctx-btn" onClick={() => { const fo = item.fotograma; window.dispatchEvent(new CustomEvent('odi-video', { detail: { id: fo.video, accion: 'ir', t: fo.t } })); callbacks && callbacks.selectItem && callbacks.selectItem(fo.video); }}
+                title={window.t('Llevar el vídeo a este fotograma', 'Take the video to this frame')}>
+                <span className="material-symbols-rounded">movie</span>
+                <span>{window.t('Ir al vídeo', 'Go to video')}{window.odiFormatoTiempo ? ' ' + window.odiFormatoTiempo(item.fotograma.t) : ''}</span>
+              </button>
+            )}
             {/* Botón de editar universal: entra al modo edición del nodo (para las
                 notas, títulos, comentarios, etc. muestra las opciones de texto).
                 Se omite en imagen (se edita con doble clic / recorte) y en nodos
@@ -1336,22 +1344,15 @@ function ContextSidebar({
         {/* File node: preview + info toggles (Info only matters with preview on) */}
         {isFile && (
           <>
-            {/* Vídeo (16/12): lo propio de Oddinote va aquí y no en la barra
+            {/* Vídeo (16-17/12): lo propio de Oddinote va aquí y no en la barra
                 del reproductor, que se queda con lo de siempre. */}
             {esVideo && item.showPreview === true && (
               <>
-                <button className="ctx-btn" onClick={() => { setPane(null); window.dispatchEvent(new CustomEvent('odi-video', { detail: { id: item.id, accion: 'marcar' } })); }}
-                  title={window.t('Poner una flecha con nota en el segundo donde está el vídeo', 'Put an arrow with a note at the second the video is on')}>
-                  <span className="material-symbols-rounded">near_me</span>
-                  <span>{window.t('Flecha', 'Arrow')}</span>
+                <button className="ctx-btn" onClick={() => { setPane(null); window.dispatchEvent(new CustomEvent('odi-video', { detail: { id: item.id, accion: 'fotograma' } })); }}
+                  title={window.t('Sacar el fotograma que se ve ahora: sale al lado, unido al vídeo con una flecha', 'Take the frame shown now: it appears beside, joined to the video with an arrow')}>
+                  <span className="material-symbols-rounded">photo_camera</span>
+                  <span>{window.t('Fotograma', 'Frame')}</span>
                 </button>
-                {marcasVideo.length > 0 && (
-                  <button className={`ctx-btn ${pane === 'marcasVideo' ? 'active' : ''}`} onClick={() => setPane(pane === 'marcasVideo' ? null : 'marcasVideo')}
-                    title={window.t('Las flechas de este vídeo', 'The arrows in this video')}>
-                    <span className="material-symbols-rounded">flag</span>
-                    <span>{window.t(`Marcas (${marcasVideo.length})`, `Markers (${marcasVideo.length})`)}</span>
-                  </button>
-                )}
                 <button className={`ctx-btn ${(item.velocidad || 1) !== 1 ? 'active' : ''}`}
                   onClick={() => { const i = VELOCIDADES_VIDEO.indexOf(item.velocidad || 1); onUpdate({ velocidad: VELOCIDADES_VIDEO[(i + 1) % VELOCIDADES_VIDEO.length] }); }}
                   title={window.t('Velocidad: cada clic cambia (1×, 1,25×, 1,5×, 2×, 0,5×)', 'Speed: each click changes it (1×, 1.25×, 1.5×, 2×, 0.5×)')}>
@@ -2020,30 +2021,6 @@ function ContextSidebar({
       {pane === 'etiquetas' && window.PanelEtiquetas && (
         <window.PanelEtiquetas etiquetas={item.etiquetas || []} todas={window.odiEtiquetasProyecto || []}
           onCambia={(lista) => onUpdate({ etiquetas: lista })}/>
-      )}
-      {pane === 'marcasVideo' && (
-        <div className="ctx-popout panel-marcas" onMouseDown={(e) => e.stopPropagation()}>
-          <div className="ctx-pop-section">
-            <div className="ctx-pop-title">{window.t('Flechas del vídeo', 'Video arrows')}</div>
-            {marcasVideo.map(m => (
-              <div key={m.id} className="marca-fila">
-                <button type="button" className="marca-ir" onClick={() => window.dispatchEvent(new CustomEvent('odi-video', { detail: { id: item.id, accion: 'ir', t: m.t } }))}
-                  title={window.t('Ir a este momento', 'Go to this moment')}>
-                  <span className="marca-tiempo">{Math.floor(m.t / 60)}:{String(Math.floor(m.t % 60)).padStart(2, '0')}</span>
-                  <span className="marca-texto">{m.texto || window.t('(sin nota)', '(no note)')}</span>
-                </button>
-                <button type="button" className="marca-quita" onClick={() => onUpdate({ marcas: marcasVideo.filter(x => x.id !== m.id) })}
-                  title={window.t('Quitar la marca', 'Remove the marker')}>
-                  <span className="material-symbols-rounded">delete</span>
-                </button>
-              </div>
-            ))}
-          </div>
-          <div className="ctx-pop-section etq-pie">
-            <span className="material-symbols-rounded">near_me</span>
-            <span>{window.t('Para poner otra: lleva el vídeo a ese segundo, pulsa «Flecha» y haz clic en el vídeo. Doble clic en una nota para cambiarla.', 'To add another: take the video to that second, press “Arrow” and click on the video. Double-click a note to change it.')}</span>
-          </div>
-        </div>
       )}
       {pane === 'ruletaOpciones' && (() => {
         const duracion = item.duracion || 'normal';

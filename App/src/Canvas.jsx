@@ -845,7 +845,45 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   const [exportaVarios, setExportaVarios] = useStateCanvas(false);
   // Etiquetas (src/Etiquetas.jsx): la que filtra el lienzo y el menú del
   // filtro. Las de cada nodo se ponen en su panel de la barra de la izquierda.
-  const [filtroEtiqueta, setFiltroEtiqueta] = useStateCanvas(null);
+  // Varias a la vez, como casillas (pedido el 17/12): se ve un nodo si lleva
+  // CUALQUIERA de las elegidas.
+  const [filtroEtiquetas, setFiltroEtiquetas] = useStateCanvas([]);
+  const alternaFiltro = (t) => setFiltroEtiquetas(l => l.includes(t) ? l.filter(x => x !== t) : [...l, t]);
+  // Fotograma del vídeo (Reproductor.jsx lo saca y avisa): un nodo de imagen
+  // al lado del vídeo, unido a él con una flecha normal que lleva el segundo.
+  // Los de un mismo vídeo se apilan hacia abajo, como una tira para analizar.
+  useEffectCanvas(() => {
+    const llega = (e) => {
+      const d = e.detail || {};
+      const sello = Date.now();
+      setCanvases(prev => {
+        const cv = prev[currentId];
+        const video = cv && cv.items.find(x => x.id === d.id);
+        if (!video) return prev;
+        const hermanos = cv.items.filter(x => x.fotograma && x.fotograma.video === d.id);
+        const w = 300, h = Math.max(60, Math.round(w * (d.h || 9) / (d.w || 16)));
+        const abajo = hermanos.reduce((m, x) => Math.max(m, (x.y || 0) + (x.h || h) + 24), video.y || 0);
+        const id = 'it-' + sello + '-' + Math.floor(Math.random() * 99999);
+        const nodo = {
+          ...makeNewItem('image', Math.round((video.x || 0) + (video.w || 300) + 90), Math.round(hermanos.length ? abajo : (video.y || 0)), w, h, lang),
+          id, src: d.src, name: 'fotograma-' + d.etiqueta.replace(':', 'm') + 's.png', fileType: 'png', naturalRatio: (d.w || 16) / (d.h || 9),
+          showCaption: true,
+          caption: { es: 'Fotograma ' + d.etiqueta, en: 'Frame ' + d.etiqueta },
+          fotograma: { video: d.id, t: d.t },
+        };
+        const flecha = {
+          id: 'cn-' + sello + '-' + Math.floor(Math.random() * 9999),
+          fromEnd: { itemId: d.id }, toEnd: { itemId: id },
+          bend: { x: 0, y: 0 }, isColorExplicit: false, label: d.etiqueta,
+        };
+        return { ...prev, [currentId]: { ...cv, items: [...cv.items, nodo], connectors: [...(cv.connectors || []), flecha] } };
+      });
+      window.playAudioTone && window.playAudioTone('create');
+      window.showToast && window.showToast(window.t(`Fotograma de ${d.etiqueta} al lado del vídeo.`, `Frame at ${d.etiqueta} next to the video.`));
+    };
+    window.addEventListener('odi-fotograma-listo', llega);
+    return () => window.removeEventListener('odi-fotograma-listo', llega);
+  }, [currentId, lang]);
   const [menuEtiquetas, setMenuEtiquetas] = useStateCanvas(false);
   // Clic derecho → Etiquetas… y Ctrl+Mayús+E: elegir el nodo y abrir su panel.
   const abreEtiquetas = (id) => {
@@ -6041,11 +6079,18 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
 
   const matchesSearch = (item) => {
     // Con una etiqueta elegida, solo se ven encendidos los nodos que la llevan.
-    if (filtroEtiqueta && !(item.etiquetas || []).some(t => window.OdiEtiquetas.limpiaEtiqueta(t) === filtroEtiqueta)) return false;
+    if (filtroEtiquetas.length && !(item.etiquetas || []).some(t => filtroEtiquetas.includes(window.OdiEtiquetas.limpiaEtiqueta(t)))) return false;
     if (!search.trim()) return true;
     const q = search.toLowerCase();
     return JSON.stringify(item).toLowerCase().includes(q);
   };
+
+  // Con el buscador o el filtro puestos, la flecha que toca un nodo apagado
+  // se apaga también (su texto brillaba encima de todo).
+  const filtrando = filtroEtiquetas.length > 0 || !!search.trim();
+  const porIdItem = {};
+  if (filtrando) (current.items || []).forEach(it => { porIdItem[it.id] = it; });
+  const flechaApagada = (conn) => filtrando && [conn.fromEnd, conn.toEnd].some(e => e && e.itemId && porIdItem[e.itemId] && !matchesSearch(porIdItem[e.itemId]));
 
   const bounds = useMemoCanvas(() => {
     const items = current.items;
@@ -6727,8 +6772,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
             <svg className="connectors" width={bounds.w} height={bounds.h} viewBox={`0 0 ${bounds.w} ${bounds.h}`} style={{ overflow:'visible' }}>
               <g>
                 {(current.connectors || []).map(conn => (
+                  <g key={conn.id} style={flechaApagada(conn) ? { opacity: 0.15 } : undefined}>
                   <window.Connector
-                    key={conn.id}
                     layer="lines"
                     conn={conn}
                     items={current.items}
@@ -6742,6 +6787,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                     screenToCanvas={screenToCanvas}
                     theme={theme}
                   />
+                  </g>
                 ))}
                 {/* preview of pending connector */}
                 {pendingConn && (
@@ -6863,8 +6909,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                   {window.ChipEtiqueta && (item.etiquetas || []).length > 0 && (
                     <div className="item-etiquetas" onMouseDown={(e) => e.stopPropagation()}>
                       {item.etiquetas.slice(0, 6).map(t => (
-                        <window.ChipEtiqueta key={t} t={t} activa={filtroEtiqueta === t}
-                          onClick={(e) => { e.stopPropagation(); setFiltroEtiqueta(f => f === t ? null : t); }}/>
+                        <window.ChipEtiqueta key={t} t={t} activa={filtroEtiquetas.includes(window.OdiEtiquetas.limpiaEtiqueta(t))}
+                          onClick={(e) => { e.stopPropagation(); alternaFiltro(window.OdiEtiquetas.limpiaEtiqueta(t)); }}/>
                       ))}
                     </div>
                   )}
@@ -7045,8 +7091,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
             <svg className="connectors connectors-top" width={bounds.w} height={bounds.h} viewBox={`0 0 ${bounds.w} ${bounds.h}`} style={{ overflow:'visible' }}>
               <g>
                 {(current.connectors || []).map(conn => (
+                  <g key={`h-${conn.id}`} style={flechaApagada(conn) ? { opacity: 0.15, pointerEvents: 'none' } : undefined}>
                   <window.Connector
-                    key={`h-${conn.id}`}
                     layer="handles"
                     conn={conn}
                     items={current.items}
@@ -7060,6 +7106,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                     screenToCanvas={screenToCanvas}
                     theme={theme}
                   />
+                  </g>
                 ))}
               </g>
             </svg>
@@ -7194,15 +7241,16 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
               {/* Con nombre y no solo un icono: el de antes no lo encontraba
                   nadie. Con un filtro puesto se ve cuál y se quita con la X. */}
               <button
-                className={'mini-search-etiquetas' + (filtroEtiqueta ? ' activa' : '') + (menuEtiquetas ? ' abierta' : '')}
+                className={'mini-search-etiquetas' + (filtroEtiquetas.length ? ' activa' : '') + (menuEtiquetas ? ' abierta' : '')}
                 onClick={() => setMenuEtiquetas(v => !v)}
                 title={window.t('Ver juntos los nodos que comparten una etiqueta', 'See together the nodes that share a tag')}
               >
                 <span className="material-symbols-rounded" style={{ fontSize: 16 }}>label</span>
-                <span className="mini-search-etiqueta">{filtroEtiqueta || window.t('Etiquetas', 'Tags')}</span>
+                <span className="mini-search-etiqueta">{!filtroEtiquetas.length ? window.t('Etiquetas', 'Tags')
+                  : filtroEtiquetas.length === 1 ? filtroEtiquetas[0] : window.t(`${filtroEtiquetas.length} etiquetas`, `${filtroEtiquetas.length} tags`)}</span>
               </button>
-              {filtroEtiqueta && (
-                <button className="mini-search-etiqueta-quita" onClick={() => setFiltroEtiqueta(null)}
+              {filtroEtiquetas.length > 0 && (
+                <button className="mini-search-etiqueta-quita" onClick={() => setFiltroEtiquetas([])}
                   title={window.t('Quitar el filtro', 'Clear the filter')}>
                   <span className="material-symbols-rounded" style={{ fontSize: 14 }}>close</span>
                 </button>
@@ -7210,8 +7258,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
             </>
           )}
           {menuEtiquetas && window.MenuFiltroEtiquetas && (
-            <window.MenuFiltroEtiquetas lista={etiquetasProyecto} actual={currentId} activa={filtroEtiqueta}
-              onElige={(t) => { setFiltroEtiqueta(t); if (!t) setMenuEtiquetas(false); }}
+            <window.MenuFiltroEtiquetas lista={etiquetasProyecto} actual={currentId} activas={filtroEtiquetas}
+              onAlterna={alternaFiltro}
+              onLimpia={() => setFiltroEtiquetas([])}
               onIr={(cid) => { setMenuEtiquetas(false); irAFavorito(cid); }}
               onClose={() => setMenuEtiquetas(false)}/>
           )}

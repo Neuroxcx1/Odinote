@@ -160,8 +160,10 @@ function PanelEtiquetas({ etiquetas, todas, onCambia }) {
   );
 }
 
-// El menú del filtro, debajo del buscador del lienzo.
-function MenuFiltroEtiquetas({ lista, actual, activa, onElige, onIr, onClose }) {
+// El menú del filtro, debajo del buscador del lienzo. Casillas (17/12): se
+// pueden marcar varias y el menú no se cierra al marcar; se ven los nodos que
+// llevan CUALQUIERA de las marcadas.
+function MenuFiltroEtiquetas({ lista, actual, activas, onAlterna, onLimpia, onIr, onClose }) {
   // Se cierra al pulsar fuera. Sin la capa de siempre (crumb-path-scrim): el
   // buscador lleva un transform, y dentro de él una capa «fixed» no tapa la
   // pantalla sino solo el buscador.
@@ -173,37 +175,43 @@ function MenuFiltroEtiquetas({ lista, actual, activa, onElige, onIr, onClose }) 
     window.addEventListener('mousedown', fuera, true);
     return () => window.removeEventListener('mousedown', fuera, true);
   }, []);
+  const marcadas = activas || [];
   return (
-    <>
-      <div ref={cajaRef} className="menu-etiquetas" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="crumb-path-title">{window.t('Filtrar por etiqueta', 'Filter by tag')}</div>
-        {!lista.length && <p className="etiquetas-vacio" style={{ padding: '4px 10px 8px' }}>{window.t('Aún no hay etiquetas. Elige un nodo y pulsa «Etiquetas» en su barra de la izquierda.', 'No tags yet. Select a node and press “Tags” in its bar on the left.')}</p>}
-        {activa && (
-          <button type="button" className="menu-etiquetas-fila quita" onClick={() => onElige(null)}>
-            <span className="material-symbols-rounded">close</span>
-            <span>{window.t('Quitar el filtro', 'Clear the filter')}</span>
-          </button>
+    <div ref={cajaRef} className="menu-etiquetas" onMouseDown={(e) => e.stopPropagation()}>
+      <div className="menu-etiquetas-cabeza">
+        <span className="crumb-path-title">{window.t('Filtrar por etiquetas', 'Filter by tags')}</span>
+        {marcadas.length > 0 && (
+          <button type="button" className="menu-etiquetas-limpia" onClick={onLimpia}>{window.t('Quitar todas', 'Clear all')}</button>
         )}
-        {lista.map(e => {
-          const aqui = e.por[actual] || 0;
-          return (
-            <div key={e.etiqueta} className={'menu-etiquetas-grupo' + (activa === e.etiqueta ? ' activa' : '')}>
-              <button type="button" className="menu-etiquetas-fila" onClick={() => onElige(e.etiqueta)}>
-                <ChipEtiqueta t={e.etiqueta} activa={activa === e.etiqueta}/>
-                <span className="menu-etiquetas-cuenta">{window.t(`${aqui} aquí · ${e.total} en total`, `${aqui} here · ${e.total} in total`)}</span>
-              </button>
-              {activa === e.etiqueta && e.tableros.filter(tb => tb.cid !== actual).map(tb => (
-                <button key={tb.cid} type="button" className="menu-etiquetas-tablero" onClick={() => onIr(tb.cid)}>
-                  <span className="material-symbols-rounded">dashboard</span>
-                  <span className="menu-etiquetas-nombre">{tb.titulo}</span>
-                  <span className="menu-etiquetas-cuenta">{tb.n}</span>
-                </button>
-              ))}
-            </div>
-          );
-        })}
       </div>
-    </>
+      {!lista.length && <p className="etiquetas-vacio" style={{ padding: '4px 10px 8px' }}>{window.t('Aún no hay etiquetas. Elige un nodo y pulsa «Etiquetas» en su barra de la izquierda.', 'No tags yet. Select a node and press “Tags” in its bar on the left.')}</p>}
+      {lista.map(e => {
+        const aqui = e.por[actual] || 0;
+        const on = marcadas.includes(e.etiqueta);
+        const fuera = e.tableros.filter(tb => tb.cid !== actual);
+        return (
+          <div key={e.etiqueta} className={'menu-etiquetas-grupo' + (on ? ' activa' : '')}>
+            <button type="button" role="checkbox" aria-checked={on} className="menu-etiquetas-fila" onClick={() => onAlterna(e.etiqueta)}>
+              <span className={'menu-etiquetas-casilla' + (on ? ' on' : '')}>
+                {on && <span className="material-symbols-rounded">check</span>}
+              </span>
+              <ChipEtiqueta t={e.etiqueta}/>
+              <span className="menu-etiquetas-cuenta">{window.t(`${aqui} aquí`, `${aqui} here`)}</span>
+            </button>
+            {on && fuera.map(tb => (
+              <button key={tb.cid} type="button" className="menu-etiquetas-tablero" onClick={() => onIr(tb.cid)}>
+                <span className="material-symbols-rounded">dashboard</span>
+                <span className="menu-etiquetas-nombre">{tb.titulo}</span>
+                <span className="menu-etiquetas-cuenta">{tb.n}</span>
+              </button>
+            ))}
+          </div>
+        );
+      })}
+      {marcadas.length > 1 && (
+        <p className="menu-etiquetas-nota">{window.t('Se ven los nodos que llevan cualquiera de las marcadas.', 'Nodes with any of the ticked tags are shown.')}</p>
+      )}
+    </div>
   );
 }
 

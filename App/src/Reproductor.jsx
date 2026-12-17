@@ -8,25 +8,24 @@
 //
 //   · Clic en el vídeo = reproducir / pausar. Arrastrar desde el vídeo mueve
 //     el nodo (un clic sin moverse NO lo arrastra). Doble clic = pantalla
-//     completa (y otra vez, salir).
+//     completa (y otra vez, o Esc, salir).
 //   · Una barra propia abajo, que no deja pasar NINGÚN clic al lienzo, solo
 //     con lo de siempre: play, −10 s, +10 s, la línea de tiempo (se
 //     arrastra), el tiempo, el volumen y la pantalla completa.
-//   · Lo propio de Oddinote (marcas y velocidad) va en la barra del nodo, a
-//     la izquierda (ContextSidebar), como lo de los demás nodos: lo pidió así.
-//     Esa barra habla con el reproductor con el evento 'odi-video'
-//     { id, accion: 'marcar' | 'ir', t }; la velocidad se guarda en el nodo.
+//   · Lo propio de Oddinote (fotogramas y velocidad) va en la barra del nodo,
+//     a la izquierda (ContextSidebar), como lo de los demás nodos: lo pidió
+//     así. Esa barra habla con el reproductor con el evento 'odi-video'
+//     { id, accion: 'fotograma' | 'ir', t }; la velocidad se guarda en el nodo.
 //
-// MARCAS (pedido el 16/12: «que en un segundo en específico se le pueda
-// poner una flecha»): «Poner una flecha» (barra del nodo) pausa el vídeo y el siguiente clic encima
-// pone una flecha en ese punto y en ese segundo, con una nota si se quiere.
-// Al reproducir, la flecha y su nota salen 3 s a partir de su segundo. En
-// la línea de tiempo cada marca es un puntito: clic = ir allí. Se guardan en
-// el nodo (`item.marcas`: { id, t, x, y, texto }, x/y de 0 a 1 sobre la
-// imagen del vídeo, no sobre la caja: así no se mueven al cambiar su tamaño).
+// FOTOGRAMAS (17/12). Primero se hicieron flechas pintadas DENTRO del vídeo;
+// el usuario las rechazó («se ve feo y no lo puedo cambiar»): quería un
+// analizador de fotogramas con las flechas normales del lienzo. Así que
+// «Fotograma» saca la imagen del segundo en que está el vídeo y avisa con
+// 'odi-fotograma-listo' { id, src, w, h, t, etiqueta }; el lienzo (Canvas.jsx)
+// la pone como nodo de imagen al lado, unido al vídeo con una flecha que
+// lleva el segundo. Esa imagen sabe de qué segundo es (`fotograma`) y su
+// barra tiene «Ir al vídeo».
 // =====================================================
-
-const DURA_MARCA = 3;      // segundos que se ve cada marca al reproducir
 
 function formatoTiempo(s) {
   if (!isFinite(s) || s < 0) s = 0;
@@ -34,11 +33,12 @@ function formatoTiempo(s) {
   const dos = (n) => String(n).padStart(2, '0');
   return h ? `${h}:${dos(m)}:${dos(ss)}` : `${m}:${dos(ss)}`;
 }
+window.odiFormatoTiempo = formatoTiempo;
 
 // Que nada de la barra llegue al lienzo (ni a arrastrar el nodo ni a elegirlo).
 const corta = (e) => { e.stopPropagation(); };
 
-function ReproductorVideo({ id, src, onError, marcas, onMarcas, autoPlay, velocidad }) {
+function ReproductorVideo({ id, src, onError, autoPlay, velocidad }) {
   const videoRef = React.useRef(null);
   const cajaRef = React.useRef(null);
   const lineaRef = React.useRef(null);
@@ -51,18 +51,15 @@ function ReproductorVideo({ id, src, onError, marcas, onMarcas, autoPlay, veloci
   const [volumen, setVolumen] = React.useState(1);
   const [completa, setCompleta] = React.useState(false);
   const [arrastrando, setArrastrando] = React.useState(false);
-  const [marcando, setMarcando] = React.useState(false);     // esperando el clic que pone la flecha
-  const [editandoId, setEditandoId] = React.useState(null);  // la marca cuya nota se escribe
-  const [cajaVideo, setCajaVideo] = React.useState(null);    // dónde cae la imagen dentro de la caja
-  const lista = Array.isArray(marcas) ? marcas : [];
+  const [destello, setDestello] = React.useState(false);
 
   // La velocidad la elige la barra del nodo y se guarda en él.
   React.useEffect(() => { const el = videoRef.current; if (el) el.playbackRate = Number(velocidad) || 1; }, [velocidad, src]);
 
   // Pantalla completa de verdad (la de Chromium, sobre la caja entera: así se
-  // ven las flechas y la barra propia también ahí).
+  // ve la barra propia también ahí).
   React.useEffect(() => {
-    const cambia = () => { setCompleta(document.fullscreenElement === cajaRef.current); setTimeout(mideImagen, 60); };
+    const cambia = () => setCompleta(document.fullscreenElement === cajaRef.current);
     document.addEventListener('fullscreenchange', cambia);
     // En Electron Esc no saca de la pantalla completa por sí solo (en Chrome
     // sí, lo hace el navegador): se hace aquí.
@@ -82,14 +79,37 @@ function ReproductorVideo({ id, src, onError, marcas, onMarcas, autoPlay, veloci
     if (c.requestFullscreen) c.requestFullscreen().catch(() => {});
   };
 
-  // Las órdenes de la barra del nodo: poner una flecha, ir a una marca.
+  // Sacar el fotograma que se ve ahora, a su tamaño real (hasta 1600 px).
+  const sacaFotograma = () => {
+    const el = videoRef.current;
+    if (!el || !el.videoWidth) {
+      window.showToast && window.showToast(window.t('El vídeo aún no ha cargado.', 'The video has not loaded yet.'));
+      return;
+    }
+    el.pause();
+    const k = Math.min(1, 1600 / Math.max(el.videoWidth, el.videoHeight));
+    const w = Math.round(el.videoWidth * k), h = Math.round(el.videoHeight * k);
+    try {
+      const lienzo = document.createElement('canvas');
+      lienzo.width = w; lienzo.height = h;
+      lienzo.getContext('2d').drawImage(el, 0, 0, w, h);
+      const datos = lienzo.toDataURL('image/png');
+      const t = Math.round(el.currentTime * 10) / 10;
+      setDestello(true); setTimeout(() => setDestello(false), 260);
+      window.dispatchEvent(new CustomEvent('odi-fotograma-listo', { detail: { id, src: datos, w, h, t, etiqueta: formatoTiempo(t) } }));
+    } catch (e) {
+      // Un vídeo de otro sitio (Drive sin copia local) no deja leer sus píxeles.
+      window.showToast && window.showToast(window.t('No se puede sacar el fotograma de este vídeo (viene de fuera y no deja leerlo).', 'Cannot take the frame of this video (it comes from elsewhere and does not allow it).'));
+    }
+  };
+
+  // Las órdenes de la barra del nodo: sacar un fotograma, ir a un segundo.
   React.useEffect(() => {
     const oye = (e) => {
       const d = e.detail || {};
       if (!id || d.id !== id) return;
       const el = videoRef.current;
-      if (d.accion === 'marcar') { if (el) el.pause(); setEditandoId(null); mideImagen(); setMarcando(true); }
-      else if (d.accion === 'cancelar') setMarcando(false);
+      if (d.accion === 'fotograma') sacaFotograma();
       else if (d.accion === 'ir' && el) { el.pause(); el.currentTime = Math.max(0, d.t || 0); setActual(el.currentTime); }
     };
     window.addEventListener('odi-video', oye);
@@ -111,49 +131,10 @@ function ReproductorVideo({ id, src, onError, marcas, onMarcas, autoPlay, veloci
     ve(Math.max(0, Math.min(1, (clientX - r.left) / r.width)) * el.duration);
   };
 
-  // La imagen del vídeo dentro de su caja (object-fit: contain deja franjas):
-  // las flechas se colocan sobre la imagen, no sobre la caja.
-  const mideImagen = () => {
-    const el = v(), c = cajaRef.current;
-    if (!el || !c || !el.videoWidth) return;
-    const W = c.clientWidth, H = c.clientHeight, r = el.videoWidth / el.videoHeight;
-    let w = W, h = W / r;
-    if (h > H) { h = H; w = H * r; }
-    setCajaVideo({ x: (W - w) / 2, y: (H - h) / 2, w, h });
-  };
-  React.useEffect(() => {
-    const c = cajaRef.current;
-    if (!c || !window.ResizeObserver) return;
-    const ro = new ResizeObserver(mideImagen);
-    ro.observe(c);
-    return () => ro.disconnect();
-  }, []);
-
   // Clic en el vídeo: play/pausa solo si el ratón no se movió (si se movió,
   // era arrastrar el nodo, y eso lo hace el lienzo: el mousedown le llega).
-  // Marcando, el clic pone la flecha.
-  const abajo = (e) => {
-    if (marcando) { e.stopPropagation(); return; }
-    pulsadoRef.current = { x: e.clientX, y: e.clientY };
-  };
+  const abajo = (e) => { pulsadoRef.current = { x: e.clientX, y: e.clientY }; };
   const clic = (e) => {
-    if (marcando) {
-      e.stopPropagation();
-      const c = cajaRef.current, b = cajaVideo;
-      if (!c || !b) { setMarcando(false); return; }
-      const r = c.getBoundingClientRect();
-      // getBoundingClientRect da tamaño de pantalla (con el zoom del lienzo);
-      // la imagen se midió en tamaño de la caja: se pasa a la misma escala.
-      const k = c.clientWidth ? r.width / c.clientWidth : 1;
-      const x = ((e.clientX - r.left) / k - b.x) / b.w, y = ((e.clientY - r.top) / k - b.y) / b.h;
-      setMarcando(false);
-      if (x < 0 || x > 1 || y < 0 || y > 1) return;
-      const nueva = { id: 'm' + Date.now().toString(36), t: Math.round((v() ? v().currentTime : 0) * 10) / 10, x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000, texto: '' };
-      onMarcas && onMarcas([...lista, nueva].sort((a, b2) => a.t - b2.t));
-      setEditandoId(nueva.id);
-      window.playAudioTone && window.playAudioTone('create');
-      return;
-    }
     const p = pulsadoRef.current;
     pulsadoRef.current = null;
     if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 4) return;
@@ -170,17 +151,10 @@ function ReproductorVideo({ id, src, onError, marcas, onMarcas, autoPlay, veloci
     window.addEventListener('pointerup', suelta);
   };
 
-  const cambiaMarca = (id, patch) => onMarcas && onMarcas(lista.map(m => m.id === id ? { ...m, ...patch } : m));
-  const quitaMarca = (id) => { onMarcas && onMarcas(lista.filter(m => m.id !== id)); setEditandoId(null); };
-
-  // Las marcas que tocan ahora: las de los próximos 3 s desde su segundo, o
-  // la que se está escribiendo.
-  const visibles = lista.filter(m => m.id === editandoId || (actual >= m.t - 0.05 && actual < m.t + DURA_MARCA));
-
   const pct = duracion ? (actual / duracion) * 100 : 0;
   const pctCargado = duracion ? (cargado / duracion) * 100 : 0;
   return (
-    <div ref={cajaRef} className={'reproductor' + (sonando ? ' sonando' : '') + (arrastrando ? ' arrastrando' : '') + (marcando ? ' marcando' : '') + (completa ? ' completa' : '')}>
+    <div ref={cajaRef} className={'reproductor' + (sonando ? ' sonando' : '') + (arrastrando ? ' arrastrando' : '') + (completa ? ' completa' : '')}>
       <video
         ref={videoRef}
         className="reproductor-video"
@@ -190,59 +164,20 @@ function ReproductorVideo({ id, src, onError, marcas, onMarcas, autoPlay, veloci
         autoPlay={!!autoPlay}
         onMouseDown={abajo}
         onClick={clic}
-        onDoubleClick={(e) => { e.stopPropagation(); if (marcando) return; alternaCompleta(); }}
-        onPlay={() => { setSonando(true); setEditandoId(null); }}
+        onDoubleClick={(e) => { e.stopPropagation(); alternaCompleta(); }}
+        onPlay={() => setSonando(true)}
         onPause={() => setSonando(false)}
         onEnded={() => setSonando(false)}
         onTimeUpdate={(e) => { if (!arrastrando) setActual(e.currentTarget.currentTime); }}
-        onLoadedMetadata={(e) => { setDuracion(e.currentTarget.duration); mideImagen(); }}
+        onLoadedMetadata={(e) => setDuracion(e.currentTarget.duration)}
         onDurationChange={(e) => setDuracion(e.currentTarget.duration)}
         onProgress={(e) => { const b = e.currentTarget.buffered; if (b && b.length) setCargado(b.end(b.length - 1)); }}
         onVolumeChange={(e) => { setMudo(e.currentTarget.muted); setVolumen(e.currentTarget.volume); }}
         onError={onError}
       />
-      {/* Las flechas de las marcas, sobre la imagen del vídeo. */}
-      {cajaVideo && visibles.map(m => {
-        const px = cajaVideo.x + m.x * cajaVideo.w, py = cajaVideo.y + m.y * cajaVideo.h;
-        // La flecha llega desde el lado con más sitio, para que no se salga.
-        const izq = m.x > 0.5, arriba = m.y > 0.45;
-        const editando = m.id === editandoId;
-        return (
-          <div key={m.id} className={'reproductor-marca' + (izq ? ' izq' : '') + (arriba ? ' arriba' : '')} style={{ left: px, top: py }}
-            onMouseDown={corta} onClick={corta} onDoubleClick={corta}>
-            <svg className="reproductor-flecha" width="64" height="64" viewBox="0 0 64 64">
-              <path d="M58 58 L12 12" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round"/>
-              <path d="M8 30 L8 8 L30 8" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-            {(editando || m.texto) && (
-              <div className="reproductor-nota">
-                {editando ? (
-                  <>
-                    <input autoFocus value={m.texto || ''} placeholder={window.t('Nota (opcional)', 'Note (optional)')}
-                      onChange={(e) => cambiaMarca(m.id, { texto: e.target.value })}
-                      onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') setEditandoId(null); }}/>
-                    <button type="button" onClick={() => setEditandoId(null)} title={window.t('Listo', 'Done')}>
-                      <span className="material-symbols-rounded">check</span>
-                    </button>
-                    <button type="button" onClick={() => quitaMarca(m.id)} title={window.t('Quitar la marca', 'Remove the marker')}>
-                      <span className="material-symbols-rounded">delete</span>
-                    </button>
-                  </>
-                ) : (
-                  <span onDoubleClick={(e) => { e.stopPropagation(); if (onMarcas) { v() && v().pause(); setEditandoId(m.id); } }}>{m.texto}</span>
-                )}
-              </div>
-            )}
-          </div>
-        );
-      })}
-      {marcando && (
-        <div className="reproductor-aviso" onMouseDown={corta}>
-          {window.t('Haz clic en el vídeo donde va la flecha', 'Click on the video where the arrow goes')}
-          <button type="button" onClick={(e) => { e.stopPropagation(); setMarcando(false); }}>{window.t('Cancelar', 'Cancel')}</button>
-        </div>
-      )}
-      {!sonando && !marcando && !editandoId && (
+      {/* El «flash» de la cámara al sacar un fotograma. */}
+      {destello && <div className="reproductor-destello"/>}
+      {!sonando && (
         <button type="button" className="reproductor-grande" onMouseDown={corta} onClick={(e) => { e.stopPropagation(); alterna(); }}
           title={window.t('Reproducir', 'Play')}>
           <span className="material-symbols-rounded" style={{ fontVariationSettings: "'FILL' 1" }}>play_arrow</span>
@@ -252,11 +187,6 @@ function ReproductorVideo({ id, src, onError, marcas, onMarcas, autoPlay, veloci
         <div ref={lineaRef} className="reproductor-linea" onPointerDown={lineaAbajo}>
           <div className="reproductor-cargado" style={{ width: pctCargado + '%' }}/>
           <div className="reproductor-hecho" style={{ width: pct + '%' }}/>
-          {duracion > 0 && lista.map(m => (
-            <button key={m.id} type="button" className="reproductor-punto" style={{ left: (m.t / duracion) * 100 + '%' }}
-              title={formatoTiempo(m.t) + (m.texto ? ' · ' + m.texto : '')}
-              onPointerDown={(e) => { e.stopPropagation(); e.preventDefault(); ve(m.t); }}/>
-          ))}
           <div className="reproductor-bola" style={{ left: pct + '%' }}/>
         </div>
         <div className="reproductor-botones">

@@ -4580,8 +4580,7 @@ function FileItem({ item, lang, onUpdate, onOpenFile }) {
               // clics al lienzo. Sin él (no cargó), el de Chromium de antes.
               : window.ReproductorVideo
                 ? <div className="file-video-wrap">
-                    <window.ReproductorVideo id={item.id} src={srcVisor} onError={()=>setMediaError(true)} velocidad={item.velocidad}
-                      marcas={item.marcas} onMarcas={(m) => onUpdate({ marcas: m })}/>
+                    <window.ReproductorVideo id={item.id} src={srcVisor} onError={()=>setMediaError(true)} velocidad={item.velocidad}/>
                   </div>
                 : <div className="file-video-wrap">
                   <video className="file-media" src={srcVisor} controls preload="metadata" playsInline onMouseDown={(e)=>e.stopPropagation()} onError={()=>setMediaError(true)}/>
@@ -4714,10 +4713,9 @@ function FileViewerModal({ fileItem, lang, onClose, onUpdate }) {
         <div className={`file-viewer-body kind-${kind}`}>
           {kind === 'image' && <img src={window.resolveMediaSrc(fileItem.src)} alt={fileItem.name} onError={driveImageFallback}/>}
           {/* Antes había DOS reproductores de vídeo y dos de audio (uno repetido
-              más abajo) y salían los dos vacíos. Ahora uno: el propio, con sus
-              marcas, que se guardan en el nodo. */}
+              más abajo) y salían los dos vacíos. Ahora uno: el propio. */}
           {kind === 'video' && (window.ReproductorVideo
-            ? <div className="file-viewer-video"><window.ReproductorVideo src={srcVer} autoPlay marcas={fileItem.marcas} onMarcas={onUpdate ? (m) => onUpdate({ marcas: m }) : null}/></div>
+            ? <div className="file-viewer-video"><window.ReproductorVideo src={srcVer} autoPlay velocidad={fileItem.velocidad}/></div>
             : <video className="file-media" src={srcVer} controls autoPlay playsInline/>)}
           {kind === 'pdf' && (window.VisorPdf && window.odiPdfConVisorPropio && window.odiPdfConVisorPropio()
             ? <window.VisorPdf src={window.resolveMediaSrc(fileItem.src)}/>
