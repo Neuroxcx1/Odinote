@@ -4575,20 +4575,15 @@ function FileItem({ item, lang, onUpdate, onOpenFile }) {
                   <div className="file-icon" style={{ '--file-accent': meta.color }}><span className="file-icon-label">{meta.label}</span></div>
                   <span>{window.t('Este vídeo no se puede reproducir aquí', 'This video cannot play here')}</span>
                 </div>
-              : <div className="file-video-wrap">
-                  <video
-                    className="file-media"
-                    src={srcVisor}
-                    controls preload="metadata" playsInline
-                    onMouseDown={(e)=>e.stopPropagation()}
-                    onDoubleClick={(e)=>e.stopPropagation()}
-                    onError={()=>setMediaError(true)}
-                  />
-                  <div
-                    className="file-video-drag"
-                    title={window.t('Arrastra aquí para mover · doble clic para verlo grande', 'Drag here to move · double-click for full view')}
-                    onDoubleClick={(e)=>{ e.stopPropagation(); onOpenFile && onOpenFile(item.id); }}
-                  />
+              // El reproductor propio (src/Reproductor.jsx): clic = play/pausa,
+              // arrastrar desde el vídeo mueve el nodo, la barra no deja pasar
+              // clics al lienzo. Sin él (no cargó), el de Chromium de antes.
+              : window.ReproductorVideo
+                ? <div className="file-video-wrap">
+                    <window.ReproductorVideo src={srcVisor} onError={()=>setMediaError(true)} onAbrirGrande={onOpenFile ? () => onOpenFile(item.id) : null}/>
+                  </div>
+                : <div className="file-video-wrap">
+                  <video className="file-media" src={srcVisor} controls preload="metadata" playsInline onMouseDown={(e)=>e.stopPropagation()} onError={()=>setMediaError(true)}/>
                 </div>
           )}
           {kind === 'audio' && (

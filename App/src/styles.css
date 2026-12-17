@@ -9037,3 +9037,57 @@ html[data-mobile="1"] .division-menu-caja { display: none; }
 .exporta-proyecto-nombre { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .exporta-proyecto-cuenta { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
 .exporta-proyecto-avance { font-size: 12px; color: var(--ink-2); margin: 10px 0 0; }
+
+/* Reproductor de vídeo del nodo de archivo (src/Reproductor.jsx). */
+.reproductor { position: relative; width: 100%; height: 100%; background: #111; overflow: hidden; border-radius: inherit; container-type: inline-size; }
+.reproductor-video { width: 100%; height: 100%; object-fit: contain; display: block; cursor: pointer; background: #111; }
+.reproductor-grande { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: rgba(20,20,22,0.62); color: #fff; backdrop-filter: blur(6px); box-shadow: 0 4px 18px rgba(0,0,0,0.35); transition: transform 160ms var(--muelle, ease), background 120ms; }
+.reproductor-grande:hover { background: rgba(20,20,22,0.8); transform: translate(-50%, -50%) scale(1.06); }
+.reproductor-grande .material-symbols-rounded { font-size: 30px; }
+.reproductor-barra { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 6px 8px 4px; border-radius: 12px; background: rgba(18,18,20,0.72); backdrop-filter: blur(8px); color: #fff; opacity: 1; transform: translateY(0); transition: opacity 180ms, transform 180ms; cursor: default; }
+/* Sonando, la barra se aparta y vuelve al pasar el ratón. */
+.reproductor.sonando:not(:hover):not(.arrastrando) .reproductor-barra { opacity: 0; transform: translateY(6px); pointer-events: none; }
+.reproductor-linea { position: relative; height: 14px; cursor: pointer; touch-action: none; }
+.reproductor-linea::before, .reproductor-cargado, .reproductor-hecho { content: ""; position: absolute; left: 0; top: 6px; height: 3px; border-radius: 2px; }
+.reproductor-linea::before { right: 0; background: rgba(255,255,255,0.22); }
+.reproductor-cargado { background: rgba(255,255,255,0.35); }
+.reproductor-hecho { background: var(--olive, #90b968); }
+.reproductor-bola { position: absolute; top: 2px; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.4); transform: scale(0); transition: transform 120ms; }
+.reproductor-linea:hover .reproductor-bola, .reproductor.arrastrando .reproductor-bola { transform: scale(1); }
+.reproductor-botones { display: flex; align-items: center; gap: 2px; }
+.reproductor-botones button { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 4px; border-radius: 7px; color: #fff; font-size: 12px; font-weight: 700; }
+.reproductor-botones button:hover { background: rgba(255,255,255,0.14); }
+.reproductor-botones .material-symbols-rounded { font-size: 18px; }
+.reproductor-tiempo { font-family: var(--font-mono); font-size: 11px; margin-left: 6px; white-space: nowrap; opacity: 0.9; }
+.reproductor-hueco { flex: 1; }
+.reproductor-volumen { width: 64px; accent-color: #fff; cursor: pointer; }
+/* Un nodo estrecho: fuera lo que menos falta hace. */
+@container (max-width: 300px) { .reproductor-volumen, .reproductor-vel { display: none; } }
+
+/* Etiquetas (src/Etiquetas.jsx). */
+.chip-etiqueta { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 11px; font-size: 12px; font-weight: 600; color: var(--ink); background: var(--paper); border: 1.5px solid color-mix(in srgb, var(--etiqueta) 55%, transparent); white-space: nowrap; cursor: pointer; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.chip-etiqueta i { width: 7px; height: 7px; border-radius: 50%; background: var(--etiqueta); flex: none; }
+.chip-etiqueta.activa { background: var(--etiqueta); color: #fff; border-color: var(--etiqueta); }
+.chip-etiqueta.activa i { background: #fff; }
+.chip-etiqueta button { display: grid; place-items: center; width: 16px; height: 16px; margin-right: -4px; border-radius: 50%; color: inherit; opacity: 0.7; }
+.chip-etiqueta button:hover { opacity: 1; background: rgba(0,0,0,0.08); }
+.chip-etiqueta button .material-symbols-rounded { font-size: 12px; }
+.item-etiquetas { position: absolute; left: 0; bottom: 100%; margin-bottom: 4px; display: flex; flex-wrap: wrap; gap: 4px; z-index: 7; max-width: max(100%, 260px); }
+.modal-etiquetas .etiquetas-propias { display: flex; flex-wrap: wrap; gap: 6px; min-height: 28px; margin: 8px 0; }
+.modal-etiquetas .etiquetas-campo { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1.5px solid var(--line-soft); border-radius: 8px; background: var(--bg); color: var(--ink); font-size: 14px; }
+.modal-etiquetas .etiquetas-titulo { font-size: 10px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; color: var(--ink-3); margin: 12px 0 6px; }
+.modal-etiquetas .etiquetas-sugeridas { display: flex; flex-wrap: wrap; gap: 6px; }
+.etiquetas-vacio { font-size: 12px; color: var(--ink-3); }
+.mini-search-etiquetas { display: flex; align-items: center; gap: 4px; padding: 2px 4px; border-radius: 6px; color: var(--ink-3); }
+.mini-search-etiquetas.activa { color: var(--olive); }
+.mini-search-etiqueta { font-size: 11px; font-weight: 700; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-etiquetas { position: absolute; top: calc(100% + 6px); right: 0; z-index: 301; width: 300px; max-height: 60vh; overflow: auto; background: var(--paper); border: 1.5px solid var(--line); border-radius: 10px; box-shadow: var(--pop-deep); padding: 6px; }
+.menu-etiquetas-fila { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 6px; border-radius: 7px; text-align: left; }
+.menu-etiquetas-fila:hover { background: var(--bg); }
+.menu-etiquetas-fila.quita { color: var(--ink-2); font-size: 12px; }
+.menu-etiquetas-fila.quita .material-symbols-rounded { font-size: 15px; }
+.menu-etiquetas-cuenta { margin-left: auto; font-size: 11px; color: var(--ink-3); white-space: nowrap; }
+.menu-etiquetas-tablero { display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 6px 4px 22px; border-radius: 7px; font-size: 12px; color: var(--ink-2); text-align: left; }
+.menu-etiquetas-tablero:hover { background: var(--bg); color: var(--ink); }
+.menu-etiquetas-tablero .material-symbols-rounded { font-size: 14px; }
+.menu-etiquetas-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

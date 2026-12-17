@@ -47,7 +47,7 @@ try {
 
 // Marcador de build: si la consola no muestra esta versión, el navegador está
 // sirviendo JS cacheado (subir ?v= en index.html invalida la caché)
-window.ODINOTE_BUILD = '1.2.3-255';
+window.ODINOTE_BUILD = '1.2.3-256';
 console.log('[ODINOTE] Código cargado: ' + window.ODINOTE_BUILD);
 
 // Global shortcuts configuration
@@ -993,6 +993,30 @@ function App() {
     const t = setInterval(() => { renuevaAccesoDrive(); }, 50 * 60 * 1000);
     return () => clearInterval(t);
   }, [userProfile && userProfile.accessToken]);
+
+  // Al arrancar SIN perfil en la página pero con la llave de Google en el
+  // disco: se recupera la sesión entera (main.js, google-recupera-sesion).
+  // Pasaba al arrancar en otro puerto (otro origen, otro localStorage): la
+  // sesión parecía cerrada aunque la llave seguía guardada.
+  useEffectApp(() => {
+    const api = window.electronAPI;
+    if (userProfile || !api || !api.googleRecuperaSesion) return;
+    let vivo = true;
+    (async () => {
+      try {
+        const r = await api.googleRecuperaSesion();
+        if (!vivo || !r || !r.ok) return;
+        identificaEnFirebase(r.idToken);
+        const paraGuardar = { name: r.name, email: r.email, picture: r.picture, accessToken: r.accessToken, puedeRenovar: r.puedeRenovar };
+        setUserProfile(prev => prev || paraGuardar);
+        localStorage.setItem('odinote.google_profile', JSON.stringify(paraGuardar));
+        console.log('[GOOGLE] sesión recuperada al arrancar con la llave guardada');
+      } catch (e) {}
+    })();
+    return () => { vivo = false; };
+  // Solo al arrancar.
+  // eslint-disable-next-line
+  }, []);
 
   // Al arrancar, si hay un token de refresco guardado se recupera la sesión sola
   // aunque el permiso guardado en el navegador esté muerto.

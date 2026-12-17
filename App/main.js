@@ -1,6 +1,8 @@
 const { app, BrowserWindow, BrowserView, ipcMain, dialog, shell, Menu, nativeImage, screen } = require('electron');
 app.commandLine.appendSwitch('disable-features', 'WinUseBrowserSpellChecker');
 const path = require('path');
+// ¿Es la versión de prueba (dist/pre-release-*, Odinote-pre.exe)?
+const ES_PRUEBA = /odinote-pre/i.test(path.basename(process.execPath));
 const fs = require('fs');
 // Cómo se llama la carpeta de cada proyecto y dónde cae cada archivo. Vive
 // aparte porque es lo único de la bóveda que se puede probar sin Electron:
@@ -392,15 +394,35 @@ function createWindow() {
 
       logToFile(`HTTP Request (Vault): ${req.method} ${req.url} -> Resolved: ${filePath}`);
 
-      fs.readFile(filePath, (err, content) => {
-        if (err) {
-          logToFile(`[404] Vault file not found: ${filePath} (${err.message})`);
+      // Por trozos (Range → 206) y en corriente, no leído entero: un vídeo o
+      // un audio necesita pedir trozos para saltar a un punto. Sin esto, la
+      // barra del reproductor no dejaba volver atrás ni adelantar (el
+      // usuario: «lo de devolver no sirve»), y un vídeo grande se cargaba
+      // entero en memoria antes de empezar.
+      fs.stat(filePath, (errStat, st) => {
+        if (errStat || !st.isFile()) {
+          logToFile(`[404] Vault file not found: ${filePath} (${errStat ? errStat.message : 'no es un archivo'})`);
           res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
           res.end('404 Not Found in Vault');
-        } else {
-          res.writeHead(200, { 'Content-Type': mimeTypes[ext] || 'application/octet-stream' });
-          res.end(content);
+          return;
         }
+        const tipo = mimeTypes[ext] || 'application/octet-stream';
+        const rango = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+        if (rango && (rango[1] || rango[2])) {
+          let ini = rango[1] ? parseInt(rango[1], 10) : st.size - parseInt(rango[2], 10);
+          let fin = rango[1] && rango[2] ? parseInt(rango[2], 10) : st.size - 1;
+          ini = Math.max(0, ini); fin = Math.min(st.size - 1, fin);
+          if (ini > fin || ini >= st.size) {
+            res.writeHead(416, { 'Content-Range': `bytes */${st.size}` });
+            res.end();
+            return;
+          }
+          res.writeHead(206, { 'Content-Type': tipo, 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${ini}-${fin}/${st.size}`, 'Content-Length': fin - ini + 1 });
+          fs.createReadStream(filePath, { start: ini, end: fin }).on('error', () => res.destroy()).pipe(res);
+          return;
+        }
+        res.writeHead(200, { 'Content-Type': tipo, 'Accept-Ranges': 'bytes', 'Content-Length': st.size });
+        fs.createReadStream(filePath).on('error', () => res.destroy()).pipe(res);
       });
       return;
     }
@@ -442,7 +464,10 @@ function createWindow() {
   // Puerto FIJO: localStorage/IndexedDB viven por origen (127.0.0.1:puerto).
   // Con el puerto aleatorio anterior, cada arranque estrenaba un origen vacío:
   // se perdía la sesión de Google, los ids de Drive y el estado local.
-  const FIXED_PORT = 38471;
+  // La versión de prueba (Odinote-pre.exe) usa OTRO puerto: si cogía el 38471
+  // estando abierta, la de diario arrancaba en uno al azar y perdía la sesión
+  // de Google (su perfil vive en el localStorage de ese origen).
+  const FIXED_PORT = ES_PRUEBA ? 38472 : 38471;
   serverInstance.on('listening', () => {
     const port = serverInstance.address().port;
     logToFile(`Static server running at: http://127.0.0.1:${port}`);
@@ -1870,6 +1895,37 @@ ipcMain.handle('google-refresh-access', async () => {
 // arrancar, para saber si puede reconectarse sola.
 ipcMain.handle('google-has-refresh', async () => ({ ok: !!leeRefresco() }));
 
+// Recuperar la sesión entera (perfil incluido) con la llave guardada en el
+// disco. El perfil de la página vive en su localStorage, que va atado al
+// puerto: si Oddinote arrancaba en otro puerto (el 38471 ocupado por otra
+// copia abierta o por la versión de prueba), la página no encontraba el
+// perfil y parecía que se había cerrado la sesión, aunque la llave seguía
+// aquí. El usuario: «siempre que abro la aplicación se me sale de mi cuenta».
+ipcMain.handle('google-recupera-sesion', async () => {
+  const refresco = leeRefresco();
+  if (!refresco || !GOOGLE_CLIENT_ID) return { ok: false, reason: 'sin-refresco' };
+  try {
+    const tok = await pideTokens({
+      client_id: GOOGLE_CLIENT_ID,
+      client_secret: GOOGLE_CLIENT_SECRET,
+      refresh_token: refresco,
+      grant_type: 'refresh_token',
+    });
+    const perfil = await pidePerfil(tok.access_token);
+    if (!perfil || !perfil.email) return { ok: false, reason: 'sin-perfil' };
+    logToFile('OAuth: sesión recuperada con la llave guardada.');
+    return {
+      ok: true,
+      name: perfil.name || 'Google User', email: perfil.email, picture: perfil.picture || '',
+      accessToken: tok.access_token, idToken: tok.id_token || null, puedeRenovar: true,
+    };
+  } catch (err) {
+    logToFile(`OAuth: no se pudo recuperar la sesión — ${err.message}`);
+    if (/invalid_grant|expired|revoked/i.test(err.message)) { olvidaLlave(refresco); borraRefresco(); }
+    return { ok: false, reason: err.message };
+  }
+});
+
 // ── Foto del lienzo ──
 //
 // Se captura la ventana de verdad y se recorta al trozo que ocupa el lienzo, en
@@ -2082,6 +2138,24 @@ app.on('will-quit', () => {
   } catch (e) { logToFile(`Actualización al cerrar ERROR: ${e.message}`); }
   actualizacionPendiente = null;
 });
+
+// Una sola Oddinote abierta a la vez (la de diario): abrirla otra vez trae al
+// frente la que ya estaba, en vez de arrancar una segunda copia que, sin el
+// puerto 38471, salía sin la sesión de Google. La versión de prueba no lo
+// pide, para poder tenerla abierta junto a la de diario.
+if (!ES_PRUEBA && !app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    try {
+      if (mainWindow) {
+        if (mainWindow.isMinimized()) mainWindow.restore();
+        mainWindow.show();
+        mainWindow.focus();
+      }
+    } catch (e) {}
+  });
+}
 
 app.whenReady().then(() => {
   logToFile('App whenReady triggered.');

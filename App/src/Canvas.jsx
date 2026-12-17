@@ -843,6 +843,11 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   const importaMdRef = useRefCanvas(null);
   // La ventana de exportar varios tableros en un PDF (src/ExportaProyecto.jsx).
   const [exportaVarios, setExportaVarios] = useStateCanvas(false);
+  // Etiquetas (src/Etiquetas.jsx): el nodo que se está etiquetando, la que
+  // filtra el lienzo y el menú del filtro.
+  const [etiquetandoId, setEtiquetandoId] = useStateCanvas(null);
+  const [filtroEtiqueta, setFiltroEtiqueta] = useStateCanvas(null);
+  const [menuEtiquetas, setMenuEtiquetas] = useStateCanvas(false);
   const importaMdEnRef = useRefCanvas({ x: 0, y: 0 });
   const tituloDelLienzo = () => {
     const pick = (v) => (v && typeof v === 'object') ? (v[lang] || v.es || v.en || '') : (v || '');
@@ -5908,6 +5913,15 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       .sort((a, b) => a.label.localeCompare(b.label));
   }, [canvases, projectId, lang]);
   const esFavorito = (cid) => !!(cid && canvases[cid] && canvases[cid].favorito);
+  // Las etiquetas de todo el proyecto, con cuántos nodos las llevan en cada tablero.
+  const etiquetasProyecto = useMemoCanvas(() => {
+    if (!window.OdiEtiquetas) return [];
+    const titulo = (cid) => {
+      if (cid === projectId) { const p = (window.SAMPLE_PROJECTS || []).find(x => x.id === cid); if (p) return window.pickLang(p.name, lang); }
+      return (canvases[cid] && window.pickLang(canvases[cid].title, lang)) || window.t('Tablero', 'Board');
+    };
+    return window.OdiEtiquetas.recuentoEtiquetas(lienzosDelProyecto(canvases), titulo);
+  }, [canvases, projectId, lang]);
   const cambiaFavorito = (cid) => {
     if (!cid || cid === projectId) return;
     const ahora = !esFavorito(cid);
@@ -6014,6 +6028,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   if (!current) return <div style={{padding:40}}>Canvas not found</div>;
 
   const matchesSearch = (item) => {
+    // Con una etiqueta elegida, solo se ven encendidos los nodos que la llevan.
+    if (filtroEtiqueta && !(item.etiquetas || []).some(t => window.OdiEtiquetas.limpiaEtiqueta(t) === filtroEtiqueta)) return false;
     if (!search.trim()) return true;
     const q = search.toLowerCase();
     return JSON.stringify(item).toLowerCase().includes(q);
@@ -6831,6 +6847,15 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                     <window.ItemRenderer item={item} lang={lang} editing={isEditing} callbacks={callbacks} tema={theme}
                       lienzos={item.type === 'progreso' ? canvases : (item.type === 'board' ? canvases[item.canvasId] : undefined)}/>
                   </window.NodeErrorBoundary>
+                  {/* Sus etiquetas, encima del nodo; un clic filtra por esa. */}
+                  {window.ChipEtiqueta && (item.etiquetas || []).length > 0 && (
+                    <div className="item-etiquetas" onMouseDown={(e) => e.stopPropagation()}>
+                      {item.etiquetas.slice(0, 6).map(t => (
+                        <window.ChipEtiqueta key={t} t={t} activa={filtroEtiqueta === t}
+                          onClick={(e) => { e.stopPropagation(); setFiltroEtiqueta(f => f === t ? null : t); }}/>
+                      ))}
+                    </div>
+                  )}
                   {item.reactions && Object.keys(item.reactions).length > 0 && (
                     <div className="item-reactions" style={{position:'absolute', left: 6, bottom: -10, zIndex: 6}}>
                       {Object.entries(item.reactions).map(([emoji, count]) => (
@@ -7151,6 +7176,23 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
             <span className="material-symbols-rounded" style={{ fontSize: 16 }}>travel_explore</span>
             <span className="mini-search-kbd">{window.odiTecla ? window.odiTecla('Ctrl') : 'Ctrl'} K</span>
           </button>
+          {/* Filtrar por etiqueta (src/Etiquetas.jsx). */}
+          {window.MenuFiltroEtiquetas && (
+            <button
+              className={'mini-search-etiquetas' + (filtroEtiqueta ? ' activa' : '')}
+              onClick={() => setMenuEtiquetas(v => !v)}
+              title={window.t('Filtrar por etiqueta', 'Filter by tag')}
+            >
+              <span className="material-symbols-rounded" style={{ fontSize: 16 }}>label</span>
+              {filtroEtiqueta && <span className="mini-search-etiqueta">{filtroEtiqueta}</span>}
+            </button>
+          )}
+          {menuEtiquetas && window.MenuFiltroEtiquetas && (
+            <window.MenuFiltroEtiquetas lista={etiquetasProyecto} actual={currentId} activa={filtroEtiqueta}
+              onElige={(t) => { setFiltroEtiqueta(t); if (!t) setMenuEtiquetas(false); }}
+              onIr={(cid) => { setMenuEtiquetas(false); irAFavorito(cid); }}
+              onClose={() => setMenuEtiquetas(false)}/>
+          )}
           {search && (
             <button onClick={()=>setSearch('')}>
               <span className="material-symbols-rounded" style={{fontSize: 15, color:'var(--ink-3)'}}>close</span>
@@ -7630,6 +7672,12 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                   {window.t('Abrir la carpeta del archivo', 'Open the file\'s folder')}
                 </button>
               )}
+              {window.ModalEtiquetas && !soloVer && (
+                <button onClick={()=>{ setEtiquetandoId(it.id); setContextMenu(null); }}>
+                  <span className="material-symbols-rounded">label</span>
+                  {window.t('Etiquetas…', 'Tags…')}
+                </button>
+              )}
               <button onClick={()=>{ duplicateItem(it.id); setContextMenu(null); }}>
                 <span className="material-symbols-rounded">content_copy</span>
                 {window.t('Duplicar', 'Duplicate')} <span style={{marginLeft:'auto', fontFamily:'var(--font-mono)', fontSize:10, color:'var(--ink-3)'}}>⌘D</span>
@@ -7678,6 +7726,13 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         </div>
       )}
       </div>
+
+      {etiquetandoId && window.ModalEtiquetas && (() => {
+        const it = (current.items || []).find(i => i.id === etiquetandoId);
+        if (!it) return null;
+        return <window.ModalEtiquetas etiquetas={it.etiquetas || []} todas={etiquetasProyecto}
+          onCambia={(lista) => updateItem(it.id, { etiquetas: lista })} onClose={() => setEtiquetandoId(null)}/>;
+      })()}
 
       {exportaVarios && window.ModalExportaProyecto && (
         <window.ModalExportaProyecto projectId={projectId} canvases={canvases} lang={lang} theme={theme}

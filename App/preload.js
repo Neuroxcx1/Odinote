@@ -54,6 +54,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Los nombres de los botones de la barra de título, en el idioma de la app.
   textosBarra: (textos) => ipcRenderer.send('barra:textos', textos),
   googleHasRefresh: () => ipcRenderer.invoke('google-has-refresh'),
+  // La sesión entera con la llave del disco (por si la página perdió el perfil).
+  googleRecuperaSesion: () => ipcRenderer.invoke('google-recupera-sesion'),
   googleSignOut: () => ipcRenderer.invoke('google-sign-out'),
   // Descarga el instalador del release y lo ejecuta (auto-actualización).
   // onProgress recibe el porcentaje descargado (0-100).
