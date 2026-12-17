@@ -1335,4 +1335,10 @@ window.ODI_IDIOMAS.de = {
   1330: "Ton an",
   1331: "Lautstärke",
   1332: "Groß ansehen",
+  1333: "Tags: um ihn zusammen mit anderen zu finden (Strg+Umschalt+E)",
+  1334: "Tags ({0})",
+  1335: "Notiz (optional)",
+  1336: "Markierung entfernen",
+  1337: "Klicke ins Video, wohin der Pfeil zeigen soll",
+  1338: "Markieren: ein Pfeil mit Notiz in dieser Sekunde",
 };

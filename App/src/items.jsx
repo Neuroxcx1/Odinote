@@ -4580,7 +4580,8 @@ function FileItem({ item, lang, onUpdate, onOpenFile }) {
               // clics al lienzo. Sin él (no cargó), el de Chromium de antes.
               : window.ReproductorVideo
                 ? <div className="file-video-wrap">
-                    <window.ReproductorVideo src={srcVisor} onError={()=>setMediaError(true)} onAbrirGrande={onOpenFile ? () => onOpenFile(item.id) : null}/>
+                    <window.ReproductorVideo src={srcVisor} onError={()=>setMediaError(true)} onAbrirGrande={onOpenFile ? () => onOpenFile(item.id) : null}
+                      marcas={item.marcas} onMarcas={(m) => onUpdate({ marcas: m })}/>
                   </div>
                 : <div className="file-video-wrap">
                   <video className="file-media" src={srcVisor} controls preload="metadata" playsInline onMouseDown={(e)=>e.stopPropagation()} onError={()=>setMediaError(true)}/>
@@ -4666,7 +4667,11 @@ function FilePreviewText({ src }) {
 }
 
 // ──────────────── FILE VIEWER (read-only, large, dark backdrop) ────────────────
-function FileViewerModal({ fileItem, lang, onClose }) {
+function FileViewerModal({ fileItem, lang, onClose, onUpdate }) {
+  // La misma dirección que la vista del nodo: la copia local de la bóveda
+  // si la hay. Con fileItem.src a secas un vídeo subido a Drive no cargaba
+  // (salía el reproductor vacío en 0:00).
+  const srcVer = window.displayMediaSrc ? window.displayMediaSrc(fileItem) : window.resolveMediaSrc(fileItem.src);
   const ext = (fileItem.fileType || (fileItem.name ? fileItem.name.split('.').pop() : '') || '').toLowerCase();
   const kind = fileKind(ext);
   const meta = fileMeta(ext);
@@ -4697,7 +4702,7 @@ function FileViewerModal({ fileItem, lang, onClose }) {
               bóveda se guarda como "media/algo.docx", y así tal cual el
               navegador lo buscaba donde no está y la descarga daba 404. */}
           {kind !== 'pdf' && (
-            <a className="btn btn-ghost" href={window.resolveMediaSrc(fileItem.src)} download={fileItem.name}>
+            <a className="btn btn-ghost" href={srcVer} download={fileItem.name}>
               <span className="material-symbols-rounded">download</span>
               {window.t('Descargar', 'Download')}
             </a>
@@ -4709,20 +4714,19 @@ function FileViewerModal({ fileItem, lang, onClose }) {
         </div>
         <div className={`file-viewer-body kind-${kind}`}>
           {kind === 'image' && <img src={window.resolveMediaSrc(fileItem.src)} alt={fileItem.name} onError={driveImageFallback}/>}
-          {kind === 'video' && (
-            <video className="file-media" src={window.resolveMediaSrc(fileItem.src)} controls autoPlay playsInline/>
-          )}
-          {kind === 'audio' && (
-            <audio className="file-media" src={window.resolveMediaSrc(fileItem.src)} controls autoPlay/>
-          )}
+          {/* Antes había DOS reproductores de vídeo y dos de audio (uno repetido
+              más abajo) y salían los dos vacíos. Ahora uno: el propio, con sus
+              marcas, que se guardan en el nodo. */}
+          {kind === 'video' && (window.ReproductorVideo
+            ? <div className="file-viewer-video"><window.ReproductorVideo src={srcVer} autoPlay marcas={fileItem.marcas} onMarcas={onUpdate ? (m) => onUpdate({ marcas: m }) : null}/></div>
+            : <video className="file-media" src={srcVer} controls autoPlay playsInline/>)}
           {kind === 'pdf' && (window.VisorPdf && window.odiPdfConVisorPropio && window.odiPdfConVisorPropio()
             ? <window.VisorPdf src={window.resolveMediaSrc(fileItem.src)}/>
             : <iframe title={fileItem.name} src={window.resolveMediaSrc(fileItem.src)}/>)}
-          {kind === 'video' && <video src={window.resolveMediaSrc(fileItem.src)} controls autoPlay/>}
           {kind === 'audio' && (
             <div className="file-viewer-audio">
               <div className="file-icon" style={{ '--file-accent': meta.color }}><span className="file-icon-label">{meta.label}</span></div>
-              <audio src={window.resolveMediaSrc(fileItem.src)} controls autoPlay/>
+              <audio src={srcVer} controls autoPlay/>
             </div>
           )}
           {kind === 'text' && <FilePreviewText src={window.resolveMediaSrc(fileItem.src)}/>}

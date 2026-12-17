@@ -848,6 +848,12 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   const [etiquetandoId, setEtiquetandoId] = useStateCanvas(null);
   const [filtroEtiqueta, setFiltroEtiqueta] = useStateCanvas(null);
   const [menuEtiquetas, setMenuEtiquetas] = useStateCanvas(false);
+  // El botón «Etiquetas» de la barra del nodo (ContextSidebar) avisa con un evento.
+  useEffectCanvas(() => {
+    const abre = (ev) => { if (ev.detail) setEtiquetandoId(ev.detail); };
+    window.addEventListener('odi-etiquetar', abre);
+    return () => window.removeEventListener('odi-etiquetar', abre);
+  }, []);
   const importaMdEnRef = useRefCanvas({ x: 0, y: 0 });
   const tituloDelLienzo = () => {
     const pick = (v) => (v && typeof v === 'object') ? (v[lang] || v.es || v.en || '') : (v || '');
@@ -2226,6 +2232,11 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         e.preventDefault();
         if (selectedConn && !selected && !selectedIds.length) alternaBloqueoFlecha(selectedConn);
         else alternaBloqueo();
+      }
+      // Etiquetas del nodo elegido (Ctrl+Shift+E).
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && (e.key === 'e' || e.key === 'E') && selected && !soloVer) {
+        e.preventDefault();
+        setEtiquetandoId(selected);
       }
       // El imán de la cuadrícula (Ctrl+'), como en Excalidraw y tldraw. En el
       // teclado español la ' está al lado del 0; se mira la letra y también la
@@ -7753,7 +7764,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       {fileOpen && (() => {
         const fileItem = current.items.find(i => i.id === fileOpen.id);
         if (!fileItem) return null;
-        return <window.FileViewerModal fileItem={fileItem} lang={lang} onClose={()=>setFileOpen(null)}/>;
+        return <window.FileViewerModal fileItem={fileItem} lang={lang} onClose={()=>setFileOpen(null)} onUpdate={soloVer ? null : (patch) => updateItem(fileItem.id, patch)}/>;
       })()}
 
       {/* Alignment Guides */}

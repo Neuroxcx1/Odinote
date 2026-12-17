@@ -1335,4 +1335,10 @@ window.ODI_FRASES = [
   /* 1330 */ ["Con sonido","Unmute"],
   /* 1331 */ ["Volumen","Volume"],
   /* 1332 */ ["Ver en grande","Open large"],
+  /* 1333 */ ["Etiquetas: para encontrarlo junto a otros (Ctrl+Mayús+E)","Tags: to find it together with others (Ctrl+Shift+E)"],
+  /* 1334 */ ["Etiquetas ({0})","Tags ({0})"],
+  /* 1335 */ ["Nota (opcional)","Note (optional)"],
+  /* 1336 */ ["Quitar la marca","Remove the marker"],
+  /* 1337 */ ["Haz clic en el vídeo donde va la flecha","Click on the video where the arrow goes"],
+  /* 1338 */ ["Marcar: pon una flecha con nota en este segundo","Mark: put an arrow with a note at this second"],
 ];

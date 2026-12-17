@@ -1335,4 +1335,10 @@ window.ODI_IDIOMAS.fr = {
   1330: "Activer le son",
   1331: "Volume",
   1332: "Voir en grand",
+  1333: "Étiquettes : pour le retrouver avec d'autres (Ctrl+Maj+E)",
+  1334: "Étiquettes ({0})",
+  1335: "Note (facultative)",
+  1336: "Retirer le repère",
+  1337: "Cliquez sur la vidéo à l'endroit de la flèche",
+  1338: "Marquer : une flèche avec une note à cette seconde",
 };

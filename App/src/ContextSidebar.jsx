@@ -1789,6 +1789,14 @@ function ContextSidebar({
             <span>{window.t('Sacar del grupo', 'Ungroup this')}</span>
           </button>
         )}
+        {/* Etiquetas (src/Etiquetas.jsx): las abre el lienzo. */}
+        {window.ModalEtiquetas && (
+          <button className={`ctx-btn ${(item.etiquetas || []).length ? 'active' : ''}`} onClick={() => window.dispatchEvent(new CustomEvent('odi-etiquetar', { detail: item.id }))}
+            title={window.t('Etiquetas: para encontrarlo junto a otros (Ctrl+Mayús+E)', 'Tags: to find it together with others (Ctrl+Shift+E)')}>
+            <span className="material-symbols-rounded">label</span>
+            <span>{(item.etiquetas || []).length ? window.t(`Etiquetas (${item.etiquetas.length})`, `Tags (${item.etiquetas.length})`) : window.t('Etiquetas', 'Tags')}</span>
+          </button>
+        )}
         <button className="ctx-btn" onClick={onDuplicate} title={window.t('Duplicar', 'Duplicate')}>
           <span className="material-symbols-rounded">content_copy</span>
           <span>{window.t('Duplicar', 'Duplicate')}</span>

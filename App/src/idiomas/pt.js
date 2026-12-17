@@ -1335,4 +1335,10 @@ window.ODI_IDIOMAS.pt = {
   1330: "Ativar o som",
   1331: "Volume",
   1332: "Ver em grande",
+  1333: "Etiquetas: para o encontrar junto de outros (Ctrl+Shift+E)",
+  1334: "Etiquetas ({0})",
+  1335: "Nota (opcional)",
+  1336: "Tirar a marca",
+  1337: "Clica no vídeo onde vai a seta",
+  1338: "Marcar: uma seta com nota neste segundo",
 };
