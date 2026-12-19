@@ -1,11 +1,11 @@
-# Botón "Sponsor" de la página del repositorio.
+# "Sponsor" button on the repository page.
 #
-# GitHub Sponsors va primero a propósito: GitHub no cobra comisión, y es la
-# única vía que puede dar acceso automático a un repositorio privado según el
-# nivel de patrocinio — o sea, la única forma de ofrecer versiones anticipadas
-# sin comprobar a mano quién ha pagado.
+# GitHub Sponsors goes first on purpose: GitHub takes no fee, and it is the
+# only channel that can grant automatic access to a private repository by
+# sponsorship tier — that is, the only way to offer early versions without
+# checking by hand who has paid.
 #
-# Ko-fi se queda para pagos sueltos de quien no quiera cuenta de GitHub.
+# Ko-fi stays for one-off payments from people who do not want a GitHub account.
 
 github: [Neuroxcx1]
 ko_fi: neuroxcx

@@ -1,24 +1,25 @@
 // =====================================================
-// Oddinote — cuánto está hecho (window.OdiProgreso)
+// Oddinote — how much is done (window.OdiProgreso)
 //
-// Lo que cuenta el nodo de progreso: las casillas de TODAS las listas de
-// tareas, del proyecto entero o de un tablero y lo que tiene dentro, también
-// las que están dentro de una columna. Sin React ni DOM: se prueba desde Node
-// (scripts/test-progreso.js), que es donde se ve si cuenta bien.
+// What the progress node counts: the checkboxes of ALL the task lists, of the
+// whole project or of one board and what it contains, including those inside
+// a column. No React or DOM: it is tested from Node
+// (scripts/test-progreso.js), which is where you can see whether it counts
+// correctly.
 //
 // Named progreso-logica.js, not progreso.js, on purpose: the build turns
 // Progreso.jsx into Progreso.js, and on Windows (case-insensitive) that file
 // overwrote this one, so the packaged app had no counter at all and every
 // Progress node said there were no tasks (GitHub issue 18).
 //
-// Una tarea con subtareas no se cuenta a la vez que sus subtareas: estaría
-// dos veces (la lista la da por hecha cuando lo están todas las de debajo).
-// Se cuentan solo las de abajo del todo. Y una fila vacía —la que trae una
-// lista recién puesta— no es una tarea.
+// A task with subtasks is not counted at the same time as its subtasks: it
+// would be counted twice (the list marks it done when all those below it
+// are). Only the bottom-level ones are counted. And an empty row —the one a
+// freshly added list comes with— is not a task.
 // =====================================================
 (function () {
-  // Los lienzos que se alcanzan desde uno: él y los de sus tableros, en
-  // cualquier nivel (lo mismo que collectProjectCanvases de drive.js).
+  // The canvases reachable from one: itself and those of its boards, at any
+  // level (same as collectProjectCanvases in drive.js).
   function lienzosDesde(lienzos, raiz) {
     const vistos = {};
     const visita = (id) => {
@@ -40,7 +41,7 @@
     return Object.values(t).every(v => sinTexto(v));
   };
 
-  // Las tareas de una lista: { hechas, total }.
+  // The tasks of a list: { hechas, total }.
   function cuentaLista(filas) {
     const lista = Array.isArray(filas) ? filas : [];
     let hechas = 0, total = 0;
@@ -54,7 +55,7 @@
     return { hechas, total };
   }
 
-  // Todas las de los lienzos que se alcanzan desde `raiz`.
+  // All of those in the canvases reachable from `raiz`.
   function cuenta(lienzos, raiz) {
     let hechas = 0, total = 0, listas = 0;
     const suma = (it) => {

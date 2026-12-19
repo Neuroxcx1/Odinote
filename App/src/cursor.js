@@ -1,21 +1,22 @@
 // =====================================================
-// Odinote — el cursor de quien invita a un café
+// Odinote — the cursor for those who buy a coffee
 //
-// Lo que se compra con una donación es esto: que el programa se parezca un poco
-// más a ti. Así que la personalización va aquí y no en Ajustes — en Ajustes
-// estaría escondida entre veinte cosas y no la vería nadie.
+// What a donation buys is this: that the program looks a bit more like you. So
+// the personalization lives here and not in Settings — in Settings it would be
+// buried among twenty things and nobody would see it.
 //
-// Dos maneras, y ninguna es un menú de veinte opciones:
+// Two ways, and neither is a menu of twenty options:
 //
-//   · El color. La misma flecha de siempre, en el color que se elija. Es lo que
-//     usa casi todo el mundo, porque cambia lo justo.
-//   · Una imagen propia. Ahí ya se puede poner cualquier cosa.
+//   · The color. The same arrow as always, in the chosen color. It is what almost
+//     everybody uses, because it changes just enough.
+//   · A custom image. There you can put anything.
 //
-// Se guarda en el equipo y no en la cuenta: es una preferencia de esta máquina,
-// como el tema o el volumen, y nadie espera que su cursor viaje a otro ordenador.
+// It is stored on the machine and not in the account: it is a preference of this
+// computer, like the theme or the volume, and nobody expects their cursor to
+// travel to another computer.
 //
-// Y se apaga solo si deja de haber corona (ver `patrocinio.js`). No hay que
-// borrarlo al perderla: basta con no aplicarlo.
+// And it turns itself off if the crown stops existing (see `patrocinio.js`). It
+// doesn't need to be deleted when it is lost: it just isn't applied.
 // =====================================================
 
 (function () {
@@ -24,9 +25,9 @@
   var CLAVE = 'odinote.cursor.v1';
   var ID_ESTILO = 'odi-cursor-propio';
 
-  // El tamaño al que se recorta una imagen subida. No es un capricho: los
-  // navegadores ignoran un cursor de más de 128 píxeles y lo dejan en la flecha
-  // del sistema, sin avisar de nada. A 40 se ve bien y va sobrado de margen.
+  // The size an uploaded image is cropped to. It is not a whim: browsers ignore
+  // a cursor larger than 128 pixels and fall back to the system arrow without
+  // saying anything. At 40 it looks good and leaves plenty of margin.
   var LADO = 40;
 
   function lee() {
@@ -48,9 +49,10 @@
     } catch (e) {}
   }
 
-  // La flecha de Odinote, con el color que se le pida. Es la misma silueta que
-  // lleva la aplicación de fábrica: cambiarla entera desorienta, y lo que se
-  // quiere aquí es que se note que es tuya, no que sea otra cosa.
+  // Odinote's arrow, with whatever color is requested. It is the same
+  // silhouette the application ships with: changing it completely is
+  // disorienting, and what is wanted here is for it to feel like yours, not to
+  // be something else.
   function flechaSVG(color) {
     var c = encodeURIComponent(color || '#E0A82E');
     return "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'" +
@@ -64,9 +66,10 @@
     return flechaSVG(cfg.color);
   }
 
-  // Pone o quita el cursor. Se hace con una hoja de estilo propia y no tocando
-  // `style` de cada elemento porque el cursor cambia en decenas de sitios —los
-  // botones, los enlaces, el lienzo— y perseguirlos uno a uno no acabaría nunca.
+  // Sets or removes the cursor. It is done with a style sheet of its own and
+  // not by touching `style` on each element because the cursor changes in
+  // dozens of places —buttons, links, the canvas— and chasing them one by one
+  // would never end.
   function aplica(cfg) {
     var hoja = document.getElementById(ID_ESTILO);
     var url = urlDe(cfg);
@@ -82,13 +85,14 @@
       document.head.appendChild(hoja);
     }
 
-    // El punto activo va en la punta de la flecha (4,4) cuando es la de casa. En
-    // una imagen subida se centra: no hay forma de adivinar dónde está su punta,
-    // y el centro es lo que menos sorprende.
+    // The hotspot goes on the tip of the arrow (4,4) when it is the default
+    // one. In an uploaded image it is centered: there is no way to guess where
+    // its tip is, and the center is the least surprising.
     var ancla = cfg.modo === 'imagen' ? '20 20' : '4 4';
 
-    // `!important` porque las reglas de la aplicación son muy concretas —hay una
-    // por tipo de botón— y sin esto solo cambiaría el cursor del fondo.
+    // `!important` because the application's rules are very specific —there is
+    // one per button type— and without it only the background cursor would
+    // change.
     hoja.textContent =
       'body[data-patrocinador="1"], body[data-patrocinador="1"] * {' +
       '  cursor: url("' + url + '") ' + ancla + ', auto !important;' +
@@ -101,8 +105,8 @@
     return true;
   }
 
-  // Recorta una imagen a un cuadrado del tamaño que admite un cursor. Devuelve
-  // una promesa con la imagen ya lista para usar.
+  // Crops an image to a square of the size a cursor accepts. Returns a promise with
+  // the image ready to use.
   function preparaImagen(archivo) {
     return new Promise(function (resolve, reject) {
       if (!archivo || !/^image\//.test(archivo.type)) {
@@ -120,8 +124,8 @@
             lienzo.width = LADO;
             lienzo.height = LADO;
             var ctx = lienzo.getContext('2d');
-            // Se encaja dentro del cuadrado sin deformar: una imagen estirada
-            // como cursor queda fatal y no hay forma de arreglarlo después.
+            // It fits inside the square without distortion: a stretched image
+            // as a cursor looks awful and cannot be fixed afterward.
             var escala = Math.min(LADO / img.width, LADO / img.height);
             var an = Math.max(1, Math.round(img.width * escala));
             var al = Math.max(1, Math.round(img.height * escala));

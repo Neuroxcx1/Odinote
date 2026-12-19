@@ -1,52 +1,54 @@
 // =====================================================
-// Oddinote — el nodo de calendario
+// Oddinote — the calendar node
 //
-// Rehecho en la 1.0.9, en dos pasos pedidos por el usuario. Primero "más
-// parecido a Notion o a como lo hacen Apple o Google, pero manteniendo las
-// imágenes": el mes como título, rejilla fina, hoy en un círculo verde. Después
-// "investiga todo lo que tiene Google y pónselo", empezando por poder darle una
-// hora a cada cosa. Así que ahora tiene lo de Google Calendar que tiene sentido
-// en un calendario que vive en un lienzo y no en una cuenta:
-//  · Vistas de día, semana, mes, año y agenda, con "Hoy" y las flechas.
-//  · Eventos de día entero o con hora de inicio y de fin, de uno o varios días.
-//  · Repetir: cada día, cada día laborable, cada semana (qué días), cada mes (el
-//    mismo día o "el cuarto jueves"), cada año, o cada N, hasta un día o N veces.
-//  · Avisos antes de que empiece, con el aviso del sistema (ver app.jsx).
-//  · Color, lugar y notas en cada evento; tareas que se marcan como hechas.
-//  · Arrastrar un evento a otro día o a otra hora, y estirarlo para alargarlo.
-//  · La línea roja de la hora actual, números de semana, semana que empieza en
-//    lunes, domingo o sábado, ocultar fines de semana, reloj de 12 o 24 horas.
-//  · Exportar e importar .ics (en ContextSidebar), que es como se pasan los
-//    calendarios entre Google, Outlook y Apple.
-// Se queda fuera lo que necesita cuentas o internet: invitados, Meet, zonas
-// horarias, festivos y varios calendarios con su color.
+// Rebuilt in 1.0.9, in two steps requested by users. First "more like Notion
+// or the way Apple or Google do it, but keeping the images": the month as the
+// title, a thin grid, today in a green circle. Then "research everything
+// Google has and add it", starting with being able to give each thing a time.
+// So it now has the parts of Google Calendar that make sense in a calendar
+// that lives on a canvas and not in an account:
+//  · Day, week, month, year and agenda views, with "Today" and the arrows.
+//  · All-day events or events with start and end times, of one or several days.
+//  · Repeat: every day, every weekday, every week (which days), every month
+//    (the same day or "the fourth Thursday"), every year, or every N, until a
+//    day or N times.
+//  · Reminders before it starts, with the system notification (see app.jsx).
+//  · Color, place and notes on each event; tasks that can be marked as done.
+//  · Drag an event to another day or another time, and stretch it to lengthen it.
+//  · The red line of the current time, week numbers, week starting on
+//    Monday, Sunday or Saturday, hiding weekends, 12 or 24 hour clock.
+//  · Export and import .ics (in ContextSidebar), which is how calendars are
+//    exchanged between Google, Outlook and Apple.
+// Left out is whatever needs accounts or the internet: guests, Meet, time
+// zones, holidays and several calendars with their own color.
 //
-// Y sigue lo que ya había: la foto de cada día, el color de cada día, el día
-// elegido en rojo, el verde de hoy que se puede quitar y los tamaños de letra.
+// And what was already there stays: the photo of each day, the color of each
+// day, the chosen day in red, the removable green for today and the font sizes.
 //
-// Las fechas se cuentan en calendario-logica.js (window.CalLogica), sin React,
-// para poder probarlas: ver scripts/test-calendario-logica.js.
+// Dates are computed in calendario-logica.js (window.CalLogica), without
+// React, so they can be tested: see scripts/test-calendario-logica.js.
 // =====================================================
 
 const CalL = window.CalLogica;
 const CAL_VISTAS = ['dia', 'semana', 'mes', 'anio', 'agenda'];
-// Los colores que se ofrecen de primeras, cuatro como en el resto de la
-// aplicación (el selector añade el arcoíris y los últimos usados): para el
-// fondo de un día, y para un evento.
+// The colors offered up front, four as in the rest of the app (the picker
+// adds the rainbow and the most recently used): for the background of a day,
+// and for an event.
 const CAL_COLORES_DIA = ['#F7DA84', '#90B968', '#E6544F', '#3D5A80'];
 const CAL_COLORES_EVENTO = ['#E6544F', '#F7DA84', '#90B968', '#3D5A80'];
-// Los minutos de antes que se ofrecen para avisar, como en Google.
+// The minutes-before options offered for reminders, as in Google.
 const CAL_AVISOS = [0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10080];
 
-// Los nombres de los días y de los meses los pone el propio navegador en el
-// idioma de la aplicación. Antes estaban escritos a mano en español e inglés, y
-// en los otros nueve idiomas el calendario salía en inglés.
+// The names of the days and months are provided by the browser itself in the
+// app's language. Before, they were hand-written in Spanish and English, and
+// in the other nine languages the calendar showed up in English.
 //
-// Cada toLocaleDateString crea por dentro un formateador nuevo, y eso es caro:
-// un calendario pide decenas de nombres en cada pintada, y con muchos
-// calendarios en el lienzo era lo que más tiempo se llevaba al panear o hacer
-// zoom (lo midió el bot del lienzo: 300 calendarios panean a 3 fps). Se guarda
-// un formateador por idioma y forma, y los nombres ya sacados.
+// Each toLocaleDateString creates a new formatter internally, and that is
+// expensive: a calendar asks for dozens of names on every paint, and with many
+// calendars on the canvas it was what took the most time when panning or
+// zooming (measured by the canvas bot: 300 calendars pan at 3 fps). One
+// formatter is kept per language and shape, along with the names already
+// obtained.
 const calFormatos = new Map();
 function calFormato(lang, opciones) {
   const clave = lang + '|' + JSON.stringify(opciones);
@@ -79,23 +81,23 @@ function calFecha(lang, f, opciones) {
   try { return calFormato(lang, opciones || {}).format(f); } catch (e) { return f.toDateString(); }
 }
 const calFechaCorta = (lang, f) => calFecha(lang, f, { weekday: 'short', day: 'numeric', month: 'short' });
-// Para los campos de fecha del editor: "2026-09-24".
+// For the editor's date fields: "2026-09-24".
 const calIsoDe = (f) => f.getFullYear() + '-' + String(f.getMonth() + 1).padStart(2, '0') + '-' + String(f.getDate()).padStart(2, '0');
 const calDeIso = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
 
-// Un color de evento: los nombres de siempre ('red', 'blue'…) o uno libre.
+// An event color: the usual names ('red', 'blue'…) or a free one.
 function calColorDe(ev) {
   if (ev && typeof ev.color === 'string' && ev.color.charAt(0) === '#') return ev.color;
   return CATEGORY_HEX[ev && ev.color] || CATEGORY_HEX.blue;
 }
-// Una tarea que se repite guarda sus días hechos aparte; una suelta, en "hecho".
+// A repeating task stores its done days separately; a single one, in "hecho".
 const calHecha = (ev, clave) => !!ev.tarea && (ev.repite ? (ev.hechos || []).includes(clave) : !!ev.hecho);
 
-// La foto de un día viaja dentro del proyecto (en su json, en la bóveda y en
-// Drive), así que se encoge al ponerla, igual que la portada de un proyecto:
-// una casilla del calendario no pasa de unos cientos de píxeles, y una foto del
-// móvil de varios megas pesaría en todas partes. Si algo falla al encogerla, se
-// guarda tal cual, como se hacía antes.
+// A day's photo travels inside the project (in its json, in the vault and on
+// Drive), so it is shrunk when set, just like a project's cover: a calendar
+// cell is no bigger than a few hundred pixels, and a multi-megabyte phone
+// photo would weigh everywhere. If anything fails while shrinking it, it is
+// saved as is, as it used to be.
 function calFotoDelDia(file) {
   return new Promise((resolve) => {
     const tal = () => {
@@ -125,7 +127,7 @@ function calFotoDelDia(file) {
   });
 }
 
-// El texto de un aviso: "10 minutos antes", "1 día antes"…
+// The text of a reminder: "10 minutes before", "1 day before"…
 function calTextoAviso(min) {
   if (!min) return window.t('Cuando empiece', 'At start time');
   if (min % 10080 === 0) { const n = min / 10080; return n === 1 ? window.t('1 semana antes', '1 week before') : window.t(`${n} semanas antes`, `${n} weeks before`); }
@@ -134,12 +136,12 @@ function calTextoAviso(min) {
   return window.t(`${min} minutos antes`, `${min} minutes before`);
 }
 
-// ── El editor de un evento ──
-// Un panel al lado de la barra, como los demás de la aplicación, y no dentro
-// del nodo: el nodo puede ser pequeño o estar lejos con el zoom, y el editor
-// necesita su sitio. Guarda según se escribe, como Google, sin botón de
-// guardar: un campo que solo guarda al salir pierde lo escrito si el panel se
-// cierra de otra forma.
+// ── The editor of an event ──
+// A panel beside the bar, like the other panels of the app, and not inside
+// the node: the node may be small or far away when zoomed, and the editor
+// needs its own space. It saves as you type, like Google, with no save
+// button: a field that only saves on exit loses what was typed if the panel
+// is closed some other way.
 function CalEditor({ item, lang, onUpdate, editor, setEditor, onCerrar }) {
   const eventos = item.events || {};
   const lista = Array.isArray(eventos[editor.origen]) ? eventos[editor.origen] : [];
@@ -157,8 +159,8 @@ function CalEditor({ item, lang, onUpdate, editor, setEditor, onCerrar }) {
     next[editor.origen] = lista.map(e => e.id === ev.id ? { ...e, ...patch } : e);
     onUpdate({ events: next });
   };
-  // Cambiar el día de inicio mueve el evento a la casilla de ese día, y el
-  // último día (si dura varios) se corre lo mismo.
+  // Changing the start day moves the event to that day's cell, and the last
+  // day (if it spans several) shifts by the same amount.
   const mueveA = (f) => {
     const nueva = CalL.claveDe(f);
     if (nueva === editor.origen) return;
@@ -194,7 +196,7 @@ function CalEditor({ item, lang, onUpdate, editor, setEditor, onCerrar }) {
     setEditor({ ...editor, id: copia.id, nuevo: false });
   };
 
-  // ── La repetición, en el menú de Google ──
+  // ── Repeat, in Google's menu ──
   const ds = CalL.diaSemana(inicio);
   const enesimo = Math.ceil(inicio.getDate() / 7);
   const nombreDs = calNombreDia(lang, inicio, 'long');
@@ -224,7 +226,7 @@ function CalEditor({ item, lang, onUpdate, editor, setEditor, onCerrar }) {
   const inicialesDias = Array.from({ length: 7 }, (_, i) => calNombreDia(lang, new Date(2024, 0, 1 + i), 'narrow'));
 
   const cambiaHoraInicio = (h) => {
-    // Como en Google: mover el inicio arrastra el final y la duración se queda.
+    // As in Google: moving the start drags the end along and the duration stays.
     const antes = CalL.minutosDe(ev.hora), fin = CalL.minutosDe(ev.horaFin);
     const ahora = CalL.minutosDe(h);
     if (ahora == null) return;
@@ -232,8 +234,8 @@ function CalEditor({ item, lang, onUpdate, editor, setEditor, onCerrar }) {
     cambia({ hora: h, horaFin: CalL.horaDe(Math.min(24 * 60 - 1, ahora + dur)) });
   };
   const pideAvisos = () => {
-    // En la web el navegador pregunta antes de dejar avisar; mejor en el
-    // momento en que alguien pide un aviso que al abrir la aplicación.
+    // On the web the browser asks before allowing notifications; better at the
+    // moment someone asks for a reminder than when opening the app.
     try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
   };
 
@@ -251,9 +253,10 @@ function CalEditor({ item, lang, onUpdate, editor, setEditor, onCerrar }) {
           </div>
         </div>
 
-        {/* Un título { es, en } se enseña en el idioma de la aplicación, y al
-            escribir se guarda como cadena, que es lo que guarda el calendario:
-            tocar solo un idioma dejaría el otro con el título viejo. */}
+        {/* A { es, en } title is shown in the app's language, and when typing it
+            is saved as a string, which is what the calendar stores:
+            touching only one language would leave the other with the old
+            title. */}
         <input
           className="cal-editor-titulo"
           autoFocus
@@ -465,18 +468,18 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
     item.year || item.month != null ? 1 : hoy.getDate()));
   const vista = CAL_VISTAS.includes(item.vista) ? item.vista : 'mes';
   const [dayMenu, setDayMenu] = React.useState(null); // { key }
-  // «Listo» del panel de color: se cierra el panel que lo contiene.
+  // "Done" in the color panel: closes the panel that contains it.
   React.useEffect(() => {
     const cierra = () => setDayMenu(d => (d && d.color ? Object.assign({}, d, { color: false }) : d));
     window.addEventListener('odi-color-listo', cierra);
     return () => window.removeEventListener('odi-color-listo', cierra);
   }, []);
   const [editor, setEditor] = React.useState(null);   // { origen, id, ocurrencia, nuevo }
-  const [selector, setSelector] = React.useState(null); // el año que enseña el selector, o null
+  const [selector, setSelector] = React.useState(null); // the year shown by the picker, or null
   const [menuVista, setMenuVista] = React.useState(false);
-  const [verMas, setVerMas] = React.useState(null);     // el día cuya lista entera está abierta
+  const [verMas, setVerMas] = React.useState(null);     // the day whose full list is open
   const [sitioLista, setSitioLista] = React.useState(null);
-  const [arrastre, setArrastre] = React.useState(null); // { id, destino } en el mes; { id, clave, desde, hasta } en las horas
+  const [arrastre, setArrastre] = React.useState(null); // { id, destino } in the month; { id, clave, desde, hasta } in the hours
   const [caben, setCaben] = React.useState(3);
   const fileRef = React.useRef(null);
   const pendingImgKey = React.useRef(null);
@@ -487,13 +490,13 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
   const vistaRef = React.useRef(null);
   const listaRef = React.useRef(null);
   const tarjetaRef = React.useRef(null);
-  // La foto se encoge con calma y llega después: para entonces el nodo puede
-  // tener otras fotos nuevas, y hay que sumarla a las de ESE momento. Lo mismo
-  // al soltar un arrastre: se aplica sobre los eventos de ese momento.
+  // The photo is shrunk calmly and arrives later: by then the node may have
+  // other new photos, and it must be added to those of THAT moment. Same when
+  // dropping a drag: it is applied on top of the events of that moment.
   const itemRef = React.useRef(item);
   itemRef.current = item;
-  // Al soltar un arrastre, el clic que viene detrás cae en el hueco donde se
-  // soltó, y crearía un evento nuevo ahí. Esto lo deja pasar de largo.
+  // When a drag is dropped, the click that follows lands on the gap where it
+  // was dropped, and would create a new event there. This lets it pass by.
   const recienArrastrado = React.useRef(0);
   const bg = window.nodeBg(item);
   const quieto = (e) => e.stopPropagation();
@@ -506,8 +509,8 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
   const conSemanas = item.numSemana === true;
   const en24 = item.formato24 !== false;
   const claveDeHoy = CalL.claveDe(hoy);
-  // Marcar hoy en verde está bien casi siempre, pero en un calendario que se
-  // usa para planear otro mes es una mancha que no dice nada. Se puede quitar.
+  // Marking today in green is fine most of the time, but in a calendar used
+  // to plan another month it is a stain that says nothing. It can be removed.
   const claveHoy = item.hoyMarcado === false ? null : claveDeHoy;
   const selectedKey = item.selectedDay != null
     ? CalL.clave(
@@ -517,8 +520,8 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
     : null;
   const esFinde = (f) => f.getDay() === 0 || f.getDay() === 6;
 
-  // El editor y el menú de un día esconden la barra del nodo, que si no se
-  // quedaría encima.
+  // The editor and the menu of a day hide the node's bar, which would
+  // otherwise stay on top.
   const avisaBarra = (abierto) => {
     window._calendarDayMenuOpen = abierto;
     window._notifyFocusedRowChanged?.();
@@ -530,7 +533,7 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
     avisaBarra(true);
   };
   const cierraEditor = (yaBorrado) => {
-    // Uno nuevo que se cierra sin título no se queda: es un clic sin querer.
+    // A new one that is closed without a title is not kept: it was an accidental click.
     if (!yaBorrado && editor && editor.nuevo) {
       const lista = itemRef.current.events && itemRef.current.events[editor.origen];
       const ev = Array.isArray(lista) && lista.find(e => e.id === editor.id);
@@ -557,7 +560,7 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
   };
   React.useEffect(() => () => { if (window._calendarDayMenuOpen) avisaBarra(false); }, []);
 
-  // ── Lo que se ve ──
+  // ── What is seen ──
   let desdeVista, hastaVista, diasVista = [], semanas = [];
   if (vista === 'mes') {
     const primero = new Date(ancla.getFullYear(), ancla.getMonth(), 1);
@@ -594,15 +597,15 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
   const delDia = (f) => CalL.delDia(ocus, f);
   const columnas = vista === 'mes' ? (conFinde ? 7 : 5) : diasVista.length;
 
-  // La hora actual se refresca cada minuto, solo si hay una línea que moverla.
+  // The current time refreshes every minute, only if there is a line to move.
   React.useEffect(() => {
     if (vista !== 'semana' && vista !== 'dia') return;
     const t = setInterval(() => setAhora(new Date()), 60000);
     return () => clearInterval(t);
   }, [vista]);
 
-  // Cuántos eventos caben en una casilla del mes, medido: depende del alto del
-  // nodo y del tamaño de la letra. Lo que no cabe se resume en "+N más".
+  // How many events fit in a month cell, measured: it depends on the node's
+  // height and the font size. What doesn't fit is summarized as "+N more".
   React.useEffect(() => {
     const el = rejillaRef.current;
     if (!el || vista !== 'mes') return;
@@ -618,8 +621,8 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
     return () => ro.disconnect();
   }, [semanas.length, item.textScale, vista]);
 
-  // En las vistas de horas se abre con la mañana a la vista, como Google, y no
-  // con la madrugada.
+  // In the hour views it opens with the morning in view, like Google, and not
+  // with the small hours.
   React.useEffect(() => {
     const c = cuerpoHorasRef.current, h = horasRef.current;
     if (!c || !h) return;
@@ -627,13 +630,13 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
     c.scrollTop = h.offsetHeight / 24 * hora;
   }, [vista]);
 
-  // El selector de mes, el menú de vistas y la lista de un día se cierran al
-  // tocar fuera o con Escape (que entonces no llega al lienzo: ahí soltaría el
-  // nodo).
+  // The month picker, the views menu and a day's list close when tapping
+  // outside or with Escape (which then doesn't reach the canvas: there it would
+  // release the node).
   React.useEffect(() => {
     if (selector == null && verMas == null && !menuVista) return;
     const fuera = (e) => {
-      // El panel de color va aparte, en el body: un clic en él no es «fuera».
+      // The color panel lives separately, in the body: a click on it is not "outside".
       if (e.target.closest && e.target.closest('.panel-color')) return;
       if (selector != null && selectorRef.current && !selectorRef.current.contains(e.target)) setSelector(null);
       if (menuVista && vistaRef.current && !vistaRef.current.contains(e.target)) setMenuVista(false);
@@ -671,10 +674,10 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
     anio: window.t('Año', 'Year'), agenda: window.t('Agenda', 'Schedule'),
   };
 
-  // El título de arriba, según la vista.
+  // The title at the top, depending on the view.
   let titulo;
-  // En un calendario estrecho no caben el mes entero, el año y los cuatro
-  // botones: el mes se quedaba en «O…». Ahí va el nombre corto («Oct»).
+  // In a narrow calendar the whole month, the year and the four buttons don't
+  // fit: the month used to end up as «O…». There the short name goes («Oct»).
   const estrecho = (item.w || 520) < 420;
   if (vista === 'mes' || vista === 'agenda') titulo = <><span className="cal-mb-mes">{calNombreMes(lang, ancla.getMonth(), estrecho ? 'short' : 'long')}</span><span className="cal-mb-anio">{ancla.getFullYear()}</span></>;
   else if (vista === 'anio') titulo = <span className="cal-mb-mes">{ancla.getFullYear()}</span>;
@@ -688,10 +691,10 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
       <span className="cal-mb-anio">{b.getFullYear()}</span></>;
   }
 
-  // ── Mover un evento ──
-  // Uno que se repite no se lleva la serie entera al arrastrarlo: se mueve solo
-  // esa vez (queda una excepción en la serie y un evento suelto en el sitio
-  // nuevo), que es lo que uno espera al arrastrar un día concreto.
+  // ── Moving an event ──
+  // A repeating one doesn't take the whole series along when dragged: only
+  // that occurrence moves (an exception is left in the series and a loose event
+  // at the new place), which is what one expects when dragging a specific day.
   const mueveEvento = (o, destino, patch) => {
     const actuales = itemRef.current.events || {};
     const lista = Array.isArray(actuales[o.origen]) ? actuales[o.origen] : [];
@@ -731,8 +734,8 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
     }) };
     onUpdate({ events: next });
   };
-  // Clic derecho sobre un evento lo borra, como siempre. Si se repite, solo ese
-  // día.
+  // Right click on an event deletes it, as always. If it repeats, only that
+  // day.
   const borraRapido = (o) => {
     const actuales = itemRef.current.events || {};
     const lista = actuales[o.origen] || [];
@@ -745,8 +748,8 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
     onUpdate({ events: next });
   };
 
-  // Arrastrar en el mes: se suelta sobre otra casilla. Un clic sin moverse abre
-  // el editor.
+  // Dragging in the month: dropped over another cell. A click without moving
+  // opens the editor.
   const arrastraEnMes = (e, o) => {
     if (e.button !== 0) return;
     e.stopPropagation();
@@ -767,7 +770,7 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
       if (!moviendo) { abreEditor(o); return; }
       recienArrastrado.current = Date.now();
       if (destino && destino !== o.clave) {
-        // El evento se mueve lo mismo que se ha movido la vez arrastrada.
+        // The event moves by the same amount the dragged occurrence has moved.
         const delta = CalL.diasEntre(o.inicio, CalL.deClave(destino));
         const nuevoOrigen = o.ev.repite ? destino : CalL.claveDe(CalL.sumaDias(CalL.deClave(o.origen), delta));
         mueveEvento(o, nuevoOrigen);
@@ -778,9 +781,9 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
     document.addEventListener('pointerup', suelta);
   };
 
-  // Arrastrar en las horas: mover (arriba/abajo cambia la hora, a los lados el
-  // día) o estirar por el borde de abajo. Todo en cuartos de hora. Las medidas
-  // salen de la rejilla en pantalla, que ya trae el zoom del lienzo.
+  // Dragging in the hours: move (up/down changes the time, sideways the
+  // day) or stretch by the bottom edge. All in quarter hours. The measurements
+  // come from the grid on screen, which already includes the canvas zoom.
   const arrastraEnHoras = (e, o, modo) => {
     if (e.button !== 0) return;
     e.stopPropagation();
@@ -822,11 +825,11 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
     document.addEventListener('pointerup', suelta);
   };
 
-  // La lista entera de un día se abre PEGADA a ese día, como en Google: centrada
-  // en el calendario tapaba justo las casillas de alrededor, y el siguiente clic
-  // en ellas caía encima de la lista. En los días de abajo crece hacia arriba
-  // para no salirse del nodo. Las medidas se pasan a píxeles del nodo, porque
-  // getBoundingClientRect ya viene multiplicado por el zoom del lienzo.
+  // A day's full list opens ATTACHED to that day, like in Google: centered on
+  // the calendar it covered the surrounding cells, and the next click on them
+  // landed on top of the list. For the days at the bottom it grows upward so as
+  // not to leave the node. Measurements are converted to node pixels, because
+  // getBoundingClientRect already comes multiplied by the canvas zoom.
   const abreLista = (key) => {
     const tarjeta = tarjetaRef.current;
     const celda = tarjeta && tarjeta.querySelector(`[data-dia="${key}"]`);
@@ -873,9 +876,9 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
   };
   const fuenteFoto = (v) => (window.resolveMediaSrc ? window.resolveMediaSrc(v) : v);
 
-  // ── Un evento en el mes o en la lista de un día ──
-  // Los de día entero, una píldora de su color; los que tienen hora, un punto,
-  // la hora y el título, como en Google.
+  // ── An event in the month or in a day's list ──
+  // All-day ones, a pill of their color; ones with a time, a dot, the time and
+  // the title, like in Google.
   const pintaEvento = (o, dia) => {
     const color = calColorDe(o.ev);
     const entero = CalL.esDeDiaEntero(o.ev);
@@ -907,7 +910,7 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
     );
   };
 
-  // ── Vista de mes ──
+  // ── Month view ──
   const pintaMes = () => (
     <>
       <div className="cal-mb-dows" style={{ gridTemplateColumns: `${conSemanas ? '2.2em ' : ''}repeat(${columnas}, minmax(0, 1fr))` }}>
@@ -932,7 +935,7 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
               const tinte = dayColors[k];
               const esHoy = k === claveHoy;
               const esSel = k === selectedKey && k !== claveHoy;
-              // Si sobran eventos, el último hueco es para el "+N más".
+              // If there are extra events, the last slot is for the "+N more".
               const visibles = lista.length > caben ? lista.slice(0, Math.max(0, caben - 1)) : lista;
               const resto = lista.length - visibles.length;
               const destino = arrastre && arrastre.destino === k;
@@ -945,8 +948,8 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
                   onClick={(e) => {
                     e.stopPropagation();
                     if (Date.now() - recienArrastrado.current < 400) return;
-                    // Un segundo clic en el día elegido lo suelta: sin el
-                    // desplegable de "Día" de antes, es la forma de quitar el aro.
+                    // A second click on the chosen day releases it: without the old "Day"
+                    // dropdown, it is the way to remove the ring.
                     if (k === selectedKey) onUpdate({ selectedDay: null, selectedYear: null, selectedMonth: null });
                     else onUpdate({ selectedDay: f.getDate(), selectedYear: f.getFullYear(), selectedMonth: f.getMonth() });
                     window.playAudioTone && window.playAudioTone('click');
@@ -960,9 +963,9 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
                     <button className="cal-mb-add" onClick={(e) => { e.stopPropagation(); nuevoEvento(k); }} onMouseDown={quieto} title={window.t('Añadir un evento', 'Add an event')}>
                       <span className="material-symbols-rounded">add</span>
                     </button>
-                    {/* El número lleva a ese día en la vista de día, como en Google. */}
+                    {/* The number leads to that day in the day view, like in Google. */}
                     <span className="cal-mb-day" onClick={(e) => { e.stopPropagation(); ponVista('dia', f); }} title={window.t('Ver este día', 'Show this day')}>
-                      {/* En un calendario estrecho «1 Nov» no cabe en la casilla y salía «1 No». */}
+                      {/* In a narrow calendar "1 Nov" doesn't fit in the cell and showed up as "1 No". */}
                       {f.getDate() === 1 && (item.w || 520) >= 420 ? `${f.getDate()} ${calNombreMes(lang, f.getMonth(), 'short')}` : f.getDate()}
                     </span>
                   </div>
@@ -981,7 +984,7 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
     </>
   );
 
-  // ── Vistas de semana y de día: las horas ──
+  // ── Week and day views: the hours ──
   const pintaHoras = () => {
     const plantilla = `3.6em repeat(${diasVista.length}, minmax(0, 1fr))`;
     const horas = Array.from({ length: 24 }, (_, h) => h);
@@ -1018,7 +1021,7 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
             {diasVista.map(f => {
               const k = CalL.claveDe(f);
               const conHora = delDia(f).filter(o => !CalL.esDeDiaEntero(o.ev) && CalL.claveDe(o.inicio) === k);
-              // Lo que se está arrastrando se pinta donde va a caer.
+              // What is being dragged is painted where it will land.
               const bloques = conHora
                 .filter(o => !(arrastre && arrastre.id === o.ev.id && arrastre.ocurrencia === o.clave && arrastre.clave !== k))
                 .map(o => {
@@ -1041,8 +1044,8 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
                   data-dia-horas={k}
                   onMouseDown={quieto}
                   onClick={(e) => {
-                    // Un clic en un hueco crea un evento a esa hora, redondeada a
-                    // la media hora, con la duración elegida en los ajustes.
+                    // A click on a gap creates an event at that time, rounded to
+                    // the half hour, with the duration chosen in the settings.
                     e.stopPropagation();
                     if (Date.now() - recienArrastrado.current < 400) return;
                     const r = e.currentTarget.getBoundingClientRect();
@@ -1091,7 +1094,7 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
     );
   };
 
-  // ── Vista de año: los doce meses en pequeño ──
+  // ── Year view: the twelve months in small ──
   const pintaAnio = () => (
     <div className="cal-anio">
       {Array.from({ length: 12 }, (_, m) => {
@@ -1125,7 +1128,7 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
     </div>
   );
 
-  // ── Agenda: lo que viene, día a día ──
+  // ── Agenda: what's coming, day by day ──
   const pintaAgenda = () => {
     const grupos = [];
     for (let i = 0; i < 60; i++) {
@@ -1177,10 +1180,11 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
       className="cal-mb"
       style={{
         width: '100%', height: '100%',
-        // Multiplican al --node-scale que ya tiene el nodo. La cabecera va por
-        // encima del texto: al subir el tamaño, los días crecían y el mes se
-        // quedaba enano arriba (lo vio el usuario). Su ajuste propio (headScale)
-        // ya no tiene botón, pero se respeta en los calendarios que lo tenían.
+        // They multiply the --node-scale the node already has. The header goes on
+        // top of the text: when the size went up, the days grew and the month
+        // stayed tiny at the top (noticed by users). Its own setting
+        // (headScale) no longer has a button, but is respected in the
+        // calendars that had it.
         '--cal-texto': `var(--vista-escala, ${item.textScale || 1})`,
         '--cal-cabecera': `calc(${item.headScale || 1} * var(--cal-texto, 1))`,
         ...(item.numberColor ? { '--cal-numero': item.numberColor } : null),
@@ -1318,10 +1322,10 @@ function CalendarItem({ item, lang, onUpdate, editing }) {
                     <span>{window.t('Quitar', 'Remove')}</span>
                   </button>
                 )}
-                {/* El color del día, con el mismo selector que el resto de la
-                    aplicación —cualquier color, con el historial— en su panel
-                    al lado. Antes eran siete círculos fijos, la paleta vieja
-                    (lo vio el usuario). */}
+                {/* The color of the day, with the same picker as the rest of the
+                    app —any color, with history— in its panel
+                    beside it. Before there were seven fixed circles, the old
+                    palette (noticed by users). */}
                 <button className={`ctx-btn ${dayMenu.color ? 'active' : ''}`} onClick={() => setDayMenu({ ...dayMenu, color: !dayMenu.color })}>
                   <div className="ctx-color-chip" style={{ background: dayColors[k] || 'transparent', border: '1.5px solid var(--line-soft)' }}/>
                   <span>{window.t('Color', 'Color')}</span>

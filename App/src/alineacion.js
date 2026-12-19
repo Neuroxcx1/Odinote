@@ -1,28 +1,28 @@
 // =====================================================
-// Oddinote — guías de alinear y de espaciado al arrastrar un nodo.
+// Oddinote — alignment and spacing guides when dragging a node.
 //
 //   window.OdiAlineacion.calcula({ x, y, w, h, otros, umbral })
 //     → { x, y, guiasX, guiasY, espacios }
 //
-// Sin React, para poder probarlo (scripts/test-alineacion.js). Pedido el
-// 2/12: antes solo salía UNA guía, no se podía centrar dentro de un marco (los
-// marcos no daban centro) y el espaciado igual solo se veía con el nodo justo
-// entre dos vecinos. Ahora, como en Figma:
-//   · se pega a bordes y centros de cualquier nodo, marcos y columnas
-//     incluidos, y se dibujan TODAS las guías que coinciden, no solo una;
-//   · el espaciado igual compara la separación con el vecino con CUALQUIER
-//     separación que ya haya entre dos nodos del lienzo (delante, detrás, en
-//     otra fila…), en horizontal y en vertical, y marca todas las iguales;
-//   · el umbral lo da quien llama en unidades del lienzo (8 px de pantalla
-//     divididos por el zoom): con poco zoom antes casi no se pegaba y con
-//     mucho se pegaba de más.
+// No React, so it can be tested (scripts/test-alineacion.js). Requested on
+// 2/12: before, only ONE guide showed up, you couldn't center inside a frame
+// (frames gave no center) and equal spacing only showed when the node sat
+// right between two neighbors. Now, as in Figma:
+//   · it snaps to edges and centers of any node, frames and columns
+//     included, and ALL matching guides are drawn, not just one;
+//   · equal spacing compares the gap to the neighbor with ANY gap that
+//     already exists between two nodes on the canvas (ahead, behind, in
+//     another row…), horizontally and vertically, and marks every equal one;
+//   · the threshold is given by the caller in canvas units (8 screen px
+//     divided by the zoom): at low zoom it used to barely snap and at high
+//     zoom it snapped too much.
 // =====================================================
 (function () {
-  const EPS = 0.75;        // dos valores «iguales» (redondeos de medio píxel)
+  const EPS = 0.75;        // two "equal" values (half-pixel rounding)
 
-  // Las separaciones horizontales entre nodos: para cada nodo, su vecino más
-  // cercano a la derecha que comparte franja vertical con él. Se guardan con
-  // la franja que ocupan para poder dibujarlas. Lo mismo en vertical.
+  // The horizontal gaps between nodes: for each node, its nearest neighbor to
+  // the right that shares a vertical band with it. They are stored with the
+  // band they occupy so they can be drawn. Same thing vertically.
   function separaciones(cajas) {
     const h = [], v = [];
     for (let i = 0; i < cajas.length; i++) {
@@ -53,17 +53,17 @@
     }
     return { h, v };
   }
-  // Las separaciones no cambian mientras se arrastra (los otros nodos están
-  // quietos): se calculan una vez por lista de nodos.
+  // The gaps don't change while dragging (the other nodes stay still): they
+  // are computed once per list of nodes.
   let cacheOtros = null, cacheSep = null;
   function separacionesDe(otros) {
     if (otros !== cacheOtros) { cacheOtros = otros; cacheSep = separaciones(otros); }
     return cacheSep;
   }
 
-  // El mejor pegado en un eje: entre los puntos del nodo (inicio, centro,
-  // final) y las líneas de los demás. Devuelve el desplazamiento y TODAS las
-  // líneas que quedan alineadas tras pegarlo.
+  // The best snap on one axis: between the node's points (start, center,
+  // end) and the other nodes' lines. Returns the offset and ALL the lines that
+  // end up aligned after snapping.
   function alineaEje(pos, tam, otros, eje, umbral) {
     const P = eje === 'x' ? 'x' : 'y', T = eje === 'x' ? 'w' : 'h';
     const mios = [pos, pos + tam / 2, pos + tam];
@@ -80,7 +80,7 @@
     if (!mejor) return null;
     const nuevo = pos + mejor.d;
     const finales = [nuevo, nuevo + tam / 2, nuevo + tam];
-    // Todas las líneas que coinciden con alguno de los tres puntos del nodo ya pegado.
+    // All the lines that match any of the three points of the already-snapped node.
     const guias = [];
     for (const o of otros) {
       const lineas = [o[P], o[P] + o[T] / 2, o[P] + o[T]];
@@ -89,8 +89,8 @@
     return { pos: nuevo, d: mejor.d, guias };
   }
 
-  // Espaciado igual en un eje. `fila` son los nodos que comparten franja con
-  // el arrastrado en el otro eje; `refs` todas las separaciones del lienzo.
+  // Equal spacing on one axis. `fila` are the nodes that share a band with the
+  // dragged one on the other axis; `refs` all the gaps on the canvas.
   function espaciaEje(pos, tam, fila, refs, eje, umbral) {
     const P = eje === 'x' ? 'x' : 'y', T = eje === 'x' ? 'w' : 'h';
     let antes = null, despues = null;
@@ -121,7 +121,8 @@
     const u = umbral > 0 ? umbral : 8;
     const sep = separacionesDe(otros);
 
-    // Alinear y espaciar compiten en cada eje: gana el que pide moverse menos.
+    // Aligning and spacing compete on each axis: whichever asks for the smaller
+    // move wins.
     const ax = alineaEje(x, w, lista, 'x', u);
     const ay = alineaEje(y, h, lista, 'y', u);
     const filaX = lista.filter(o => Math.min(y + h, o.y + o.h) - Math.max(y, o.y) > 4);
@@ -132,13 +133,13 @@
     let nx = x, ny = y, usaEx = false, usaEy = false;
     if (ex && (!ax || Math.abs(ex.d) < Math.abs(ax.d) - 0.01)) nx = ex.pos; else if (ax) nx = ax.pos;
     if (ey && (!ay || Math.abs(ey.d) < Math.abs(ay.d) - 0.01)) ny = ey.pos; else if (ay) ny = ay.pos;
-    // Las marcas de espaciado salen también si ganó alinear pero cae en el
-    // mismo sitio (las dos cosas a la vez, como en Figma).
+    // The spacing marks also show up if aligning won but lands in the same
+    // place (both at once, as in Figma).
     usaEx = !!ex && Math.abs(ex.pos - nx) < EPS;
     usaEy = !!ey && Math.abs(ey.pos - ny) < EPS;
 
-    // Las guías se recalculan con la posición final (el pegado del otro eje
-    // pudo cambiar qué queda alineado).
+    // The guides are recomputed with the final position (the snap on the other
+    // axis may have changed what ends up aligned).
     const guiasX = [], guiasY = [];
     const vistoX = new Set(), vistoY = new Set();
     for (const o of lista) {
@@ -162,8 +163,8 @@
       }
     }
 
-    // Las marcas de espaciado: las separaciones del nodo con sus vecinos y
-    // todas las del lienzo que miden lo mismo.
+    // The spacing marks: the node's gaps with its neighbors and every gap on
+    // the canvas that measures the same.
     const espacios = [];
     if (usaEx) {
       const gy = ny + h / 2;

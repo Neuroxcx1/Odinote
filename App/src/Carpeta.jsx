@@ -1,24 +1,24 @@
 // =====================================================
-// Oddinote — el nodo de carpeta
+// Oddinote — the folder node
 //
-// Pedido por el usuario en vez del "hito", que no se entendía: un acceso
-// directo a una carpeta del ordenador. Enseña cómo se llama y cuántos archivos
-// y carpetas tiene. En reposo está cerrada; al pasar el ratón la parte de
-// delante se vuelve medio transparente y salen por arriba las miniaturas de lo
-// último que se tocó dentro —fotos, PDFs, otras carpetas—. Doble clic la abre
-// en el Explorador; doble clic en el NOMBRE lo cambia, con la barra de texto
-// de los demás nodos (color, negrita…) y el tamaño en la barra del nodo.
+// Requested by users instead of the "milestone", which wasn't understood: a shortcut
+// to a folder on the computer. It shows its name and how many files
+// and folders it has. At rest it's closed; on hover the front part
+// turns half transparent and the thumbnails of what was last touched
+// inside —photos, PDFs, other folders— come out the top. Double click opens it
+// in Explorer; double click on the NAME changes it, with the text bar
+// of the other nodes (color, bold…) and the size in the node's bar.
 //
-// Leer el disco solo se puede desde la aplicación de escritorio (ver
-// 'carpeta-leer' en main.js, que pide las miniaturas a Windows). En la web y
-// en el teléfono el nodo lo dice en vez de quedarse vacío sin explicación.
+// Reading the disk is only possible from the desktop app (see
+// 'carpeta-leer' in main.js, which asks Windows for the thumbnails). On the web and
+// on the phone the node says so instead of staying empty with no explanation.
 //
-// Del nodo se guarda la ruta y el nombre; las miniaturas no, que pesarían en
-// el proyecto y se quedarían viejas: se leen al pintarlo, al volver a la
-// ventana y al pasar el ratón (como mucho cada quince segundos).
+// The node stores the path and the name; the thumbnails aren't stored, since they'd weigh down
+// the project and go stale: they're read on paint, on returning to the
+// window and on hover (at most every fifteen seconds).
 // =====================================================
 
-// Amarilla, el amarillo de la paleta de la aplicación: una carpeta de cartón.
+// Yellow, the yellow of the app's palette: a cardboard folder.
 const CARPETA_COLOR = '#F7DA84';
 const CARPETA_ICONOS = {
   carpeta: 'folder', imagen: 'image', pdf: 'picture_as_pdf', video: 'movie', audio: 'music_note',
@@ -40,7 +40,7 @@ function CarpetaItem({ item, lang, onUpdate }) {
     if (!forzar && Date.now() - ultimaLectura.current < 15000) return;
     ultimaLectura.current = Date.now();
     const r = await api.carpetaLeer(ruta);
-    if (rutaRef.current !== ruta) return; // se cambió de carpeta mientras se leía
+    if (rutaRef.current !== ruta) return; // the folder changed while it was being read
     setInfo(r);
   }, []);
 
@@ -62,8 +62,8 @@ function CarpetaItem({ item, lang, onUpdate }) {
   };
 
   React.useEffect(() => { setInfo(null); lee(true); }, [item.ruta]);
-  // Al volver a la aplicación (de mover archivos en el Explorador, por ejemplo)
-  // se vuelve a mirar, para que el número y las miniaturas no mientan.
+  // On returning to the app (from moving files in Explorer, for example)
+  // it looks again, so the count and the thumbnails don't lie.
   React.useEffect(() => {
     const alVolver = () => lee(false);
     const pedido = (e) => { if (e.detail === item.id) { lee(true); } };
@@ -83,18 +83,18 @@ function CarpetaItem({ item, lang, onUpdate }) {
     : CARPETA_COLOR;
   const muestras = info && info.ok ? info.muestras || [] : [];
   const perdida = info && !info.ok && info.motivo === 'no-esta';
-  // El nombre que se ve: el que le haya puesto el usuario, y si no, el de la
-  // carpeta de verdad. Ponerle otro no toca el disco: es solo cómo se llama
-  // aquí en el lienzo.
+  // The name shown: the one the user gave it, and if none, the real folder's.
+  // Giving it another doesn't touch the disk: it's only what it's called
+  // here on the canvas.
   const nombreReal = (info && info.ok && info.nombre) || item.nombre || window.t('Carpeta', 'Folder');
   const nombre = item.titulo && item.titulo.trim() ? item.titulo : nombreReal;
-  // Se edita con el mismo aviso que el título del reloj o del bloque de
-  // código (_editingTitle): con él, el lienzo cambia la barra del nodo por la
-  // barra de texto, que es donde vive el color del nombre.
+  // It's edited with the same flag as the clock's or the code block's
+  // title (_editingTitle): with it, the canvas swaps the node's bar for the
+  // text bar, which is where the name's color lives.
   const editandoNombre = item._editingTitle === true;
   const dejaDeEditar = () => onUpdate({ _editingTitle: false, titulo: item.titulo && item.titulo.trim() ? item.titulo : undefined });
   const tinta = item.textColor && item.textColor !== 'inherit' ? item.textColor : null;
-  // Los mismos campos que escribe la barra de texto en el reloj y en el código.
+  // The same fields that the text bar writes on the clock and on the code.
   const estiloNombre = {
     fontWeight: item.bold === false ? 500 : 800,
     fontStyle: item.italic ? 'italic' : 'normal',
@@ -107,8 +107,8 @@ function CarpetaItem({ item, lang, onUpdate }) {
   else if (perdida) pie = window.t('No se encuentra', 'Not found');
   else if (info && info.ok) {
     const a = info.archivos, c = info.carpetas;
-    // Cada palabra por su lado: una frase hecha solo de huecos no tiene nada
-    // que traducir y salía en inglés en los otros nueve idiomas.
+    // Each word separately: a phrase made only of blanks has nothing
+    // to translate and came out in English in the other nine languages.
     const pa = a === 1 ? window.t('archivo', 'file') : window.t('archivos', 'files');
     const pc = c === 1 ? window.t('carpeta', 'folder') : window.t('carpetas', 'folders');
     pie = `${a} ${pa}, ${c} ${pc}`;
@@ -132,7 +132,7 @@ function CarpetaItem({ item, lang, onUpdate }) {
                 : m && (
                   <>
                     <span className="material-symbols-rounded">{CARPETA_ICONOS[m.tipo] || 'draft'}</span>
-                    {/* La extensión en pequeño, como la etiqueta de un archivo. */}
+                    {/* The extension in small, like a file's label. */}
                     {m.tipo !== 'carpeta' && /\.[a-z0-9]{1,5}$/i.test(m.nombre) && (
                       <span className="carpeta-hoja-ext">{m.nombre.split('.').pop().toUpperCase()}</span>
                     )}
@@ -165,8 +165,8 @@ function CarpetaItem({ item, lang, onUpdate }) {
         </div>
       </div>
       {editandoNombre ? (
-        // Se guarda según se escribe: un campo que solo guarda al salir pierde
-        // lo escrito si se desmonta por otro lado (la trampa de los títulos).
+        // It's saved as you type: a field that only saves on exit loses
+        // what was typed if it gets unmounted some other way (the titles trap).
         <input
           className="carpeta-nombre-campo"
           style={estiloNombre}
@@ -178,9 +178,9 @@ function CarpetaItem({ item, lang, onUpdate }) {
             e.stopPropagation();
             if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); dejaDeEditar(); }
           }}
-          // Salir del campo lo termina, salvo si se va a la barra de texto o a
-          // su color (el campo del código del color, por ejemplo): eso es
-          // seguir editando el nombre.
+          // Leaving the field ends it, unless going to the text bar or to
+          // its color (the color code field, for example): that is
+          // still editing the name.
           onBlur={(e) => {
             const a = e.relatedTarget;
             if (a && a.closest && a.closest('.text-format, .ctx-popout')) return;
@@ -194,7 +194,7 @@ function CarpetaItem({ item, lang, onUpdate }) {
         <div
           className="carpeta-nombre"
           style={estiloNombre}
-          // Doble clic en el NOMBRE lo edita; en el dibujo, abre la carpeta.
+          // Double click on the NAME edits it; on the drawing, it opens the folder.
           onDoubleClick={(e) => { e.stopPropagation(); onUpdate({ _editingTitle: true }); }}
           title={window.t('Doble clic para cambiar el nombre', 'Double-click to rename')}
         >{nombre}</div>

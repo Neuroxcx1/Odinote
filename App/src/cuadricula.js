@@ -1,30 +1,30 @@
 // =====================================================
-// Oddinote — la cuadrícula del lienzo (window.OdiCuadricula)
+// Oddinote — the canvas grid (window.OdiCuadricula)
 //
-// Pedido en la discusión 12 de GitHub: que los nodos se peguen a la
-// cuadrícula y que se pueda cambiar su tamaño. Aquí van los ajustes y las
-// cuentas, sin React ni DOM, para probarlos desde Node
-// (scripts/test-cuadricula.js); Canvas.jsx los usa al mover y al estirar.
+// Requested in GitHub discussion 12: that nodes snap to the grid and that its
+// size can be changed. The settings and the math live here, with no React or DOM,
+// so they can be tested from Node (scripts/test-cuadricula.js); Canvas.jsx uses
+// them when moving and resizing.
 //
-// Los ajustes son de ESTE equipo (localStorage), como el estabilizador del
-// dibujo: no viajan en el proyecto. Así no hay nada nuevo que sincronizar, y
-// un compañero con otro tamaño de cuadrícula no le cambia el suyo a nadie.
+// The settings belong to THIS machine (localStorage), like the drawing
+// stabilizer: they don't travel in the project. That way there is nothing new to
+// sync, and a teammate with a different grid size doesn't change anyone else's.
 //
-// Los puntos del fondo caen en los múltiplos del paso (Canvas corre el fondo
-// medio paso para eso): la esquina de un nodo pegado queda ENCIMA de un
-// punto, que es lo que se espera al ver la cuadrícula.
+// The background dots fall on multiples of the step (Canvas shifts the background
+// half a step for that): the corner of a snapped node lands ON TOP of a dot,
+// which is what is expected when looking at the grid.
 // =====================================================
 (function () {
   const CLAVE = 'odinote.cuadricula';
-  // 22 es lo que medía la cuadrícula de siempre: quien no toque nada la ve igual.
+  // 22 is what the original grid measured: anyone who touches nothing sees it unchanged.
   const PASO_NORMAL = 22;
   const PASO_MIN = 8;
   const PASO_MAX = 80;
   const PASOS_RAPIDOS = [11, 22, 44];
   const EVENTO = 'odi-cuadricula';
 
-  // Lo que venga de localStorage puede ser cualquier cosa (otra versión, una
-  // mano en las herramientas de desarrollo): se deja siempre en algo válido.
+  // Whatever comes from localStorage can be anything (another version, a hand in
+  // the developer tools): it is always left as something valid.
   function limpia(c) {
     const o = c && typeof c === 'object' ? c : {};
     let paso = Math.round(Number(o.paso));
@@ -42,8 +42,8 @@
     try { return limpia(ls ? JSON.parse(ls.getItem(CLAVE) || 'null') : null); } catch (e) { return limpia(null); }
   }
 
-  // Guarda y avisa: el lienzo, el botón del imán y el apartado de Ajustes
-  // escuchan el mismo evento, así que cambiar en uno se ve en los otros.
+  // Saves and notifies: the canvas, the magnet button and the Settings section
+  // listen to the same event, so a change in one shows in the others.
   function guarda(cambio, guardado) {
     const ls = guardado || almacen();
     const nuevo = limpia({ ...lee(ls), ...(cambio || {}) });
@@ -56,19 +56,19 @@
     return nuevo;
   }
 
-  // ¿Pega este gesto? Alt lo suelta mientras se mantiene, para colocar algo
-  // fino sin ir a apagar el imán.
+  // Does this gesture snap? Alt releases it while held, to place something
+  // finely without going to turn the magnet off.
   function activa(c, ev) {
     return !!(c && c.iman) && !(ev && ev.altKey);
   }
 
   const pega = (v, paso) => Math.round(v / paso) * paso;
 
-  // Estirar con el imán: el borde que se mueve cae en la cuadrícula y el de
-  // enfrente se queda donde estaba. Si la cuadrícula dejaría el nodo más
-  // pequeño que su mínimo, se queda en el mínimo (antes que darle la vuelta).
-  // `lado` es 'r' | 'l' | 'b' | 't'; ini es la posición y el tamaño de partida
-  // en ese eje ({ p, t }) y `d` cuánto se ha movido el ratón en el lienzo.
+  // Resizing with the magnet: the edge being moved lands on the grid and the
+  // opposite one stays where it was. If the grid would leave the node smaller
+  // than its minimum, it stays at the minimum (rather than flipping it). `lado`
+  // is 'r' | 'l' | 'b' | 't'; ini is the starting position and size on that
+  // axis ({ p, t }) and `d` is how far the mouse has moved on the canvas.
   function estiraLado(lado, ini, d, paso, minimo) {
     if (lado === 'r' || lado === 'b') {
       let fin = pega(ini.p + ini.t + d, paso);
@@ -81,9 +81,9 @@
     return { p, t: fin - p };
   }
 
-  // El dibujo del fondo para un paso: el mismo triangulito de siempre (no
-  // crece con la cuadrícula: a 80 sería un borrón), en el centro de la
-  // baldosa. Uno para el tema claro y otro para el oscuro, como en styles.css.
+  // The background drawing for a step: the same little triangle as always (it
+  // doesn't grow with the grid: at 80 it would be a blur), in the center of the
+  // tile. One for the light theme and one for the dark, as in styles.css.
   function fondo(paso, oscuro) {
     const m = paso / 2;
     const n = (v) => Math.round(v * 10) / 10;

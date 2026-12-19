@@ -1,30 +1,30 @@
 // =====================================================
-// Oddinote para Android — preparar lo que va DENTRO del APK
+// Oddinote for Android — prepare what goes INSIDE the APK
 //
-// Un APK no es un servidor: lleva los archivos encima y los abre desde el
-// propio teléfono, con cobertura o sin ella. Por eso aquí se hacen tres cosas
-// que en el escritorio no hacían falta.
+// An APK is not a server: it carries the files with it and opens them from the
+// phone itself, with coverage or without it. That's why three things are done
+// here that weren't needed on the desktop.
 //
-// 1. Traducir el JSX de una vez. En el navegador la aplicación se traduce sola
-//    al arrancar: Babel con quince archivos, 1,7 MB. En un ordenador eso son
-//    décimas de segundo; en un teléfono modesto son varios segundos mirando una
-//    pantalla en blanco. Y el resultado es SIEMPRE el mismo, así que se hace
-//    aquí una vez y el móvil ya se lo encuentra hecho. De paso se queda fuera
-//    el propio Babel, que es casi un mega que no pinta nada dentro del APK.
+// 1. Translate the JSX once and for all. In the browser the app translates
+//    itself at startup: Babel with fifteen files, 1.7 MB. On a computer that is
+//    tenths of a second; on a modest phone it is several seconds looking at a
+//    blank screen. And the result is ALWAYS the same, so it's done here once and
+//    the phone finds it ready-made. Babel itself is also left out, which is
+//    almost a megabyte that does nothing inside the APK.
 //
-// 2. Meter Firebase dentro. La aplicación se lo trae de gstatic.com al
-//    arrancar; sin cobertura eso es esperar a un servidor que no va a
-//    contestar. Las tres piezas viajan ya en el APK.
+// 2. Put Firebase inside. The app fetches it from gstatic.com at startup;
+//    without coverage that means waiting for a server that won't answer. The
+//    three pieces already travel in the APK.
 //
-// 3. Decir que esto es Android. La plataforma se deduce del dominio, y dentro
-//    del APK el dominio es "localhost" — el mismo del servidor de pruebas. Sin
-//    esto, cada móvil contaría en las estadísticas como si fuera yo
-//    programando, y no se sabría nunca cuánta gente la usa en el teléfono.
+// 3. Say that this is Android. The platform is deduced from the domain, and
+//    inside the APK the domain is "localhost" — the same as the test server.
+//    Without this, every phone would count in the statistics as if it were me
+//    developing, and we'd never know how many people use it on the phone.
 //
-// Lo que NO entra, a propósito: node_modules y dist (que son el Electron
-// entero, cientos de megas), main.js y preload.js (que son el escritorio),
-// scripts/, y sobre todo google-oauth.json — es un secreto, y un APK se lo
-// puede abrir cualquiera con un descompresor.
+// What does NOT go in, on purpose: node_modules and dist (which are the whole
+// Electron, hundreds of megabytes), main.js and preload.js (which are the
+// desktop), scripts/, and above all google-oauth.json — it is a secret, and
+// anyone can open an APK with an unzip tool.
 // =====================================================
 
 const fs = require('fs');
@@ -35,9 +35,9 @@ const APP = path.resolve(RAIZ, '..', 'App');
 const WWW = path.join(RAIZ, 'www');
 const VENDOR = path.join(RAIZ, 'vendor');
 
-// El Babel que ya viaja dentro del proyecto. Se usa el mismo que usa la
-// aplicación en el navegador para que el resultado sea idéntico: si algún día
-// uno de los dos cambia de versión, no quiero que el móvil compile distinto.
+// The Babel that already travels inside the project. The same one the app
+// uses in the browser is used so the result is identical: if one day one of
+// the two changes version, I don't want the phone to compile differently.
 const B = require(path.join(APP, 'lib', 'babel.min.js'));
 const Babel = B && B.transform ? B : global.Babel;
 
@@ -73,33 +73,34 @@ const mb = (n) => (n / 1024 / 1024).toFixed(1) + ' MB';
 // ── 1. Sitio limpio ──
 limpia(WWW);
 
-// ── 2. Lo que se copia tal cual ──
-// De lib/ se queda fuera Babel: en el APK ya no hay nada que traducir.
+// ── 2. What is copied as is ──
+// Babel is left out of lib/: in the APK there is nothing left to translate.
 copiaArbol(path.join(APP, 'lib'), path.join(WWW, 'lib'), (nombre) => nombre === 'babel.min.js');
 
-// De src/ se copian las hojas de estilo y los .js que no pasan por Babel; los
-// .jsx no, porque de esos se escribe abajo la versión ya traducida.
+// From src/ the stylesheets and the .js files that don't go through Babel are
+// copied; the .jsx are not, because for those the already-translated version
+// is written below.
 copiaArbol(path.join(APP, 'src'), path.join(WWW, 'src'), (nombre) => nombre.endsWith('.jsx'));
 
 fs.mkdirSync(path.join(WWW, 'Icon'), { recursive: true });
 fs.copyFileSync(path.join(APP, 'Icon', 'Icon.png'), path.join(WWW, 'Icon', 'Icon.png'));
 fs.copyFileSync(path.join(APP, 'boveda.js'), path.join(WWW, 'boveda.js'));
 
-// Firebase, guardado en vendor/ y no bajado al vuelo: una compilación no puede
-// depender de que gstatic.com conteste hoy.
-// Desde la build 249 viaja en App/lib/firebase (también el escritorio lo
-// lleva dentro), así que ya llega con lib/ y aquí no hay nada que copiar.
+// Firebase, kept in vendor/ and not downloaded on the fly: a build can't
+// depend on gstatic.com answering today.
+// Since build 249 it travels in App/lib/firebase (the desktop also carries it
+// inside), so it already arrives with lib/ and there is nothing to copy here.
 
-// ── 3. Traducir el JSX y reescribir el index.html ──
+// ── 3. Translate the JSX and rewrite index.html ──
 let html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
 
 const traducidos = [];
 let fallos = 0;
 
-// Cada <script type="text/babel" ... src="./src/X.jsx?v=N"> se traduce a un
-// archivo normal y la etiqueta pasa a ser un <script> corriente. El orden de
-// las etiquetas no se toca: la aplicación depende de él (cada archivo cuelga
-// sus cosas de window y el siguiente ya las usa).
+// Each <script type="text/babel" ... src="./src/X.jsx?v=N"> is translated into
+// a normal file and the tag becomes an ordinary <script>. The order of the
+// tags is not touched: the app depends on it (each file hangs its things off
+// window and the next one already uses them).
 html = html.replace(/<script\b[^>]*type="text\/babel"[^>]*><\/script>/g, (etiqueta) => {
   const m = etiqueta.match(/src="\.\/([^"?]+)(\?[^"]*)?"/);
   if (!m) { fallos++; return etiqueta; }
@@ -120,21 +121,21 @@ html = html.replace(/<script\b[^>]*type="text\/babel"[^>]*><\/script>/g, (etique
   return '<script src="./' + destinoRel + marca + '"></script>';
 });
 
-// Fuera el Babel del navegador: ya no hay nada que traducir en el teléfono.
+// Out with the browser's Babel: there is nothing left to translate on the phone.
 html = html.replace(/[ \t]*<script src="\.\/lib\/babel\.min\.js"><\/script>\r?\n/, '');
 
-// Firebase, de gstatic a la copia local.
+// Firebase, from gstatic to the local copy.
 let firebaseCambiados = 0;
 html = html.replace(/https:\/\/www\.gstatic\.com\/firebasejs\/[0-9.]+\/(firebase-[a-z-]+\.js)/g, (_, archivo) => {
   return './lib/firebase/' + archivo;
 });
-// Se cuentan las que quedan apuntando a la copia de dentro (index.html ya las
-// trae así desde la build 249).
+// Count the ones left pointing at the inside copy (index.html has carried
+// them that way since build 249).
 firebaseCambiados = (html.match(/\.\/lib\/firebase\/firebase-[a-z-]+\.js/g) || []).length;
 
-// Y la plataforma. Se marca con una bandera propia en vez de preguntar por
-// window.Capacitor: la bandera está puesta antes de que corra nada, y así no
-// depende de en qué momento el teléfono inyecta su puente.
+// And the platform. It is marked with its own flag instead of asking
+// window.Capacitor: the flag is set before anything runs, and so it doesn't
+// depend on when the phone injects its bridge.
 const anclaPlataforma = 'window.ODINOTE_PLATFORM = (function () {';
 if (!html.includes(anclaPlataforma)) {
   console.error('AVISO: no encuentro donde se decide la plataforma; el APK contaría como "dev".');

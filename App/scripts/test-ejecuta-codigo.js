@@ -1,9 +1,9 @@
-// La terminal del nodo de código (src/ejecuta-codigo.js).  node scripts/test-ejecuta-codigo.js
+// The code node's terminal (src/ejecuta-codigo.js).  node scripts/test-ejecuta-codigo.js
 //
-// El worker de verdad solo existe en el navegador. Aquí se ejecuta el MISMO
-// programa que se le manda (fuenteDelTrabajador) dentro de un contexto de node
-// aislado que hace de worker: con su postMessage, su onmessage y un fetch que
-// no debería poder alcanzarse.
+// The real worker only exists in the browser. Here the SAME program that is
+// sent to it (fuenteDelTrabajador) is run inside an isolated node context
+// acting as the worker: with its postMessage, its onmessage and a fetch that
+// shouldn't be reachable.
 const vm = require('vm');
 const E = require('../src/ejecuta-codigo.js');
 
@@ -13,7 +13,7 @@ const check = (nombre, ok, extra) => {
   if (!ok) fallos++;
 };
 
-// ── Cómo se escriben los valores ──
+// ── How values are written ──
 const f = E.formatea;
 check('un texto suelto va tal cual', f('hola') === 'hola');
 check('dentro de un objeto, con comillas', f({ a: 'x' }) === '{ a: "x" }', f({ a: 'x' }));
@@ -34,7 +34,7 @@ check('muy anidado se resume', /\[Object\]/.test(f(hondo)), f(hondo));
 check('una clave rara va entre comillas', f({ 'a-b': 1 }) === '{ "a-b": 1 }');
 check('una clase dice su nombre', f(new (class Punto { constructor() { this.x = 1; } })()) === 'Punto { x: 1 }');
 
-// ── El worker, en un contexto aislado ──
+// ── The worker, in an isolated context ──
 const fuente = E.fuenteDelTrabajador();
 let sintaxisBien = true;
 try { new vm.Script(fuente); } catch (e) { sintaxisBien = false; console.log(e.message); }

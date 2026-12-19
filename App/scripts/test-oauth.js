@@ -1,11 +1,11 @@
-// Pruebas del acceso a Google Drive que no caduca (PKCE + token de refresco).
+// Tests for the non-expiring Google Drive access (PKCE + refresh token).
 //   node scripts/test-oauth.js
 //
-// main.js no se puede cargar desde Node (necesita Electron), así que aquí se
-// comprueban dos cosas distintas: que la CUENTA del método PKCE es la correcta
-// —contra el ejemplo oficial de la norma— y que main.js pide a Google los
-// parámetros sin los cuales no hay token de refresco. Son justo los detalles que
-// hacen que esto funcione o que falle en silencio dentro de una hora.
+// main.js can't be loaded from Node (it needs Electron), so two different
+// things are checked here: that the PKCE method's COMPUTATION is correct
+// —against the standard's official example— and that main.js asks Google for
+// the parameters without which there is no refresh token. They are exactly the
+// details that make this work or fail silently within an hour.
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -19,7 +19,7 @@ const check = (nombre, ok, extra) => {
 const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf-8');
 const preload = fs.readFileSync(path.join(__dirname, '..', 'preload.js'), 'utf-8');
 
-// ── La cuenta de PKCE, contra el ejemplo oficial (RFC 7636, apéndice B) ──
+// ── The PKCE computation, against the official example (RFC 7636, appendix B) ──
 const base64url = (buf) =>
   buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
@@ -32,12 +32,12 @@ check('el reto PKCE coincide con el ejemplo oficial de la norma',
 check('el reto no lleva caracteres que haya que escapar en una URL',
   !/[+/=]/.test(reto));
 
-// ── main.js pide lo que hace falta ──
+// ── main.js asks for what's needed ──
 check('se pide access_type=offline (sin esto NO hay token de refresco)',
   /access_type:\s*'offline'/.test(main));
-// Desde la 1.2.2: la pantalla de permisos solo cuando hace falta (al usuario
-// le molestaba verla siempre). Se pide elegir cuenta, y 'consent' solo si
-// Google no da token de refresco y no lo teníamos guardado de esa cuenta.
+// Since 1.2.2: the permissions screen only when needed (it was annoying to
+// always see it). It asks to choose an account, and 'consent' only if Google
+// doesn't give a refresh token and we didn't have one stored for that account.
 check('normalmente solo se pide elegir cuenta, no los permisos',
   /prompt:\s*pedirPermisos\s*\?\s*'consent'\s*:\s*'select_account'/.test(main));
 check('el primer intento va sin pantalla de permisos',
@@ -53,12 +53,12 @@ check('se manda el verificador al canjear el código',
 check('se pide el permiso de Drive',
   /auth\/drive\.file/.test(main));
 
-// ── Las credenciales ──
-// Google EXIGE el secreto también en los clientes de escritorio, aunque se use
-// PKCE: sin él el canje falla con "client_secret is missing". Así que tiene que
-// mandarse, pero NO puede estar escrito en el código: la protección de GitHub
-// bloquea la subida en cuanto lo reconoce. Vive en google-oauth.json, que está
-// fuera del repositorio y sí entra en el ejecutable al empaquetar.
+// ── The credentials ──
+// Google REQUIRES the secret in desktop clients too, even when PKCE is used:
+// without it the exchange fails with "client_secret is missing". So it has to
+// be sent, but it MUST NOT be written in the code: GitHub's protection blocks
+// the push as soon as it recognizes it. It lives in google-oauth.json, which
+// is outside the repository and does get into the executable when packaging.
 const APP_DIR = path.join(__dirname, '..');
 const fuentes = ['main.js', 'preload.js', 'src/app.jsx', 'google-oauth.example.json']
   .map(f => ({ f, txt: fs.readFileSync(path.join(APP_DIR, f), 'utf-8') }));
@@ -80,12 +80,12 @@ check('sin credenciales se avisa con todas las letras, no se falla en silencio',
 check('hay un ejemplo con instrucciones para quien compile',
   fs.existsSync(path.join(APP_DIR, 'google-oauth.example.json')));
 
-// Y que el archivo de verdad no pueda subirse ni por descuido
+// And that the real file can't be pushed even by accident
 const gitignore = fs.readFileSync(path.join(APP_DIR, '..', '.gitignore'), 'utf-8');
 check('google-oauth.json está en .gitignore',
   /App\/google-oauth\.json/.test(gitignore));
 
-// ── El token de refresco se guarda cifrado, o no se guarda ──
+// ── The refresh token is stored encrypted, or not stored ──
 check('el token de refresco se cifra con safeStorage',
   /safeStorage\.encryptString/.test(main));
 check('si no hay cifrado disponible NO se escribe en claro',
@@ -94,13 +94,13 @@ check('si no hay cifrado disponible NO se escribe en claro',
 check('se borra el token cuando Google dice que ya no vale',
   /invalid_grant[\s\S]{0,80}borraRefresco\(\)/.test(main));
 
-// ── La respuesta de Google se comprueba antes de fiarse ──
+// ── Google's response is checked before trusting it ──
 check('se rechaza una respuesta cuyo estado no cuadra',
   /estado\s*!==\s*pkceState/.test(main));
 check('el verificador es de un solo uso',
   /pkceVerifier\s*=\s*null;\s*pkceState\s*=\s*null/.test(main));
 
-// ── El puente con la aplicación ──
+// ── The bridge with the application ──
 ['googleRefreshAccess', 'googleHasRefresh', 'googleSignOut'].forEach(fn => {
   check(`preload.js expone ${fn}`, preload.includes(fn));
 });
@@ -108,7 +108,7 @@ check('el verificador es de un solo uso',
   check(`main.js atiende el canal ${canal}`, main.includes(`'${canal}'`));
 });
 
-// ── La aplicación renueva antes de que caduque, no después ──
+// ── The application renews before it expires, not after ──
 const app = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.jsx'), 'utf-8');
 check('la aplicación intenta renovar sola antes de dar la sesión por perdida',
   /const nuevo = await renuevaAccesoDrive\(\)/.test(app));

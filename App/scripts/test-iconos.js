@@ -1,9 +1,10 @@
-// Los iconos propios (src/iconos/iconos.js).
+// The custom icons (src/iconos/iconos.js).
 //
-// Mira tres cosas: que cada icono que nombra el código tenga su dibujo (si no,
-// saldría con la letra de Material y se notaría el cambio de estilo); que los
-// dibujos sean SVG limpio, sin nada que cargar de fuera; y que el cambio en
-// React.createElement haga lo que dice y deje pasar lo demás.
+// It checks three things: that every icon the code names has its drawing
+// (otherwise it would come out with the Material letter and the style change
+// would show); that the drawings are clean SVG, with nothing to load from
+// outside; and that the change in React.createElement does what it says and
+// lets everything else through.
 //   node scripts/test-iconos.js
 const fs = require('fs');
 const path = require('path');
@@ -16,7 +17,7 @@ const ok = (cond, que, detalle) => {
   else { fallos++; console.log('FALLA ' + que + (detalle !== undefined ? ' — ' + detalle : '')); }
 };
 
-// Un React de mentira para ver qué crea el cambio.
+// A fake React to see what the change creates.
 const creados = [];
 global.window = { React: { createElement: (tipo, props, ...hijos) => { const e = { tipo, props, hijos }; creados.push(e); return e; } } };
 require(path.join(SRC, 'iconos', 'iconos.js'));
@@ -24,7 +25,7 @@ const ICONOS = window.ODI_ICONOS;
 const nombres = Object.keys(ICONOS);
 ok(nombres.length > 250, 'hay dibujos', nombres.length);
 
-// ── 1. Que no falte ninguno ──
+// ── 1. That none is missing ──
 const B = require(path.join(APP, 'lib', 'babel.min.js'));
 const Babel = B.transform ? B : global.Babel;
 const usados = new Map();
@@ -34,9 +35,9 @@ const apunta = (v, f) => {
   if (!usados.has(v)) usados.set(v, new Set());
   usados.get(v).add(f);
 };
-// Solo las cadenas que pueden acabar siendo el nombre: el resultado de un
-// ternario o de un ||, los valores de una tabla. Las de una comparación
-// (estado === 'offline' ? …) o las que se pasan a una función no lo son.
+// Only the strings that can end up being the name: the result of a ternary or
+// of a ||, the values of a table. Those in a comparison
+// (estado === 'offline' ? …) or passed to a function aren't.
 const cadenas = (n, cb) => {
   if (!n || typeof n !== 'object') return;
   if (Array.isArray(n)) return n.forEach((x) => cadenas(x, cb));
@@ -64,9 +65,9 @@ const claseDe = (el) => {
   if (a) junta(a.value);
   return t;
 };
-// Cadenas que van dentro de un icono pero no son su nombre (un texto que se
-// calcula y luego se cambia por otro, por ejemplo). Vacío a propósito: si
-// aparece algo, que se mire antes de meterlo aquí.
+// Strings that go inside an icon but aren't its name (a text that is computed
+// and then swapped for another, for example). Empty on purpose: if something
+// shows up, look at it before putting it here.
 const NO_SON_ICONO = new Set([]);
 for (const f of fs.readdirSync(SRC).filter((x) => /\.jsx?$/.test(x))) {
   const ast = Babel.transform(fs.readFileSync(path.join(SRC, f), 'utf8'), { presets: [], parserOpts: { plugins: ['jsx'] }, filename: f, ast: true, code: false }).ast;
@@ -76,7 +77,7 @@ for (const f of fs.readdirSync(SRC).filter((x) => /\.jsx?$/.test(x))) {
     if (n.type === 'JSXElement' && /material-symbols/.test(claseDe(n))) cadenas(n.children, (v) => apunta(v, f));
     if (n.type === 'ObjectProperty' && n.key && /^(icon|icono|ic|iconName|sym)$/i.test(n.key.name || n.key.value || '')) cadenas(n.value, (v) => apunta(v, f));
     if (n.type === 'JSXAttribute' && n.name && /^(icon|icono)$/i.test(n.name.name)) cadenas(n.value, (v) => apunta(v, f));
-    // Las listas de iconos para elegir (la portada de un proyecto, la de un tablero).
+    // The icon lists to choose from (a project's cover, a board's).
     if (n.type === 'ArrayExpression' && n.elements.length >= 6) {
       const s = n.elements.filter((e) => e && e.type === 'StringLiteral');
       if (s.length >= 6 && s.filter((e) => ICONOS[e.value]).length / s.length > 0.6) s.forEach((e) => apunta(e.value, f));
@@ -89,7 +90,7 @@ const faltan = [...usados.keys()].filter((v) => !ICONOS[v] && !NO_SON_ICONO.has(
 ok(faltan.length === 0, 'cada icono que nombra el código tiene su dibujo',
   faltan.length ? faltan.map((v) => v + ' (' + [...usados.get(v)].join(', ') + ')').join('; ') : usados.size + ' nombres');
 
-// ── 2. Que los dibujos estén bien hechos ──
+// ── 2. That the drawings are well made ──
 const malos = [];
 for (const n of nombres) {
   const s = ICONOS[n];
@@ -105,7 +106,7 @@ for (const n of nombres) {
 }
 ok(malos.length === 0, 'los dibujos son SVG limpio, sin nada de fuera', malos.join('; ') || nombres.length + ' dibujos');
 
-// ── 3. El cambio de React.createElement ──
+// ── 3. The React.createElement change ──
 const R = window.React;
 ok(R.createElement.odiIconos === true, 'createElement queda marcado (no se envuelve dos veces)');
 creados.length = 0;
@@ -127,12 +128,12 @@ ok(variosHijos.hijos.length === 2 && variosHijos.hijos[0] === 'edit', 'con más 
 const sinProps = R.createElement('div', null, 'edit');
 ok(sinProps.props === null, 'sin props, tal cual');
 
-// La hoja de estilos tiene que esconder el nombre y medir el dibujo.
+// The stylesheet has to hide the name and size the drawing.
 const css = fs.readFileSync(path.join(SRC, 'styles.css'), 'utf8');
 ok(/\.odi-icono > span\[hidden\] \{ display: none !important; \}/.test(css), 'styles.css esconde el nombre aunque otra regla quiera enseñarlo');
 ok(/\.odi-icono > svg \{[^}]*width: 1em; height: 1em;/.test(css), 'styles.css mide el dibujo como la letra (1em)');
 
-// Y index.html lo carga detrás de React y antes del primer .jsx.
+// And index.html loads it after React and before the first .jsx.
 const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
 const iReact = html.indexOf('react-dom.production.min.js'), iIconos = html.indexOf('src/iconos/iconos.js'), iJsx = html.indexOf('type="text/babel"');
 ok(iReact > 0 && iIconos > iReact && iIconos < iJsx, 'index.html carga los iconos entre React y el primer .jsx');

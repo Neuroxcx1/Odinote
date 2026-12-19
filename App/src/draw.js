@@ -1,40 +1,41 @@
 // =====================================================
-// Odinote — geometría del nodo de dibujo (window.OdiDraw)
+// Odinote — geometry of the drawing node (window.OdiDraw)
 //
-// Módulo sin React ni DOM: convierte los puntos que va soltando el puntero en
-// trazos guardables y en el `d` de un <path>. Se puede ejercitar entero desde
-// Node (scripts/test-draw.js), que es donde se comprueba lo que de verdad
-// importa aquí: que un trazo de mil puntos no acabe guardado tal cual dentro
-// del proyecto.
+// A module with no React or DOM: it converts the points the pointer drops into
+// storable strokes and into the `d` of a <path>. It can be exercised entirely
+// from Node (scripts/test-draw.js), which is where what really matters here is
+// checked: that a thousand-point stroke doesn't end up stored as-is inside the
+// project.
 //
-// Un trazo es:
+// A stroke is:
 //   { id, color, width, pts: [[x, y, f], ...] }
-// donde `f` es el factor de grosor de ese punto (1 = el grosor base). De ahí
-// salen las dos formas de pintar: si todos los puntos valen lo mismo basta una
-// línea con `stroke-width`; si varían hay que dibujar el contorno, porque un
-// <path> no sabe engordar y adelgazar por el camino.
+// where `f` is that point's thickness factor (1 = base thickness). From that come
+// the two ways of painting: if all points have the same value a single line with
+// `stroke-width` is enough; if they vary the outline has to be drawn, because a
+// <path> can't thicken and thin along its way.
 // =====================================================
 (function () {
   'use strict';
 
-  // ── Grosor por presión / velocidad ──
+  // ── Thickness by pressure / speed ──
   //
-  // El lápiz da presión de verdad (0..1). El ratón no: siempre manda 0.5, así
-  // que ahí el grosor sale de lo rápido que se mueva la mano. Trazo lento =
-  // línea gorda, trazo rápido = línea fina, que es como se comporta la tinta.
+  // The pen gives real pressure (0..1). The mouse doesn't: it always sends 0.5,
+  // so there the thickness comes from how fast the hand moves. Slow stroke =
+  // thick line, fast stroke = thin line, which is how ink behaves.
   const MIN_F = 0.5;
   const MAX_F = 1.12;
 
-  // ── Estabilizador de la mano ──
+  // ── Hand stabilizer ──
   //
-  // El puntero llega con todo el temblor de la muñeca, y una raya larga salía
-  // ondulada. Aquí el punto que se dibuja PERSIGUE al puntero en vez de saltar
-  // a él: se queda un poco por detrás y llega en un par de muestras, que es lo
-  // que hace que la línea salga limpia sin que se note retraso al dibujar.
-  // Es el mismo truco que usa cualquier programa de dibujo.
-  // Se persigue DOS veces: un punto intermedio persigue al puntero y el que se
-  // dibuja persigue a ese. Con una sola pasada el temblor apenas bajaba un
-  // tercio; encadenando dos se corta de verdad sin añadir apenas retraso.
+  // The pointer arrives with all the tremor of the wrist, and a long line came
+  // out wavy. Here the point that is drawn CHASES the pointer instead of
+  // jumping to it: it stays slightly behind and catches up within a couple of
+  // samples, which is what makes the line come out clean with no noticeable lag
+  // while drawing. It is the same trick any drawing program uses.
+  //
+  // It is chased TWICE: an intermediate point chases the pointer and the drawn
+  // one chases that. With a single pass the tremor barely dropped by a third;
+  // chaining two cuts it for real without adding much lag.
   const CHASE = 0.42;
   function stabilize(prev, raw, k) {
     if (!prev) return { x: raw.x, y: raw.y, x1: raw.x, y1: raw.y };
@@ -48,14 +49,14 @@
     };
   }
 
-  // ── El estabilizador fuerte: la cuerda ──
+  // ── The strong stabilizer: the rope ──
   //
-  // Para quien dibuja con ratón (lo pidió el usuario): la mano tiembla más y
-  // perseguir al puntero no basta. Aquí la pluma va atada al puntero con una
-  // cuerda de largo `radio`: mientras el puntero se mueve DENTRO de ese radio,
-  // la pluma no se mueve; cuando lo pasa, la arrastra tras de sí. El temblor
-  // pequeño no llega a la línea y las curvas salen redondas. Es el «lazy brush»
-  // de Krita, SAI o Procreate.
+  // For those who draw with a mouse (requested by users): the hand shakes more
+  // and chasing the pointer is not enough. Here the pen is tied to the pointer
+  // with a rope of length `radio`: while the pointer moves INSIDE that radius,
+  // the pen doesn't move; when it goes past, it drags the pen along. Small
+  // tremor doesn't reach the line and curves come out round. It is the «lazy
+  // brush» of Krita, SAI or Procreate.
   function cuerda(pluma, cursor, radio) {
     if (!pluma || !(radio > 0)) return { x: cursor.x, y: cursor.y };
     const dx = cursor.x - pluma.x, dy = cursor.y - pluma.y;
@@ -64,8 +65,8 @@
     const k = (d - radio) / d;
     return { x: pluma.x + dx * k, y: pluma.y + dy * k };
   }
-  // El largo de la cuerda de cada nivel, en píxeles de pantalla (así se nota
-  // igual con el lienzo cerca o lejos).
+  // The rope length of each level, in screen pixels (so it feels the same
+  // with the canvas near or far).
   const CUERDA_PX = [0, 4, 10, 20];
 
   function clampFactor(f) {
@@ -73,21 +74,21 @@
   }
 
   function factorFromPressure(pressure) {
-    // Chromium manda 0 cuando el aparato no informa y 0.5 cuando es un ratón.
+    // Chromium sends 0 when the device doesn't report and 0.5 when it is a mouse.
     const p = (pressure === 0 || pressure == null) ? 0.5 : pressure;
     return clampFactor(0.3 + p * 1.1);
   }
 
-  // velocidad en píxeles por milisegundo; ~0.5 px/ms es un trazo tranquilo
+  // speed in pixels per millisecond; ~0.5 px/ms is a calm stroke
   function factorFromSpeed(speed) {
     if (!isFinite(speed) || speed < 0) return 1;
     return clampFactor(MAX_F - speed * 0.26);
   }
 
-  // Suavizado exponencial más un tope de cuánto puede cambiar el grosor de un
-  // punto al siguiente. Sin el tope, entre dos puntos alejados (la
-  // simplificación deja pocos) el borde daba un escalón visible, y un trazo
-  // grueso parecía montado con piezas rectas.
+  // Exponential smoothing plus a cap on how much the thickness can change from
+  // one point to the next. Without the cap, between two distant points (the
+  // simplification leaves few) the edge showed a visible step, and a thick
+  // stroke looked assembled from straight pieces.
   const MAX_STEP = 0.07;
   function smoothFactor(prev, next, weight) {
     if (prev == null) return next;
@@ -98,11 +99,11 @@
     return target;
   }
 
-  // Devuelve el factor de grosor para un punto nuevo, según el modo.
+  // Returns the thickness factor for a new point, depending on the mode.
   //   mode: 'uniform' | 'pressure' | 'speed'
   //   sample: { x, y, t, pressure }
-  //   prev:   la muestra anterior (o null)
-  //   prevFactor: el factor ya suavizado del punto anterior (o null)
+  //   prev:   the previous sample (or null)
+  //   prevFactor: the already-smoothed factor of the previous point (or null)
   function factorFor(mode, sample, prev, prevFactor) {
     if (mode === 'uniform') return 1;
     let raw;
@@ -118,12 +119,12 @@
     return smoothFactor(prevFactor, raw, 0.35);
   }
 
-  // ── Simplificación (Ramer–Douglas–Peucker) ──
+  // ── Simplification (Ramer–Douglas–Peucker) ──
   //
-  // El puntero dispara hasta 120 veces por segundo: medio minuto dibujando son
-  // miles de puntos que acabarían en el JSON del proyecto, en cada instantánea
-  // de deshacer y en cada subida a Drive. Al soltar el trazo se queda solo con
-  // los puntos que cambian su forma.
+  // The pointer fires up to 120 times per second: half a minute of drawing is
+  // thousands of points that would end up in the project JSON, in every undo
+  // snapshot and in every upload to Drive. When the stroke is released only the
+  // points that change its shape are kept.
   function perpDistance(p, a, b) {
     const dx = b[0] - a[0];
     const dy = b[1] - a[1];
@@ -140,7 +141,7 @@
     const keep = new Array(pts.length).fill(false);
     keep[0] = true;
     keep[pts.length - 1] = true;
-    // Pila explícita: un trazo largo desbordaría la recursión.
+    // Explicit stack: a long stroke would overflow recursion.
     const stack = [[0, pts.length - 1]];
     while (stack.length) {
       const [first, last] = stack.pop();
@@ -169,14 +170,14 @@
     ]);
   }
 
-  // Trazo terminado: se simplifica, se redondea y se descartan los que no son
-  // más que un temblor de la mano al hacer clic.
+  // Finished stroke: it is simplified, rounded and those that are nothing more
+  // than a hand tremor on click are discarded.
   function finishStroke(stroke, epsilon) {
     const pts = roundPts(simplify(stroke.pts || [], epsilon), 1);
     if (pts.length === 0) return null;
     if (pts.length === 1) {
-      // Un punto suelto sí vale: es un lunar de tinta. Se guarda duplicado
-      // para que el trazado tenga a dónde ir.
+      // A single point is valid: it is a dot of ink. It is stored duplicated
+      // so the path has somewhere to go.
       pts.push([pts[0][0] + 0.01, pts[0][1], pts[0][2]]);
     }
     return { ...stroke, pts };
@@ -194,9 +195,9 @@
 
   const n2 = (v) => Math.round(v * 100) / 100;
 
-  // Centro de dos puntos: la polilínea se redondea uniendo los puntos medios
-  // con curvas cuadráticas, el truco de toda la vida para que un trazo a mano
-  // no salga con esquinas.
+  // Midpoint of two points: the polyline is rounded by joining the midpoints
+  // with quadratic curves, the age-old trick to keep a hand-drawn stroke
+  // from having corners.
   function smoothPath(pts) {
     if (pts.length < 2) return '';
     let d = `M ${n2(pts[0][0])} ${n2(pts[0][1])}`;
@@ -210,10 +211,10 @@
     return d + ` L ${n2(last[0])} ${n2(last[1])}`;
   }
 
-  // Anillo cerrado dibujado con curvas: cada vértice se convierte en el punto
-  // de control de una cuadrática que pasa por los puntos medios. Es lo que
-  // quita las esquinas — con segmentos rectos el contorno se ve facetado, y en
-  // un trazo grueso eso parece hecho de cuadrados.
+  // Closed ring drawn with curves: each vertex becomes the control point of a
+  // quadratic that passes through the midpoints. This is what removes the corners —
+  // with straight segments the outline looks faceted, and in a thick stroke it
+  // looks made of squares.
   function smoothRing(ring) {
     const n = ring.length;
     if (n < 3) return '';
@@ -228,10 +229,10 @@
     return d + ' Z';
   }
 
-  // Media circunferencia para rematar una punta. Se parte del vector normal
-  // que corresponda y se gira media vuelta: girar la normal izquierda -90°
-  // da justo la dirección de avance, así que el arco pasa por delante de la
-  // punta en vez de morderla.
+  // Half a circumference to finish a tip. It starts from the corresponding normal
+  // vector and is turned half a turn: rotating the left normal by -90°
+  // gives exactly the forward direction, so the arc goes in front of the
+  // tip instead of biting into it.
   const CAP_STEPS = 10;
   function capPoints(center, normal, steps) {
     const out = [];
@@ -246,8 +247,8 @@
     return out;
   }
 
-  // Contorno de un trazo de grosor variable: se va por un lado, se remata la
-  // punta en redondo, se vuelve por el otro y se remata el principio igual.
+  // Outline of a variable-thickness stroke: go along one side, finish the
+  // tip with a round cap, come back along the other, and finish the start the same way.
   function ribbonPath(pts, width) {
     const half = width / 2;
     const left = [];
@@ -307,9 +308,9 @@
     }));
   }
 
-  // Estirar los trazos (el nodo se redimensionó). El grosor no puede ser
-  // distinto a lo ancho y a lo alto, así que sigue a la media: solo se nota si
-  // alguien deformó mucho la caja, y es preferible a que la línea se parta.
+  // Stretching the strokes (the node was resized). The thickness can't be
+  // different horizontally and vertically, so it follows the average: it is only
+  // noticeable if someone heavily distorted the box, and it is better than the line breaking.
   function scaleStrokes(strokes, sx, sy) {
     const wf = (Math.abs(sx) + Math.abs(sy)) / 2;
     return (strokes || []).map(s => ({
@@ -319,8 +320,8 @@
     }));
   }
 
-  // ¿Cae (x, y) sobre este trazo? Se usa para el borrador y para seleccionar
-  // un trazo y moverlo, que son la misma pregunta.
+  // Does (x, y) fall on this stroke? It is used for the eraser and for selecting
+  // a stroke and moving it, which are the same question.
   function hitStroke(stroke, x, y, tolerance) {
     const pts = stroke.pts || [];
     const tol = (tolerance || 0) + (stroke.width || 4) / 2 + 2;
@@ -330,8 +331,8 @@
     return pts.length === 1 ? Math.hypot(pts[0][0] - x, pts[0][1] - y) <= tol : false;
   }
 
-  // El último trazo dibujado es el que está "encima": se busca del final al
-  // principio para que el borrador quite lo que se ve, no lo que hay debajo.
+  // The last stroke drawn is the one "on top": it is searched from the end to
+  // the start so the eraser removes what is seen, not what is underneath.
   function hitTest(strokes, x, y, tolerance) {
     for (let i = (strokes || []).length - 1; i >= 0; i--) {
       if (hitStroke(strokes[i], x, y, tolerance)) return strokes[i].id;
@@ -343,13 +344,13 @@
     return (strokes || []).reduce((n, s) => n + (s.pts || []).length, 0);
   }
 
-  // ── La goma de verdad ──
+  // ── The real eraser ──
   //
-  // El borrador quitaba el trazo ENTERO que tocaba; quien probó el modo
-  // dibujo esperaba una goma: que borre solo por donde pasa y el trazo se
-  // parta en dos. Los trazos se guardan simplificados (una raya recta son
-  // dos puntos), así que primero se rellenan de puntos intermedios, para que
-  // el corte caiga donde pasa la goma y no en el siguiente punto guardado.
+  // The eraser used to remove the ENTIRE stroke it touched; anyone who tried
+  // drawing mode expected an eraser: one that erases only where it passes and
+  // splits the stroke in two. Strokes are stored simplified (a straight line is
+  // two points), so they are first filled with intermediate points, so the cut
+  // falls where the eraser passes and not at the next stored point.
   function densify(pts, paso) {
     if (!pts || pts.length < 2) return (pts || []).slice();
     const out = [pts[0]];
@@ -366,10 +367,10 @@
     return out;
   }
 
-  // Borra el círculo (x, y, r) de todos los trazos: lo de dentro se va y lo
-  // de fuera se queda partido en trozos, cada uno un trazo con su propio id.
-  // Devuelve la MISMA lista si no tocó nada, para no apuntar un deshacer
-  // vacío por cada movimiento del ratón que pasa por un hueco.
+  // Erases the circle (x, y, r) from all strokes: what is inside goes away and
+  // what is outside stays split into pieces, each one a stroke with its own id.
+  // Returns the SAME list if nothing was touched, so as not to record an empty
+  // undo for every mouse movement that passes through a gap.
   function eraseArea(strokes, x, y, r) {
     const lista = strokes || [];
     let cambio = false;
@@ -377,10 +378,10 @@
     lista.forEach(s => {
       const pts = s.pts || [];
       const half = (s.width || 4) / 2;
-      // Lo que toca la goma es el borde de la línea, no solo su centro.
+      // What the eraser touches is the edge of the line, not just its center.
       const alcance = r + half;
       const dentro = (p) => Math.hypot(p[0] - x, p[1] - y) <= alcance;
-      // Lejos del todo: ni se mira punto a punto.
+      // Far away entirely: not even checked point by point.
       const toca = pts.length === 1 ? dentro(pts[0])
         : pts.some((p, i) => i < pts.length - 1 && perpDistance([x, y], p, pts[i + 1]) <= alcance);
       if (!toca) { out.push(s); return; }
@@ -394,8 +395,8 @@
       });
       if (actual.length) trozos.push(actual);
       trozos.forEach((t, k) => {
-        // Un punto suelto que queda al borde no es un trazo: es la mota que
-        // deja la goma, y molesta más que ayuda.
+        // A single point left at the edge is not a stroke: it is the speck the
+        // eraser leaves behind, and it bothers more than it helps.
         if (t.length < 2) return;
         out.push({ ...s, id: `${s.id}-${k}-${Math.floor(Math.random() * 9999)}`, pts: roundPts(simplify(t, 0.6), 1) });
       });

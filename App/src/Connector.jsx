@@ -1,6 +1,6 @@
 // =====================================================
 // Odinote — Connector v3
-// (Las flechas rectas: ver flecha-recta.js y la explicación de allí.)
+// (Straight arrows: see flecha-recta.js and the explanation there.)
 // • Endpoints always anchor to the CENTER of a node.
 // • The arrow keeps a small GAP from the node (never touches it).
 // • The section that runs inside the node (center → edge) is drawn dotted
@@ -8,14 +8,14 @@
 // • Supports bidirectional arrows and a text label.
 // =====================================================
 
-// ───── Flecha recta ─────
-// El recorrido lo calcula flecha-recta.js (window.FlechaRecta): el automático
-// se rehace en cada pintada y el hecho a mano se respeta tal cual. Aquí van
-// las ayudas para pasar de lo que guarda la flecha a lo que usa ese módulo.
+// ───── Straight arrow ─────
+// The route is computed by flecha-recta.js (window.FlechaRecta): the automatic
+// one is redone on every paint and the hand-made one is respected as is. Here are
+// the helpers to go from what the arrow stores to what that module uses.
 
-// Por dónde sale un extremo de una flecha recta hecha a mano: por su enganche
-// si lo tiene; si no (flechas de antes), por el lado que mira a su primer
-// codo, como se hacía entonces.
+// Where an end of a hand-made straight arrow leaves from: by its hook
+// if it has one; if not (older arrows), by the side facing its first
+// elbow, as was done then.
 function salidaRecta(end, hacia) {
   const FR = window.FlechaRecta;
   if (end.item && end.frac) {
@@ -33,8 +33,8 @@ function salidaRecta(end, hacia) {
   return end.item ? FR.salida(end.item, lado, 0.5) : FR.salidaLibre(c, lado);
 }
 
-// El enganche (frac) que corresponde a una salida: para fijar los extremos
-// en cuanto alguien toca el recorrido, y que la flecha no cambie de lado sola.
+// The hook (frac) that corresponds to an exit: to pin the ends
+// as soon as someone touches the route, so the arrow doesn't switch sides on its own.
 function fracDeSalida(rect, s) {
   const r3 = (n) => +Math.min(1, Math.max(0, n)).toFixed(3);
   if (s.lado === 'izq') return { x: 0, y: r3((s.e.y - rect.y) / rect.h) };
@@ -43,7 +43,7 @@ function fracDeSalida(rect, s) {
   return { x: r3((s.e.x - rect.x) / rect.w), y: 1 };
 }
 
-// El punto que queda a mitad del recorrido: ahí va la etiqueta.
+// The point halfway along the route: the label goes there.
 function puntoEnMedio(verts) {
   let total = 0;
   for (let i = 0; i < verts.length - 1; i++) total += Math.hypot(verts[i + 1].x - verts[i].x, verts[i + 1].y - verts[i].y);
@@ -59,14 +59,14 @@ function puntoEnMedio(verts) {
 
 function getCenter(item) { return { x: item.x + item.w / 2, y: item.y + item.h / 2 }; }
 
-// Punto del borde del rectángulo más cercano a (tx,ty) — estilo Milanote: las
-// flechas llegan a la altura del origen en vez de converger todas hacia el centro.
+// Point on the rectangle's edge closest to (tx,ty) — Milanote style: the
+// arrows arrive at the origin's height instead of all converging toward the center.
 function nearestPointOnRect(item, tx, ty) {
   const l = item.x, r = item.x + item.w, t = item.y, b = item.y + item.h;
   if (tx < l || tx > r || ty < t || ty > b) {
     return { x: Math.max(l, Math.min(r, tx)), y: Math.max(t, Math.min(b, ty)) };
   }
-  // El punto cae dentro del nodo: proyectar al borde más cercano
+  // The point falls inside the node: project to the nearest edge
   const dl = tx - l, dr = r - tx, dt = ty - t, db = b - ty;
   const m = Math.min(dl, dr, dt, db);
   if (m === dl) return { x: l, y: ty };
@@ -75,7 +75,7 @@ function nearestPointOnRect(item, tx, ty) {
   return { x: tx, y: b };
 }
 
-// Polilínea ortogonal con esquinas redondeadas (aspecto Miro)
+// Orthogonal polyline with rounded corners (Miro look)
 function roundedOrthoPath(pts, radius) {
   if (!pts || pts.length < 2) return '';
   if (pts.length === 2) return `M ${pts[0].x} ${pts[0].y} L ${pts[1].x} ${pts[1].y}`;
@@ -154,7 +154,7 @@ function getNodeRect(itemId, items) {
       if (w === undefined) w = def.w;
       if (h === undefined) h = def.h;
     }
-    // El candado viaja con la caja: la flecha pegada a un nodo bloqueado se queda quieta.
+    // The lock travels with the box: an arrow attached to a locked node stays still.
     return { id: topItem.id, x: topItem.x, y: topItem.y, w, h, isColumn: topItem.type === 'column', bloqueado: !!topItem.bloqueado };
   }
   for (const it of items) {
@@ -192,7 +192,7 @@ function getNodeRect(itemId, items) {
           w: it.w || 320,
           h: h,
           isColumn: true,
-          // Una tarjeta de una columna bloqueada está tan quieta como ella.
+          // A card in a locked column is as still as the column.
           bloqueado: !!(it.bloqueado || child.bloqueado)
         };
       }
@@ -210,49 +210,49 @@ function resolveEndpoint(end, items) {
   return { x: end?.x ?? 0, y: end?.y ?? 0 };
 }
 
-// ───── Enganche libre por el borde ─────
+// ───── Free hook along the edge ─────
 //
-// Un extremo pegado a un nodo se guardaba solo como `{ itemId }`, y el sitio
-// por el que salía la flecha se recalculaba con geometría en cada pintada: la
-// flecha decidía sola por qué lado salir, y al mover los nodos se cambiaba de
-// lado sola. Ahora un extremo puede llevar además `frac`, que es dónde se
-// agarró EN EL NODO, en coordenadas de 0 a 1 (0,0 la esquina de arriba a la
-// izquierda; 1,1 la de abajo a la derecha). Con eso el enganche se queda donde
-// lo dejaste y se puede mover por todo el borde, no solo por los cuatro
-// puntos de siempre.
+// An end attached to a node used to be stored only as `{ itemId }`, and the spot
+// where the arrow left was recomputed with geometry on every paint: the
+// arrow decided by itself which side to leave from, and on moving nodes it switched
+// sides by itself. Now an end can also carry `frac`, which is where it was
+// grabbed ON THE NODE, in coordinates from 0 to 1 (0,0 the top-left
+// corner; 1,1 the bottom-right). With that the hook stays where
+// you left it and can be moved along the whole edge, not just the usual four
+// points.
 //
-// Sin `frac` todo sigue como estaba, así que las flechas ya hechas no cambian.
+// Without `frac` everything stays as it was, so existing arrows don't change.
 
-// Lleva un punto cualquiera del nodo al borde más cercano, en fracciones.
+// Takes any point of the node to the nearest edge, in fractions.
 function fracEnElBorde(rect, x, y) {
   const w = rect.w || 1, h = rect.h || 1;
   let u = (x - rect.x) / w, v = (y - rect.y) / h;
   u = Math.min(1, Math.max(0, u));
   v = Math.min(1, Math.max(0, v));
-  // ¿Qué borde está más cerca? El de menos distancia en fracción.
+  // Which edge is closest? The one with the least distance in fraction.
   const dIzq = u, dDer = 1 - u, dArr = v, dAba = 1 - v;
   const min = Math.min(dIzq, dDer, dArr, dAba);
   if (min === dIzq) u = 0; else if (min === dDer) u = 1;
   else if (min === dArr) v = 0; else v = 1;
-  // Imán a los cuatro de siempre y a las esquinas: son los que uno busca el
-  // 90% de las veces, y sin imán es imposible clavarlos con el pulso.
+  // Magnet to the usual four and to the corners: they're what one looks for 90%
+  // of the time, and without a magnet it's impossible to nail them with a shaky hand.
   const IMAN = 0.08;
   const pega = (t) => (Math.abs(t - 0.5) < IMAN ? 0.5 : (t < IMAN ? 0 : (t > 1 - IMAN ? 1 : t)));
   if (u === 0 || u === 1) v = pega(v); else u = pega(u);
   return { x: +u.toFixed(3), y: +v.toFixed(3) };
 }
 
-// El punto de la pantalla al que corresponde un `frac`, y por qué lado sale.
+// The screen point a `frac` corresponds to, and which side it leaves from.
 function puntoDeFrac(rect, frac) {
   const p = { x: rect.x + frac.x * rect.w, y: rect.y + frac.y * rect.h };
-  // El lado por el que sale: el borde sobre el que está posado el punto.
+  // The side it leaves from: the edge the point rests on.
   let dir = 'h', sgn = 1;
   if (frac.x === 0)      { dir = 'h'; sgn = -1; }
   else if (frac.x === 1) { dir = 'h'; sgn = 1; }
   else if (frac.y === 0) { dir = 'v'; sgn = -1; }
   else if (frac.y === 1) { dir = 'v'; sgn = 1; }
   else {
-    // Por dentro (no debería, pero por si acaso): al borde más cercano.
+    // Inside (it shouldn't be, but just in case): to the nearest edge.
     const f = fracEnElBorde(rect, p.x, p.y);
     return puntoDeFrac(rect, f);
   }
@@ -279,9 +279,9 @@ function Connector({ conn, items, selected, selectedIds, onSelect, onUpdate, onD
   const A = endInfo(from, items);
   const B = endInfo(to, items);
   const cA = A.center, cB = B.center;
-  // Bloqueada: con su propio candado o pegada a un nodo que lo tiene. Así,
-  // bloquear un nodo o un grupo deja quietas también sus flechas: antes,
-  // arrastrar la flecha se llevaba los nodos bloqueados con ella.
+  // Locked: with its own lock or attached to a node that has one. This way,
+  // locking a node or a group keeps its arrows still too: before,
+  // dragging the arrow took the locked nodes along with it.
   const bloqueada = !!conn.bloqueado || !!(A.item && A.item.bloqueado) || !!(B.item && B.item.bloqueado);
   const bend = conn.bend || { x: 0, y: 0 };
   const shape = conn.shape || 'curve';
@@ -296,22 +296,22 @@ function Connector({ conn, items, selected, selectedIds, onSelect, onUpdate, onD
   const GAP = 16;
 
   let eA, eB, p1, p2, qx, qy, path, hx, hy, angleEnd, angleStart, exADir, exBDir;
-  let rectaSA = null, rectaSB = null;  // por dónde sale y entra la flecha recta
-  let rectaCodos = null;               // sus codos (automáticos o hechos a mano)
-  let rectaVerts = null;               // el recorrido que se ve, ya limpio
-  let rectaTramos = null;              // los tramos que se pueden arrastrar
+  let rectaSA = null, rectaSB = null;  // where the straight arrow leaves and enters
+  let rectaCodos = null;               // its elbows (automatic or hand-made)
+  let rectaVerts = null;               // the route as seen, already cleaned
+  let rectaTramos = null;              // the segments that can be dragged
   const rectaAMano = shape === 'orthogonal' && window.FlechaRecta.esAMano(conn);
 
   if (shape === 'orthogonal') {
     const FR = window.FlechaRecta;
     if (!rectaAMano) {
-      // Sin tocar: se rehace entera cada vez con los nodos donde estén ahora.
+      // Untouched: it's entirely redone each time with the nodes wherever they are now.
       const ruta = FR.automatica(
         A.item ? { rect: A.item, frac: A.frac } : { punto: cA },
         B.item ? { rect: B.item, frac: B.frac } : { punto: cB });
       rectaSA = ruta.sA; rectaSB = ruta.sB; rectaCodos = ruta.codos;
     } else {
-      // Hecha a mano: sus codos, tal cual, sin limpiar ni recolocar nada.
+      // Hand-made: its elbows, as they are, without cleaning or repositioning anything.
       rectaCodos = conn.ortho.map(p => ({ x: p.x, y: p.y }));
       rectaSA = salidaRecta(A, rectaCodos.length ? rectaCodos[0] : cB);
       rectaSB = salidaRecta(B, rectaCodos.length ? rectaCodos[rectaCodos.length - 1] : cA);
@@ -320,15 +320,15 @@ function Connector({ conn, items, selected, selectedIds, onSelect, onUpdate, onD
     p1 = rectaSA.p; p2 = rectaSB.p;
     exADir = rectaSA.dir; exBDir = rectaSB.dir;
     rectaVerts = FR.limpia(FR.construye(p1, exADir, rectaCodos, p2, exBDir).verts);
-    // Esquinas redondeadas (aspecto Miro).
+    // Rounded corners (Miro look).
     path = roundedOrthoPath(rectaVerts, 8);
     const medio = puntoEnMedio(rectaVerts);
     hx = medio.x; hy = medio.y;
     const cn = rectaVerts.length;
     angleEnd = cn >= 2 ? Math.atan2(rectaVerts[cn - 1].y - rectaVerts[cn - 2].y, rectaVerts[cn - 1].x - rectaVerts[cn - 2].x) : 0;
     angleStart = cn >= 2 ? Math.atan2(rectaVerts[0].y - rectaVerts[1].y, rectaVerts[0].x - rectaVerts[1].x) : 0;
-    // Cada tramo que se ve, con su tirador. Uno por tramo de verdad (ya
-    // juntados los que siguen la misma recta), no uno por cada trozo interno.
+    // Each segment that's seen, with its handle. One per real segment (those that follow
+    // the same straight line already merged), not one per internal piece.
     rectaTramos = [];
     for (let i = 0; i < cn - 1; i++) {
       const a = rectaVerts[i], b = rectaVerts[i + 1];
@@ -336,23 +336,23 @@ function Connector({ conn, items, selected, selectedIds, onSelect, onUpdate, onD
       rectaTramos.push({
         i, from: a, to: b,
         mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
-        // 'y': tramo horizontal, se mueve arriba y abajo; 'x': vertical.
+        // 'y': horizontal segment, moves up and down; 'x': vertical.
         axis: Math.abs(a.y - b.y) < 0.5 ? 'y' : 'x',
       });
     }
   } else {
-    // Punto de control del arco.
+    // Control point of the arc.
     //
-    // Antes se sacaba del punto medio de los CENTROS. Con dos nodos de tamano
-    // muy distinto eso no es el medio de la linea que se ve: el borde del nodo
-    // grande queda lejisimos de su centro y el del pequeno casi encima, asi que
-    // el medio de los centros se corre hacia el nodo pequeno y el tirador
-    // aparecia pegado a el. Con nodos muy juntos era descarado.
+    // Before it was taken from the midpoint of the CENTERS. With two nodes of very
+    // different size that isn't the middle of the line you see: the big node's
+    // edge is very far from its center and the small one's almost on top of it, so
+    // the midpoint of the centers shifts toward the small node and the handle
+    // showed up stuck to it. With nodes very close together it was glaring.
     //
-    // Ahora se afina en dos pasadas: con el medio de los centros se averiguan
-    // los bordes, y con el medio de esos BORDES —que si es el medio del tramo
-    // visible— se vuelven a calcular. Dos pasadas bastan; la tercera ya no
-    // mueve nada apreciable.
+    // Now it's refined in two passes: with the midpoint of the centers the
+    // edges are found, and with the midpoint of those EDGES —which is the middle of the
+    // visible stretch— they're computed again. Two passes are enough; the third no longer
+    // moves anything noticeable.
     let qBase = { x: (cA.x + cB.x) / 2, y: (cA.y + cB.y) / 2 };
     for (let pasada = 0; pasada < 2; pasada++) {
       const bA = A.item ? edgeIntersect(A.item, qBase.x, qBase.y) : cA;
@@ -361,9 +361,9 @@ function Connector({ conn, items, selected, selectedIds, onSelect, onUpdate, onD
     }
     qx = qBase.x + bend.x;
     qy = qBase.y + bend.y;
-    // Con enganche guardado, la curva también sale por ahí en vez de buscar el
-    // corte con el borde: si no, mover el tirador de un extremo no servía de
-    // nada en modo curva.
+    // With a stored hook, the curve also leaves from there instead of looking for the
+    // intersection with the edge: otherwise, moving an end's handle did
+    // nothing in curve mode.
     eA = A.frac && A.item ? puntoDeFrac(A.item, A.frac).p : (A.item ? edgeIntersect(A.item, qx, qy) : cA);
     eB = B.frac && B.item ? puntoDeFrac(B.item, B.frac).p : (B.item ? edgeIntersect(B.item, qx, qy) : cB);
     p1 = moveToward(eA, { x: qx, y: qy }, GAP);
@@ -381,14 +381,14 @@ function Connector({ conn, items, selected, selectedIds, onSelect, onUpdate, onD
     strokeColor = themeInk;
   }
   const isMultiSelected = selectedIds && selectedIds.includes(conn.id);
-  // Seleccionar una flecha ya NO la repinta de vino. Antes se ponia toda roja
-  // —linea, punta y etiqueta— y con eso desaparecia el color que la persona
-  // habia elegido justo antes: elegias verde, la seleccionabas para seguir
-  // trabajando, y lo que veias era rojo.
+  // Selecting an arrow NO LONGER repaints it wine. Before it turned entirely red
+  // —line, head and label— and that erased the color the person
+  // had just chosen: you picked green, selected it to keep
+  // working, and what you saw was red.
   //
-  // Lo que marca que esta seleccionada son los tiradores, que ya salen en vino
-  // y solo aparecen al seleccionarla, mas un trazo un poco mas grueso. Con eso
-  // basta, y el color se queda donde tiene que estar: en la flecha.
+  // What marks it as selected are the handles, which already come out in wine
+  // and only appear on selection, plus a slightly thicker stroke. That
+  // is enough, and the color stays where it belongs: on the arrow.
   const sel = strokeColor;
   const bidir = !!conn.bidirectional;
   const label = conn.label || '';
@@ -437,10 +437,10 @@ function Connector({ conn, items, selected, selectedIds, onSelect, onUpdate, onD
     window.addEventListener('mouseup', onUp);
   };
 
-  // Los extremos que salen por donde decidió el recorrido automático quedan
-  // fijados ahí (como enganche) en cuanto alguien toca el recorrido: si no,
-  // al mover un nodo la flecha podía cambiar de lado sola y el recorrido hecho
-  // a mano dejaba de tener sentido.
+  // The ends that leave where the automatic route decided stay
+  // pinned there (as a hook) as soon as someone touches the route: otherwise,
+  // on moving a node the arrow could switch sides by itself and the hand-made
+  // route would stop making sense.
   const fijaExtremos = () => {
     const patch = {};
     if (A.item && !A.frac && from?.itemId && rectaSA) {
@@ -452,22 +452,22 @@ function Connector({ conn, items, selected, selectedIds, onSelect, onUpdate, onD
     return patch;
   };
 
-  // Volver al recorrido automático (doble clic en un tirador de tramo, o el
-  // botón de la barra de la flecha).
+  // Back to the automatic route (double click on a segment handle, or the
+  // button in the arrow's bar).
   const vuelveAutomatica = (e) => {
     if (e) { e.stopPropagation(); e.preventDefault(); }
     onUpdate(conn.id, window.FlechaRecta.patchAutomatica(conn));
     window.playAudioTone && window.playAudioTone('click');
   };
 
-  // ── Arrastrar un tramo ──
+  // ── Dragging a segment ──
   //
-  // Se mueve en paralelo a sí mismo (uno horizontal, arriba y abajo; uno
-  // vertical, a los lados), con los tramos de al lado estirándose para
-  // seguirle. Se trabaja con los vértices que se ven: se mueven los dos del
-  // tramo y de ahí se sacan los codos. Si el tramo sale de un nodo, ese
-  // extremo no se puede mover, así que junto a la salida aparece un escalón.
-  // Imán a la altura de los otros vértices, para poder dejarlo recto.
+  // It moves parallel to itself (a horizontal one up and down; a
+  // vertical one sideways), with the neighboring segments stretching to
+  // follow. It works with the vertices that are seen: the two of the
+  // segment are moved and the elbows are derived from them. If the segment leaves a node, that
+  // end can't be moved, so a step appears next to the exit.
+  // Magnet to the height of the other vertices, so it can be left straight.
   const handleTramoDrag = (tramo) => (e) => {
     e.stopPropagation(); e.preventDefault();
     onSelect && onSelect(conn.id);
@@ -478,9 +478,9 @@ function Connector({ conn, items, selected, selectedIds, onSelect, onUpdate, onD
     const sA = rectaSA, sB = rectaSB;
     let arr = rectaVerts.map(p => ({ x: p.x, y: p.y }));
 
-    // ── Una línea recta se MUEVE, no se dobla ──
-    // Un solo tramo recto entre dos nodos: se deslizan los dos enganches a la
-    // vez por sus bordes y la línea entera se corre, sin escalón.
+    // ── A straight line MOVES, it doesn't bend ──
+    // A single straight segment between two nodes: both hooks slide
+    // along their edges at once and the whole line shifts, with no step.
     if (arr.length === 2 && A.item && B.item && from?.itemId && to?.itemId) {
       const rectA = A.item, rectB = B.item;
       const iniA = A.frac ? { ...A.frac } : fracDeSalida(rectA, sA);
@@ -550,8 +550,8 @@ function Connector({ conn, items, selected, selectedIds, onSelect, onUpdate, onD
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
       const codos = calcula(ev);
-      // Al soltar, y solo entonces, se quitan los tramos que han quedado en
-      // cero y se juntan los que han quedado en la misma recta.
+      // On release, and only then, the segments that ended up at
+      // zero are removed and those that ended up on the same line are merged.
       if (codos) onUpdate(conn.id, { ...fijos, ortho: FR.limpiaCodos(codos, sA, sB), orthoManual: true, bend: undefined });
     };
     window.addEventListener('mousemove', onMove);
@@ -565,8 +565,8 @@ function Connector({ conn, items, selected, selectedIds, onSelect, onUpdate, onD
     e.stopPropagation(); e.preventDefault();
     const startX = e.clientX, startY = e.clientY;
     const scale = panZoom?.scale || 1;
-    // Bloqueada, un clic la elige (para quitarle el candado) y arrastrar no
-    // mueve nada: solo avisa, una vez.
+    // Locked, a click selects it (to remove its lock) and dragging moves
+    // nothing: it only warns, once.
     if (bloqueada) {
       let avisada = false;
       const onMoveB = (ev) => {
@@ -585,7 +585,7 @@ function Connector({ conn, items, selected, selectedIds, onSelect, onUpdate, onD
     if (B.item) nodeStarts.push({ id: B.item.id, x: B.item.x, y: B.item.y });
     const fromFree = !A.item ? { x: from.x ?? cA.x, y: from.y ?? cA.y } : null;
     const toFree = !B.item ? { x: to.x ?? cB.x, y: to.y ?? cB.y } : null;
-    // Solo los codos de una flecha hecha a mano: la automática se rehace sola.
+    // Only the elbows of a hand-made arrow: the automatic one redoes itself.
     const orthoStarts = rectaAMano ? (conn.ortho || []).map(p => ({ x: p.x, y: p.y })) : [];
     let moved = false;
     const onMove = (ev) => {
@@ -641,9 +641,9 @@ function Connector({ conn, items, selected, selectedIds, onSelect, onUpdate, onD
       const itemEl = el?.closest('.item, .col-child-wrap');
       const targetId = itemEl?.getAttribute('data-item-id');
       if (targetId) {
-        // Se guarda POR DÓNDE se soltó, no solo a qué nodo: el enganche se
-        // queda ahí y se puede poner en cualquier punto del borde, con imán a
-        // los cuatro de siempre y a las esquinas.
+        // It's stored by WHERE it was released, not just which node: the hook
+        // stays there and can be put at any point of the edge, with a magnet to
+        // the usual four and to the corners.
         const rect = getNodeRect(targetId, items);
         const newEnd = rect
           ? { itemId: targetId, frac: fracEnElBorde(rect, p.x, p.y) }
@@ -659,11 +659,11 @@ function Connector({ conn, items, selected, selectedIds, onSelect, onUpdate, onD
     const onUp = () => {
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
-      // Pegada a otro nodo (o soltada), los codos hechos a mano ya no tienen
-      // sentido: la flecha recta vuelve a su recorrido automático.
+      // Attached to another node (or released), the hand-made elbows no longer make
+      // sense: the straight arrow goes back to its automatic route.
       if (shape === 'orthogonal' && rectaAMano && ultimo !== inicial) {
         const p = window.FlechaRecta.patchAutomatica(conn);
-        // El extremo recién soltado se queda como lo dejó quien lo arrastró.
+        // The end just released stays as the person dragging it left it.
         if (which === 'from') delete p.fromEnd; else delete p.toEnd;
         onUpdate(conn.id, p);
       }
@@ -672,20 +672,20 @@ function Connector({ conn, items, selected, selectedIds, onSelect, onUpdate, onD
     window.addEventListener('mouseup', onUp);
   };
 
-  // Mover el punto de enganche por el borde del nodo, sin soltarlo de él.
+  // Moving the hook point along the node's edge, without detaching it from it.
   //
-  // Es el tirador que faltaba: el del centro sirve para cambiar de nodo, pero
-  // no para decir POR DÓNDE entra la flecha. Este se queda siempre en el mismo
-  // nodo y se pasea por todo su borde, con imán a los cuatro puntos de siempre
-  // y a las esquinas.
+  // It's the missing handle: the center one is for changing node, but
+  // not for saying WHERE the arrow enters. This one always stays on the same
+  // node and wanders along its whole edge, with a magnet to the usual four points
+  // and to the corners.
   const handleAnchorSlide = (which) => (e) => {
     e.stopPropagation(); e.preventDefault();
     onSelect && onSelect(conn.id);
     const end = which === 'from' ? from : to;
     if (!end?.itemId) return;
-    // El lado por el que sale ahora. Si el enganche se pasa a otro lado, los
-    // codos hechos a mano dejarían la flecha entrando al revés: se vuelve al
-    // recorrido automático.
+    // The side it leaves from now. If the hook moves to another side, the hand-made
+    // elbows would leave the arrow entering backwards: it goes back to the
+    // automatic route.
     const ladoInicial = (which === 'from' ? rectaSA : rectaSB)?.lado || null;
     const onMove = (ev) => {
       const rect = getNodeRect(end.itemId, items);
@@ -700,7 +700,7 @@ function Connector({ conn, items, selected, selectedIds, onSelect, onUpdate, onD
         const auto = window.FlechaRecta.patchAutomatica(conn);
         patch.ortho = undefined;
         patch.orthoManual = undefined;
-        // El otro extremo, si lo fijó la aplicación, se suelta también.
+        // The other end, if it was pinned by the app, is released too.
         if (which === 'from' && auto.toEnd) patch.toEnd = auto.toEnd;
         if (which === 'to' && auto.fromEnd) patch.fromEnd = auto.fromEnd;
       }
@@ -718,12 +718,12 @@ function Connector({ conn, items, selected, selectedIds, onSelect, onUpdate, onD
   // controls so the center anchors stay grabbable even when they sit inside a node.
   if (layer === 'handles') {
     if (!selected) return null;
-    // Los tiradores miden lo mismo en pantalla al alejar el zoom (hasta el
-    // triple): en coordenadas del lienzo encogían con él y, alejado, no había
-    // forma de agarrar una píldora de cuatro píxeles.
+    // The handles measure the same on screen when zooming out (up to
+    // triple): in canvas coordinates they shrank with it and, zoomed out, there was no
+    // way to grab a four-pixel pill.
     const k = Math.min(3, Math.max(1, 1 / (panZoom?.scale || 1)));
-    // Bloqueada: sin tiradores (no se dobla ni se despega), solo un candado
-    // en el centro para que se vea por qué.
+    // Locked: no handles (it doesn't bend or detach), just a lock
+    // in the center so it's clear why.
     if (bloqueada) {
       return (
         <g className="connector-bloqueada">
@@ -745,8 +745,8 @@ function Connector({ conn, items, selected, selectedIds, onSelect, onUpdate, onD
         {/* Center anchor handles */}
         <circle className="connector-handle endpoint" cx={cA.x} cy={cA.y} r={8 * k} onMouseDown={handleEndpointDrag('from')}/>
         <circle className="connector-handle endpoint" cx={cB.x} cy={cB.y} r={8 * k} onMouseDown={handleEndpointDrag('to')}/>
-        {/* Enganche: solo si esa punta está pegada a un nodo. Se pasea por su
-            borde y no se despega. Doble clic lo devuelve a automático. */}
+        {/* Hook: only if that tip is attached to a node. It wanders along its
+            edge and doesn't detach. Double click returns it to automatic. */}
         {A.item && (
           <circle
             className="connector-handle anchor-slide" cx={eA.x} cy={eA.y} r={6 * k}
@@ -763,10 +763,10 @@ function Connector({ conn, items, selected, selectedIds, onSelect, onUpdate, onD
         )}
         {shape === 'orthogonal' ? (
           <>
-            {/* Un tirador por tramo: una píldora en su centro, tumbada a lo
-                largo del tramo, que se arrastra en perpendicular. También se
-                puede coger el tramo por cualquier sitio. Doble clic devuelve
-                la flecha a su recorrido automático. */}
+            {/* One handle per segment: a pill at its center, lying along
+                the segment, dragged perpendicular. The segment can also
+                be grabbed anywhere. Double click returns
+                the arrow to its automatic route. */}
             {rectaTramos && rectaTramos.map(t => {
               const tumbada = t.axis === 'y';
               return (
@@ -780,9 +780,9 @@ function Connector({ conn, items, selected, selectedIds, onSelect, onUpdate, onD
                     onMouseDown={handleTramoDrag(t)}
                     onDoubleClick={rectaAMano ? vuelveAutomatica : undefined}
                   />
-                  {/* La píldora solo en tramos con sitio: en uno corto tapaba la
-                      punta de la flecha y se amontonaba con la de al lado. Esos
-                      se agarran igual por la propia línea. */}
+                  {/* The pill only on segments with room: on a short one it covered the
+                      arrow's tip and piled up with the neighboring one. Those
+                      are grabbed just the same by the line itself. */}
                   {Math.abs(t.to.x - t.from.x) + Math.abs(t.to.y - t.from.y) >= 36 && <rect
                     className="connector-handle seg-move"
                     x={t.mid.x - (tumbada ? 10 : 4) * k} y={t.mid.y - (tumbada ? 4 : 10) * k}
@@ -819,9 +819,9 @@ function Connector({ conn, items, selected, selectedIds, onSelect, onUpdate, onD
         d={path}
         style={{ stroke: sel }}
         strokeDasharray={dashArray}
-        // El unico rastro de la seleccion en la propia linea: un pelo mas
-        // gruesa. Vale tambien para la seleccion multiple, que antes solo se
-        // notaba por el color y ahora no tendria nada.
+        // The only trace of the selection on the line itself: a hair
+        // thicker. It also works for multiple selection, which before was only
+        // noticeable by color and would now have nothing.
         strokeWidth={(selected || isMultiSelected) ? 3 : 2}
       />
       {/* Arrowhead(s) */}

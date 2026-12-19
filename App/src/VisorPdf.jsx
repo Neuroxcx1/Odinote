@@ -1,16 +1,16 @@
 // =====================================================
-// Oddinote — visor de PDF propio (PDF.js de Mozilla, Apache 2.0, lib/pdfjs).
+// Oddinote — own PDF viewer (Mozilla's PDF.js, Apache 2.0, lib/pdfjs).
 //
-// Pedido en GitHub (discusión 14): en el iPad un PDF metido en la app no deja
-// pasar de página. Es Safari: dentro de un <iframe> solo pinta la primera. Y
-// en Android el WebView no pinta PDF dentro de un <iframe> en absoluto. Ahí
-// se usa este visor, que dibuja cada página en un <canvas> y se desplaza como
-// cualquier lista. En el escritorio (Electron/Chrome) se queda el visor de
-// Chromium, que ya va bien y tiene buscar, imprimir y zoom.
+// Requested on GitHub (discussion 14): on the iPad a PDF embedded in the app won't
+// let you turn the page. It is Safari: inside an <iframe> it only paints the first one. And
+// on Android the WebView doesn't paint PDFs inside an <iframe> at all. There
+// this viewer is used, which draws each page on a <canvas> and scrolls like
+// any list. On desktop (Electron/Chrome) Chromium's viewer stays,
+// which already works well and has search, print and zoom.
 //
-// PDF.js se carga solo al abrir un PDF por primera vez (son 1,7 MB).
-// isEvalSupported: false a propósito: con eval, un PDF hecho a mala fe podía
-// ejecutar código (fallo de seguridad de PDF.js de 2024).
+// PDF.js is loaded only when a PDF is opened for the first time (it is 1.7 MB).
+// isEvalSupported: false on purpose: with eval, a maliciously made PDF could
+// run code (a 2024 PDF.js security flaw).
 // =====================================================
 
 function odiPdfConVisorPropio() {
@@ -34,7 +34,7 @@ function cargaPdfjs() {
   return promesaPdfjs;
 }
 
-// Una página: se dibuja solo cuando está cerca de verse, al ancho de la caja.
+// One page: it is drawn only when it is close to being seen, at the box's width.
 function PaginaPdf({ doc, numero, ancho }) {
   const lienzoRef = React.useRef(null);
   const [alto, setAlto] = React.useState(Math.round(ancho * 1.3));

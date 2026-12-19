@@ -1,11 +1,11 @@
 // =====================================================
-// Odinote — pruebas de src/sync.js (trabajo a la vez entre dos personas).
+// Odinote — tests for src/sync.js (two people working at once).
 //
 //   node scripts/test-sync.js
 //
-// La pregunta que importa: si dos personas editan a la vez, ¿se pierde el
-// trabajo de alguna? Aquí se simulan las dos partes con dos copias del mismo
-// proyecto y se comprueba que lo que sale por un lado entra bien por el otro.
+// The question that matters: if two people edit at once, is anyone's work
+// lost? Here both parties are simulated with two copies of the same project,
+// and it's checked that what leaves one side enters the other correctly.
 // =====================================================
 
 const path = require('path');
@@ -29,7 +29,7 @@ const proyecto = () => ({
 });
 const copia = (o) => JSON.parse(JSON.stringify(o));
 
-// ── Lo básico ──
+// ── The basics ──
 {
   const a = proyecto();
   check('sin cambios no se manda nada', S.diff(a, a).length === 0);
@@ -43,7 +43,7 @@ const copia = (o) => JSON.parse(JSON.stringify(o));
   check('un movimiento pesa poco', S.pesa(ops) < 120, `${S.pesa(ops)} bytes`);
 }
 
-// ── Crear, borrar, tableros ──
+// ── Create, delete, boards ──
 {
   const a = proyecto();
   const b = copia(a);
@@ -64,7 +64,7 @@ const copia = (o) => JSON.parse(JSON.stringify(o));
     ops3.some(o => o.o === 'lienzo+' && o.c === 'b9') && ops3.some(o => o.o === 'nodo+'));
 }
 
-// ── Lo que NO debe viajar ──
+// ── What must NOT travel ──
 {
   const a = proyecto();
   const b = copia(a);
@@ -79,7 +79,7 @@ const copia = (o) => JSON.parse(JSON.stringify(o));
     ops.length === 1 && Object.keys(ops[0].campos).join() === 'x');
 }
 
-// ── Aplicar al otro lado ──
+// ── Applying it on the other side ──
 {
   const a = proyecto();
   const b = copia(a);
@@ -94,10 +94,10 @@ const copia = (o) => JSON.parse(JSON.stringify(o));
     `${ops.length} operaciones`);
 }
 
-// ── Dos personas a la vez ──
+// ── Two people at once ──
 {
   const base = proyecto();
-  // Ana mueve la nota. Luis cambia el color de la tarea. A la vez.
+  // Ana moves the note. Luis changes the color of the task. At the same time.
   const ana = copia(base);
   ana.p1.items[0] = { ...ana.p1.items[0], x: 500 };
   const luis = copia(base);
@@ -106,7 +106,7 @@ const copia = (o) => JSON.parse(JSON.stringify(o));
   const deAna = S.diff(base, ana);
   const deLuis = S.diff(base, luis);
 
-  // Cada uno aplica lo del otro sobre lo suyo.
+  // Each one applies the other's changes on top of their own.
   const finalAna = S.aplica(ana, deLuis);
   const finalLuis = S.aplica(luis, deAna);
 
@@ -116,7 +116,7 @@ const copia = (o) => JSON.parse(JSON.stringify(o));
     JSON.stringify(finalAna) === JSON.stringify(finalLuis));
 }
 
-// ── El mismo campo a la vez: gana el último, y no se rompe ──
+// ── The same field at once: last one wins, and nothing breaks ──
 {
   const base = proyecto();
   const ana = copia(base);  ana.p1.items[0] = { ...ana.p1.items[0], x: 100 };
@@ -129,7 +129,7 @@ const copia = (o) => JSON.parse(JSON.stringify(o));
     'cada uno ve lo último que le llegó (se resuelve con la marca de tiempo al enviar)');
 }
 
-// ── Cosas raras que no deben tumbar la sesión ──
+// ── Odd inputs that must not take the session down ──
 {
   const a = proyecto();
   check('un cambio sobre un lienzo que aquí no existe se ignora',
@@ -145,7 +145,7 @@ const copia = (o) => JSON.parse(JSON.stringify(o));
     S.aplica(a, []) === a);
 }
 
-// ── Que React no repinte de más ──
+// ── React must not re-render more than needed ──
 {
   const a = proyecto();
   a.b2 = { title: { es: 'Otro', en: 'Other' }, items: [], connectors: [] };
@@ -167,7 +167,7 @@ const copia = (o) => JSON.parse(JSON.stringify(o));
   check('y llega bien', recibido.p1.connectors[0].color === '#E6544F');
 }
 
-// ── Un proyecto de verdad, no un juguete ──
+// ── A real project, not a toy ──
 {
   const grande = { p1: { title: {}, items: [], connectors: [] } };
   for (let i = 0; i < 400; i++) {

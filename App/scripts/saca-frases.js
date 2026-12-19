@@ -1,11 +1,11 @@
-// Saca del código todas las frases de la interfaz: cada window.t('español', 'inglés').
-//   node scripts/saca-frases.js            → resumen
-//   node scripts/saca-frases.js --json F   → escribe el catálogo en F
+// Extracts all the interface phrases from the code: each window.t('español', 'inglés').
+//   node scripts/saca-frases.js            → summary
+//   node scripts/saca-frases.js --json F   → writes the catalog to F
 //
-// Las frases con partes que cambian (`Hola ${nombre}`) salen como plantilla:
-// cada ${…} se vuelve {0}, {1}… en el mismo orden en las dos lenguas. Lo usan
-// las traducciones de src/idiomas/ (y su prueba, test-idiomas.js) para saber
-// qué hay que traducir.
+// Phrases with changing parts (`Hola ${nombre}`) come out as a template:
+// each ${…} becomes {0}, {1}… in the same order in both languages. The
+// translations in src/idiomas/ (and their test, test-idiomas.js) use it to
+// know what needs translating.
 const fs = require('fs');
 const path = require('path');
 const B = require('../lib/babel.min.js');
@@ -14,7 +14,7 @@ const Babel = B.transform ? B : global.Babel;
 const SRC = path.join(__dirname, '..', 'src');
 const archivos = fs.readdirSync(SRC).filter(f => /\.(jsx|js)$/.test(f)).map(f => path.join(SRC, f));
 
-// Una plantilla `a ${x} b` → 'a {0} b'. Devuelve null si no es texto ni plantilla.
+// A template `a ${x} b` → 'a {0} b'. Returns null if it is neither text nor a template.
 function texto(nodo) {
   if (!nodo) return null;
   if (nodo.type === 'StringLiteral') return { t: nodo.value, n: 0 };
@@ -46,19 +46,19 @@ function frasesDe(archivo) {
       const es = texto(n.arguments[0]), en = texto(n.arguments[1]);
       if (es && en && es.t.trim()) fuera.push({ es: es.t, en: en.t, huecos: Math.max(es.n, en.n), plantilla: es.n > 0 || en.n > 0, archivo: path.basename(archivo), linea: n.loc ? n.loc.start.line : 0 });
     }
-    // Los avisos del selector de color: tostada('español', 'inglés').
+    // The color picker notices: tostada('español', 'inglés').
     if (n.type === 'CallExpression' && n.callee && n.callee.type === 'Identifier' && n.callee.name === 'tostada' && n.arguments.length === 2) {
       const es = texto(n.arguments[0]), en = texto(n.arguments[1]);
       if (es && en && es.t.trim()) fuera.push({ es: es.t, en: en.t, huecos: Math.max(es.n, en.n), plantilla: es.n > 0 || en.n > 0, archivo: path.basename(archivo), linea: n.loc ? n.loc.start.line : 0 });
     }
-    // Las plantillas de tablero (plantillas.js) escriben sus textos con su
-    // propia ayuda, p('español', 'inglés'): también son frases de la interfaz.
-    // Y sus notas, nota(títuloEs, títuloEn, ayudaEs, ayudaEn), y las tareas
-    // como parejas ['es', 'en'].
+    // Board templates (plantillas.js) write their texts with their own
+    // helper, p('Spanish', 'English'): they are interface phrases too.
+    // And their notes, nota(títuloEs, títuloEn, ayudaEs, ayudaEn), and the
+    // tasks as pairs ['es', 'en'].
     if (path.basename(archivo) === 'plantillas.js') {
       const apunta = (a, b) => {
         const es = texto(a), en = texto(b);
-        // Las flechas también son parejas (['b1', 'b2']), pero de referencias, no de texto.
+        // Arrows are pairs too (['b1', 'b2']), but of references, not text.
         const esRef = (x) => /^[a-z]+\d+$/.test(x.t) || /^centro$/.test(x.t);
         if (es && en && es.t.trim() && es.n === 0 && en.n === 0 && !esRef(es) && !esRef(en)) fuera.push({ es: es.t, en: en.t, huecos: 0, plantilla: false, archivo: path.basename(archivo), linea: n.loc ? n.loc.start.line : 0 });
       };
@@ -68,9 +68,9 @@ function frasesDe(archivo) {
       }
       if (n.type === 'ArrayExpression' && n.elements.length === 2 && n.elements.every(e => e && e.type === 'StringLiteral')) apunta(n.elements[0], n.elements[1]);
     }
-    // Los textos por defecto que la app guarda en el propio nodo como
-    // { es: '…', en: '…' } (el título de una lista nueva, «Nuevo tablero»):
-    // pickLang (items.jsx) los busca aquí para los otros nueve idiomas.
+    // The default texts the app stores in the node itself as
+    // { es: '…', en: '…' } (the title of a new list, «Nuevo tablero»):
+    // pickLang (items.jsx) looks them up here for the other nine languages.
     if (n.type === 'ObjectExpression') {
       const props = n.properties.filter(p => p.type === 'ObjectProperty');
       const de = (k) => props.find(p => p.key && (p.key.name || p.key.value) === k);
@@ -97,10 +97,10 @@ for (const a of archivos) {
   if (r.error) errores.push(path.basename(a) + ': ' + r.error);
   todas.push(...r.fuera);
 }
-// Una por pareja español–inglés. Casi siempre es una por frase en español,
-// pero no siempre: «Reacciones» es «React» en un botón y «Reactions» en un
-// título, y en francés son «Réagir» y «Réactions». Antes se quedaba la primera
-// y el título salía como verbo. Ahora cada pareja tiene su número.
+// One per Spanish–English pair. It is almost always one per Spanish phrase,
+// but not always: «Reacciones» is «React» on a button and «Reactions» in a
+// title, and in French they are «Réagir» and «Réactions». Before, the first
+// one was kept and the title came out as a verb. Now each pair has its own number.
 const clave = (es, en) => es + '\u0001' + en;
 const porPareja = new Map();
 const porEs = new Map();
@@ -112,10 +112,10 @@ for (const f of todas) {
 }
 const catalogo = [...porPareja.values()].map(f => ({ es: f.es, en: f.en, huecos: f.huecos, plantilla: f.plantilla, donde: f.archivo + ':' + f.linea }));
 
-// ── src/idiomas/frases.js: el catálogo numerado ──
-// Solo se añade al final: el número de una frase es su clave en los archivos
-// de cada idioma, así que una frase que se va del código se queda (no
-// molesta) y las nuevas toman el número siguiente.
+// ── src/idiomas/frases.js: the numbered catalog ──
+// Only appended to at the end: a phrase's number is its key in each
+// language's files, so a phrase that leaves the code stays (it does no
+// harm) and new ones take the next number.
 const FRASES = path.join(SRC, 'idiomas', 'frases.js');
 function leeFrases() {
   if (!fs.existsSync(FRASES)) return [];

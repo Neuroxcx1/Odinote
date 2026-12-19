@@ -1,20 +1,20 @@
 // =====================================================
-// Odinote — servidor de pruebas para la versión web
+// Odinote — test server for the web version
 //
 //   npm run dev:web
 //
-// Sirve la carpeta App tal cual, SIN caché, y escuchando en todas las
-// interfaces de red. Eso permite las dos formas de probar el móvil sin subir
-// nada a GitHub:
+// It serves the App folder as is, WITHOUT cache, listening on all network
+// interfaces. That allows both ways of testing mobile without uploading
+// anything to GitHub:
 //
-//   1. En el PC: abrir la URL local en Chrome/Brave y activar la emulación de
-//      móvil con F12 → Ctrl+Shift+M.
-//   2. En el móvil de verdad (lo más fiable): conectarlo al mismo wifi y abrir
-//      la URL de red que se imprime al arrancar.
+//   1. On the PC: open the local URL in Chrome/Brave and enable mobile
+//      emulation with F12 → Ctrl+Shift+M.
+//   2. On a real phone (the most reliable): connect it to the same wifi and
+//      open the network URL printed at startup.
 //
-// Cada petición se registra con el dispositivo que la pidió, así se ve al
-// instante si el navegador está pidiendo los archivos nuevos o sirviendo una
-// copia vieja de su caché.
+// Every request is logged with the device that made it, so you can see at a
+// glance whether the browser is asking for the new files or serving an old
+// copy from its cache.
 // =====================================================
 
 const http = require('http');
@@ -44,10 +44,10 @@ const TYPES = {
   '.woff2': 'font/woff2',
   '.mp3': 'audio/mpeg',
   '.mp4': 'video/mp4',
-  // Estos faltaban, y el tipo que se declara decide si el navegador PINTA el
-  // archivo o lo manda a descargar: sin '.pdf' aquí, un PDF servido en local
-  // sale en blanco igual que salía en el .exe. Se mantiene esta tabla a la par
-  // de la de main.js para que probar en el navegador se parezca a la realidad.
+  // These were missing, and the declared type decides whether the browser
+  // RENDERS the file or sends it to download: without '.pdf' here, a PDF served
+  // locally comes out blank just as it did in the .exe. This table is kept in
+  // step with main.js's so testing in the browser resembles reality.
   '.pdf': 'application/pdf',
   '.txt': 'text/plain; charset=utf-8',
   '.md': 'text/plain; charset=utf-8',
@@ -66,7 +66,7 @@ const TYPES = {
   '.odp': 'application/vnd.oasis.opendocument.presentation',
 };
 
-// Etiqueta corta para el registro: interesa distinguir el móvil del PC.
+// Short label for the log: telling mobile apart from PC matters.
 function deviceOf(userAgent) {
   const ua = userAgent || '';
   if (/Android/i.test(ua)) return 'ANDROID';
@@ -76,10 +76,11 @@ function deviceOf(userAgent) {
 }
 
 const server = http.createServer((req, res) => {
-  // Buzón de diagnóstico: la página manda aquí lo que pasa en el móvil (gestos,
-  // errores de JS) y sale por esta consola. Un teléfono no tiene devtools a
-  // mano, así que sin esto la única información posible es "no funciona".
-  // Solo existe en este servidor de pruebas; en GitHub Pages no hay nada de esto.
+  // Diagnostics mailbox: the page sends here what happens on the phone
+  // (gestures, JS errors) and it comes out on this console. A phone has no
+  // devtools at hand, so without this the only possible information is "it
+  // does not work". It only exists in this test server; on GitHub Pages none
+  // of this exists.
   if (req.method === 'POST' && req.url === '/__log') {
     let body = '';
     req.on('data', c => { body += c; if (body.length > 64 * 1024) req.destroy(); });
@@ -104,7 +105,7 @@ const server = http.createServer((req, res) => {
   if (rel === '/') rel = '/index.html';
 
   const file = path.join(ROOT, rel);
-  // Nada fuera de App/, aunque la petición traiga ../
+  // Nothing outside App/, even if the request carries ../
   if (!path.resolve(file).startsWith(path.resolve(ROOT))) {
     res.writeHead(403);
     return res.end('Forbidden');
@@ -121,8 +122,8 @@ const server = http.createServer((req, res) => {
     console.log(`${when} [${tag}] 200 ${req.url}`);
     res.writeHead(200, {
       'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream',
-      // Sin esto el navegador del móvil sirve el index.html viejo de su caché
-      // y parece que los cambios no han llegado.
+      // Without this the phone's browser serves the old index.html from its cache
+      // and it looks like the changes have not arrived.
       'Cache-Control': 'no-store, no-cache, must-revalidate',
       'Pragma': 'no-cache',
       'Expires': '0',

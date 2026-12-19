@@ -1,25 +1,25 @@
 const { app, BrowserWindow, BrowserView, ipcMain, dialog, shell, Menu, nativeImage, screen } = require('electron');
 app.commandLine.appendSwitch('disable-features', 'WinUseBrowserSpellChecker');
 const path = require('path');
-// ¿Es la versión de prueba (dist/pre-release-*, Odinote-pre.exe)?
+// Is this the test version (dist/pre-release-*, Odinote-pre.exe)?
 const ES_PRUEBA = /odinote-pre/i.test(path.basename(process.execPath));
 const fs = require('fs');
-// Cómo se llama la carpeta de cada proyecto y dónde cae cada archivo. Vive
-// aparte porque es lo único de la bóveda que se puede probar sin Electron:
-// node scripts/test-boveda.js
+// What each project's folder is called and where each file lands. It lives
+// apart because it is the only part of the vault that can be tested without
+// Electron: node scripts/test-boveda.js
 const Boveda = require('./boveda.js');
 const http = require('http');
 
 let mainWindow;
-// La aplicación va en una vista propia, debajo de la barra de título que pinta
-// la ventana (barra-titulo.html). Ver createWindow.
+// The application goes in its own view, below the title bar that the window
+// draws (barra-titulo.html). See createWindow.
 let vistaApp = null;
-// "Siempre encima": sin barra de título ni bordes, como PureRef.
+// "Always on top": no title bar or borders, like PureRef.
 let ventanaFijada = false;
 const ALTO_BARRA = 32;
 let serverInstance;
 
-// El contenido de la aplicación (no el de la barra de título).
+// The application content (not the title bar's).
 let cierreListo = false;
 let esperandoCierre = false;
 ipcMain.handle('listo-para-cerrar', () => {
@@ -29,9 +29,9 @@ ipcMain.handle('listo-para-cerrar', () => {
   return true;
 });
 
-// En un Mac la ventana lleva los botones de semáforo de siempre (a la
-// izquierda, dibujados por el sistema) en vez de los de Windows que pinta
-// barra-titulo.html. No se ha podido probar en un Mac de verdad.
+// On a Mac the window carries the usual traffic-light buttons (on the left,
+// drawn by the system) instead of the Windows ones that barra-titulo.html
+// draws. It could not be tested on a real Mac.
 const ES_MAC = process.platform === 'darwin';
 
 function appWC() {
@@ -39,15 +39,15 @@ function appWC() {
   return mainWindow ? mainWindow.webContents : null;
 }
 
-// La vista de la aplicación ocupa todo menos la franja de la barra de título;
-// fijada (o a pantalla completa) lo ocupa todo, y así la ventana queda sin
-// barra ni bordes. La barra es una página aparte, y no una franja dentro de la
-// aplicación, a propósito: la aplicación coloca muchas cosas contando desde el
-// borde de arriba de la ventana, y una franja dentro las habría descuadrado.
+// The application view takes everything except the title bar strip; pinned
+// (or fullscreen) it takes everything, and so the window ends up with no bar
+// or borders. The bar is a separate page, and not a strip inside the
+// application, on purpose: the application positions many things counting from
+// the top edge of the window, and a strip inside would have thrown them off.
 function colocaVistas() {
   if (!mainWindow || !vistaApp) return;
   const [w, h] = mainWindow.getContentSize();
-  // La barra de título crece con la escala de la aplicación (ver aplicaEscala).
+  // The title bar grows with the application scale (see aplicaEscala).
   const arriba = (ventanaFijada || mainWindow.isFullScreen()) ? 0 : Math.round(ALTO_BARRA * escalaApp);
   vistaApp.setBounds({ x: 0, y: arriba, width: w, height: Math.max(0, h - arriba) });
 }
@@ -62,7 +62,7 @@ function estadoVentana() {
     opacidad: mainWindow.getOpacity(),
   };
 }
-// A la barra de título y a la aplicación, que pinta el botón de fijar.
+// To the title bar and to the application, which draws the pin button.
 function mandaEstadoVentana() {
   const est = estadoVentana();
   try { if (mainWindow) mainWindow.webContents.send('ventana:estado', est); } catch (e) {}
@@ -73,12 +73,12 @@ let activeVaultPath = '';
 // Setup a logging path in the app's persistent user data directory
 const logPath = path.join(app.getPath('userData'), 'odinote-debug.log');
 
-// El registro de depuración (odinote-debug.log) es local y se borra en cada
-// arranque, pero la gente lo pega ENTERO en los issues públicos de GitHub al
-// pedir ayuda. Un correo ahí acaba publicado por el propio usuario. Por eso
-// todo lo que entra (también lo que llega de la consola del renderer) pasa por
-// aquí y los correos se quedan en «j***@gmail.com»: basta para saber que hay
-// una cuenta y de qué tipo, sin decir cuál.
+// The debug log (odinote-debug.log) is local and is deleted on every
+// startup, but people paste it WHOLE into public GitHub issues when asking
+// for help. An email there ends up published by the user themselves. That is
+// why everything that comes in (also what arrives from the renderer console)
+// goes through here and emails are reduced to «j***@gmail.com»: enough to know
+// there is an account and of what kind, without saying which.
 function tapaCorreos(texto) {
   return String(texto).replace(
     /([A-Za-z0-9])[A-Za-z0-9._%+-]*@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})/g,
@@ -138,9 +138,9 @@ function createWindow() {
       ]
     }
   ];
-  // En Mac el primer menú es el de la aplicación (Oddinote › Acerca de, Salir…)
-  // y hace falta el de Ventana; sin el de Edición, Cmd+C y Cmd+V no hacen nada
-  // en los campos de texto.
+  // On Mac the first menu is the application's (Oddinote › About, Quit…)
+  // and the Window one is needed; without Edit, Cmd+C and Cmd+V do nothing
+  // in text fields.
   if (ES_MAC) {
     template.unshift({ role: 'appMenu' });
     template.push({ role: 'windowMenu' });
@@ -148,9 +148,9 @@ function createWindow() {
   const menu = Menu.buildFromTemplate(template);
   Menu.setApplicationMenu(menu);
   
-  // backgroundColor evita el destello blanco de Electron antes de que cargue el
-  // HTML (coincide con el fondo del splash). show:false + ready-to-show hace que
-  // la ventana solo aparezca cuando ya hay algo pintado, no en blanco.
+  // backgroundColor avoids Electron's white flash before the HTML loads
+  // (it matches the splash background). show:false + ready-to-show makes the
+  // window appear only when something is already painted, not blank.
   const savedTheme = (() => {
     try {
       const configPath = path.join(app.getPath('userData'), 'window-theme.txt');
@@ -160,14 +160,14 @@ function createWindow() {
   })();
 
   const fondoVentana = savedTheme === 'dark' ? '#232123' : '#F4F3EF';
-  // Sin el marco de Windows. Un marco no se puede quitar ni poner con la
-  // ventana abierta, y el modo "siempre encima" tiene que quedar sin bordes
-  // (como PureRef) sin recargar la aplicación. Así que la barra de título la
-  // pinta la propia ventana (barra-titulo.html, igual que la de Windows: icono,
-  // nombre, minimizar, maximizar y cerrar; arrastrarla, el doble clic y el
-  // encaje a los bordes de la pantalla funcionan como siempre) y la aplicación
-  // va en una vista debajo. Los bordes para cambiar el tamaño y la sombra los
-  // sigue poniendo Windows.
+  // Without the Windows frame. A frame cannot be removed or added while the
+  // window is open, and the "always on top" mode has to end up borderless
+  // (like PureRef) without reloading the application. So the title bar is
+  // drawn by the window itself (barra-titulo.html, just like the Windows one:
+  // icon, name, minimize, maximize and close; dragging it, double click and
+  // snapping to the screen edges work as usual) and the application goes in a
+  // view below. The borders for resizing and the shadow are still provided by
+  // Windows.
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -176,8 +176,8 @@ function createWindow() {
     icon: path.join(__dirname, 'Icon/Icon.ico'),
     title: 'Oddinote',
     show: false,
-    // En Mac, la barra del sistema escondida pero con sus semáforos encima de
-    // la nuestra (que les deja sitio a la izquierda); en Windows, sin marco.
+    // On Mac, the system bar hidden but with its traffic lights on top of
+    // ours (which leaves room for them on the left); on Windows, no frame.
     ...(ES_MAC ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 12, y: 9 } } : { frame: false }),
     backgroundColor: fondoVentana,
     webPreferences: {
@@ -192,25 +192,25 @@ function createWindow() {
       nodeIntegration: false,
       contextIsolation: true,
       webSecurity: false,
-      // Sin esto Chromium no tiene con qué pintar un PDF dentro de un
-      // <iframe> (ni en la vista previa del nodo de archivo ni en el visor
-      // grande): lo trata como una descarga que nadie interceptó, y Electron
-      // termina mostrando su diálogo nativo de "Guardar como" en su lugar —
-      // eso es lo que parecía "se abre el buscador de archivos otra vez".
+      // Without this Chromium has nothing to render a PDF with inside an
+      // <iframe> (neither in the file node preview nor in the large viewer): it
+      // treats it as a download nobody intercepted, and Electron ends up showing
+      // its native "Save as" dialog instead — that is what looked like "the file
+      // browser opens again".
       plugins: true,
       preload: path.join(__dirname, 'preload.js')
     }
   });
   vistaApp.setBackgroundColor(fondoVentana);
   mainWindow.setBrowserView(vistaApp);
-  // La escala guardada, en cuanto cargue cada página (Chromium la olvida al
-  // navegar).
+  // The saved scale, as soon as each page loads (Chromium forgets it when
+  // navigating).
   escalaApp = leeEscalaGuardada();
   vistaApp.webContents.on('did-finish-load', aplicaEscala);
-  // Un vídeo a pantalla completa (el botón del reproductor o su doble clic):
-  // la vista es una BrowserView y Electron no pone a pantalla completa la
-  // ventana por ella; sin esto, el vídeo solo llenaba el hueco de la vista.
-  // Si la ventana ya lo estaba (F11), al salir del vídeo se queda como estaba.
+  // A fullscreen video (the player button or its double click): the view is a
+  // BrowserView and Electron does not put the window in fullscreen for it;
+  // without this, the video only filled the view's area. If the window already
+  // was (F11), on leaving the video it stays as it was.
   let completaPorVideo = false;
   vistaApp.webContents.on('enter-html-full-screen', () => {
     if (!mainWindow || mainWindow.isFullScreen()) return;
@@ -229,17 +229,17 @@ function createWindow() {
     mainWindow.on(ev, () => { colocaVistas(); mandaEstadoVentana(); });
   });
   mainWindow.on('blur', () => { paraArrastre(); mandaEstadoVentana(); });
-  // Al volver a la ventana, el teclado es de la aplicación y no de la barra.
+  // On returning to the window, the keyboard belongs to the application and not the bar.
   mainWindow.on('focus', () => {
     try { if (vistaApp) vistaApp.webContents.focus(); } catch (e) {}
     mandaEstadoVentana();
   });
 
   mainWindow.once('ready-to-show', () => {
-    // Solo para las pruebas automáticas (--pruebas-fuera-de-pantalla): la
-    // ventana se abre fuera del monitor y sin quitar el foco. Así se sigue
-    // pintando —minimizada no pinta y las pruebas se quedan colgadas— y no le
-    // aparece delante a quien está usando el ordenador. Nadie más la usa.
+    // Only for the automatic tests (--pruebas-fuera-de-pantalla): the window
+    // opens off the monitor and without taking focus. That way it keeps
+    // painting —minimized it does not paint and the tests hang— and it does
+    // not show up in front of whoever is using the computer. Nobody else uses it.
     if (process.argv.includes('--pruebas-fuera-de-pantalla')) {
       mainWindow.setPosition(-4000, 40);
       mainWindow.showInactive();
@@ -248,11 +248,11 @@ function createWindow() {
     mainWindow.show();
   });
 
-  // Ya NO se vacía la caché al arrancar. Se puso cuando el código no llevaba
-  // marca de versión y salía el Canvas.jsx viejo; ahora cada archivo va con
-  // su ?v=NNN (marca-build.js) y el servidor dice qué se puede guardar.
-  // Vaciarla obligaba a leer y compilar otra vez todo el código en cada
-  // apertura (Chromium guarda el código ya compilado junto a la caché).
+  // The cache is NO longer emptied at startup. That was added when the code
+  // had no version marker and the old Canvas.jsx came out; now every file
+  // goes with its ?v=NNN (marca-build.js) and the server says what can be
+  // kept. Emptying it forced reading and compiling all the code again on every
+  // launch (Chromium keeps the compiled code next to the cache).
   const { session } = require('electron');
   if (session.defaultSession) {
     try {
@@ -325,19 +325,19 @@ function createWindow() {
     }
 
     const decodedPath = decodeURIComponent(rawPath);
-    // El tipo que se declara aquí decide si el navegador PINTA el archivo o lo
-    // manda a descargar. Un .pdf que faltaba en esta tabla salía como
-    // 'application/octet-stream' — es decir, "un montón de bytes" — y entonces
-    // Chromium no lo pintaba en el <iframe> del nodo de archivo: lo trataba
-    // como una descarga, y Electron acababa sacando su ventana de "Guardar
-    // como". Se veía como una vista previa en blanco más un buscador de
-    // archivos que aparecía solo. Van también los tipos del resto de medios
-    // que puede haber en la bóveda, por el mismo motivo.
+    // The type declared here decides whether the browser RENDERS the file or
+    // sends it to download. A .pdf missing from this table came out as
+    // 'application/octet-stream' — that is, "a heap of bytes" — and then
+    // Chromium did not render it in the file node's <iframe>: it treated it
+    // as a download, and Electron ended up showing its "Save as" window. It
+    // looked like a blank preview plus a file browser that appeared by
+    // itself. The types of the other media that may be in the vault are
+    // included too, for the same reason.
     const mimeTypes = {
       '.html': 'text/html; charset=utf-8',
       '.css': 'text/css; charset=utf-8',
       '.js': 'application/javascript; charset=utf-8',
-      // PDF.js va en módulos .mjs: sin su tipo, el navegador no los carga.
+      // PDF.js ships as .mjs modules: without their type, the browser does not load them.
       '.mjs': 'application/javascript; charset=utf-8',
       '.jsx': 'application/javascript; charset=utf-8',
       '.json': 'application/json; charset=utf-8',
@@ -392,15 +392,15 @@ function createWindow() {
       const relativePart = decodedPath.replace('/vault-media/', ''); // p. ej. Diana/media/foto.png
       let filePath = path.join(activeVaultPath, relativePart);
 
-      // Si ahí no está, se prueba en el montón de siempre (una bóveda con
-      // historia tiene lo de este mes dentro del proyecto y lo de hace meses en
-      // el 'media' común) y, si tampoco, en la carpeta de otro proyecto: la de
-      // un tablero recién convertido en proyecto todavía no tiene sus imágenes
-      // (se le copian al guardar). Ninguna imagen debe romperse por haber
-      // cambiado de sitio la casa. Ver Boveda.buscaMedio.
+      // If it is not there, try the usual heap (a vault with history has this
+      // month's stuff inside the project and that of months ago in the common
+      // 'media') and, failing that, the folder of another project: that of a
+      // board just turned into a project does not have its images yet (they are
+      // copied to it on save). No image should break because the house moved.
+      // See Boveda.buscaMedio.
       if (!fs.existsSync(filePath)) {
         const encontrada = Boveda.buscaMedio({ fs, path }, activeVaultPath, relativePart)
-          // Y si se apartó por no usarlo nadie (Boveda.ordenaMedios), vuelve.
+          // And if it was set aside because nobody used it (Boveda.ordenaMedios), it comes back.
           || Boveda.rescataRetirado(IO, activeVaultPath, relativePart);
         if (encontrada) filePath = encontrada;
       }
@@ -408,11 +408,10 @@ function createWindow() {
 
       logToFile(`HTTP Request (Vault): ${req.method} ${req.url} -> Resolved: ${filePath}`);
 
-      // Por trozos (Range → 206) y en corriente, no leído entero: un vídeo o
-      // un audio necesita pedir trozos para saltar a un punto. Sin esto, la
-      // barra del reproductor no dejaba volver atrás ni adelantar (el
-      // usuario: «lo de devolver no sirve»), y un vídeo grande se cargaba
-      // entero en memoria antes de empezar.
+      // In chunks (Range → 206) and streamed, not read whole: a video or an audio
+      // needs to request chunks to jump to a point. Without this, the player
+      // bar did not allow going back or forward (reported: «the seeking does not
+      // work»), and a large video was loaded whole into memory before starting.
       fs.stat(filePath, (errStat, st) => {
         if (errStat || !st.isFile()) {
           logToFile(`[404] Vault file not found: ${filePath} (${errStat ? errStat.message : 'no es un archivo'})`);
@@ -444,11 +443,11 @@ function createWindow() {
     const filePath = path.join(__dirname, decodedPath);
     const ext = path.extname(filePath).toLowerCase();
 
-    // Lo que lleva ?v=NNN no cambia nunca con esa marca: se guarda para
-    // siempre. Lo demás (index.html, lib/) se guarda pero se pregunta cada vez,
-    // y si no cambió (misma huella de tamaño y fecha) se contesta 304 sin
-    // mandarlo. Así un arranque no vuelve a leer ni a compilar todo el código.
-    // Las imágenes de la bóveda (arriba) no entran: pueden cambiar sin nombre nuevo.
+    // What carries ?v=NNN never changes under that marker: it is kept forever.
+    // The rest (index.html, lib/) is kept but asked about every time, and if it
+    // did not change (same size and date fingerprint) it answers 304 without
+    // sending it. That way a startup does not read or compile all the code again.
+    // The vault images (above) are excluded: they can change without a new name.
     fs.stat(filePath, (errStat, st) => {
       const huella = st ? '"' + st.size.toString(36) + '-' + Math.round(st.mtimeMs).toString(36) + '"' : null;
       const cabeceras = { 'Content-Type': mimeTypes[ext] || 'application/octet-stream' };
@@ -475,12 +474,12 @@ function createWindow() {
     });
   });
 
-  // Puerto FIJO: localStorage/IndexedDB viven por origen (127.0.0.1:puerto).
-  // Con el puerto aleatorio anterior, cada arranque estrenaba un origen vacío:
-  // se perdía la sesión de Google, los ids de Drive y el estado local.
-  // La versión de prueba (Odinote-pre.exe) usa OTRO puerto: si cogía el 38471
-  // estando abierta, la de diario arrancaba en uno al azar y perdía la sesión
-  // de Google (su perfil vive en el localStorage de ese origen).
+  // FIXED port: localStorage/IndexedDB live per origin (127.0.0.1:port).
+  // With the previous random port, every startup got an empty origin:
+  // the Google session, the Drive ids and the local state were lost.
+  // The test version (Odinote-pre.exe) uses ANOTHER port: if it took 38471
+  // while open, the daily one started on a random one and lost the Google
+  // session (its profile lives in that origin's localStorage).
   const FIXED_PORT = ES_PRUEBA ? 38472 : 38471;
   serverInstance.on('listening', () => {
     const port = serverInstance.address().port;
@@ -497,13 +496,13 @@ function createWindow() {
   });
   serverInstance.listen(FIXED_PORT, '127.0.0.1');
 
-  // ── Cerrar sin perder lo último ──
-  // El guardado espera un momento de calma, y al cerrar con la X lo hecho en
-  // ese momento se perdía: el aviso de la página llegaba, pero la app se
-  // cerraba antes de que el guardado llegara al disco (lo midió un bot: lo
-  // de 100 ms antes de cerrar no se guardaba). Ahora se le pide a la app que
-  // guarde, se espera su «listo» y entonces se cierra. Tres segundos como
-  // mucho: una app colgada no puede impedir cerrar.
+  // ── Closing without losing the latest ──
+  // Saving waits for a calm moment, and when closing with the X what was done
+  // in that moment was lost: the page's notice arrived, but the app closed
+  // before the save reached the disk (a bot measured it: what happened 100 ms
+  // before closing was not saved). Now the app is asked to save, its «done»
+  // is awaited and then it closes. Three seconds at most: a hung app cannot
+  // prevent closing.
   mainWindow.on('close', (e) => {
     if (cierreListo) return;
     const wc = appWC();
@@ -602,20 +601,20 @@ ipcMain.handle('select-folder', async () => {
 });
 
 // ─────────────────────────────────────────────────────────────
-// Bóveda local: un archivo por proyecto
+// Local vault: one file per project
 //
-// Antes TODO vivía en un único odinote.json. Con un solo archivo, un corte de
-// luz a media escritura o una línea corrupta se llevaba por delante todos los
-// proyectos a la vez, y no había forma de respaldar o restaurar uno suelto.
-// Ahora cada proyecto se guarda además en projects/<id>/project.json.
+// Before, EVERYTHING lived in a single odinote.json. With a single file, a
+// power cut mid-write or one corrupt line took all the projects down at once,
+// and there was no way to back up or restore a single one.
+// Now each project is also saved in projects/<id>/project.json.
 //
-// odinote.json se SIGUE escribiendo igual que siempre, a propósito: es la red
-// de seguridad. Si el reparto por proyecto quedara incompleto por lo que sea,
-// la lectura lo detecta y vuelve a él sin perder nada.
+// odinote.json is STILL written just as always, on purpose: it is the safety
+// net. If the per-project layout ended up incomplete for whatever reason,
+// reading detects it and goes back to it without losing anything.
 // ─────────────────────────────────────────────────────────────
 
-// Canvases que pertenecen a un proyecto: su raíz más los tableros anidados,
-// que se alcanzan siguiendo el canvasId de cada nodo "board".
+// Canvases that belong to a project: its root plus the nested boards,
+// reached by following the canvasId of each "board" node.
 function canvasesOfProject(allCanvases, rootId) {
   const out = {};
   const visit = (id) => {
@@ -628,8 +627,8 @@ function canvasesOfProject(allCanvases, rootId) {
   return out;
 }
 
-// Todo el reparto en carpetas vive en boveda.js, que se puede probar contra una
-// carpeta de verdad sin levantar Electron: node scripts/test-boveda.js
+// The whole split into folders lives in boveda.js, which can be tested against
+// a real folder without starting Electron: node scripts/test-boveda.js
 const IO = { fs: fs, path: path, log: logToFile };
 
 ipcMain.handle('read-vault', async (event, folderPath) => {
@@ -640,20 +639,20 @@ ipcMain.handle('read-vault', async (event, folderPath) => {
     const porCarpetas = Boveda.leeCarpetas(IO, folderPath);
     let split = null;
     try { split = Boveda.leeRepartoAnterior(IO, folderPath); } catch (e) { logToFile(`read-vault: projects/ ilegible (${e.message}), se ignora`); }
-    // odinote.json es la red de seguridad, no la única fuente: si está cortado
-    // (un apagón a media escritura), se ignora y mandan las carpetas, que
-    // estaban bien. Antes ese fallo tumbaba la lectura entera, la app se
-    // quedaba sin bóveda, y al volver a abrirla guardaba una lista vacía.
+    // odinote.json is the safety net, not the only source: if it is cut off
+    // (a blackout mid-write), it is ignored and the folders rule, which were
+    // fine. Before, that failure brought down the whole read, the app was left
+    // with no vault, and when reopened it saved an empty list.
     let legacy = null;
     if (fs.existsSync(filePath)) {
       try { legacy = JSON.parse(fs.readFileSync(filePath, 'utf-8')); }
       catch (e) { logToFile(`read-vault: odinote.json ilegible (${e.message}); se usan las carpetas de los proyectos`); }
     }
 
-    // Gana quien traiga MÁS proyectos. No es un capricho de orden: si un
-    // reparto se quedó a medias por un corte a media escritura, elegirlo
-    // significaría perder proyectos en silencio, que es lo único inaceptable
-    // aquí. Entre iguales manda el reparto nuevo, que es el que se escribe.
+    // Whoever brings MORE projects wins. It is not an ordering whim: if a
+    // layout was left half-done by a mid-write cut, choosing it would mean
+    // silently losing projects, which is the only unacceptable thing here.
+    // Among equals the new layout rules, which is the one being written.
     const candidatos = [
       { nombre: 'carpetas por proyecto', datos: porCarpetas },
       { nombre: 'projects/ (reparto anterior)', datos: split },
@@ -670,18 +669,18 @@ ipcMain.handle('read-vault', async (event, folderPath) => {
       if (c.datos.projects.length > elegido.datos.projects.length) elegido = c;
     }
     logToFile(`IPC read-vault: se usa ${elegido.nombre} (${elegido.datos.projects.length} proyectos)`);
-    // La vista, el idioma y el tema salen de odinote.json, que se escribe
-    // siempre que algo cambia. Cada project.json lleva una copia, pero solo se
-    // reescribe cuando cambia SU proyecto: la del último leído podía ser vieja
-    // (abrir en otro proyecto, o con el tema de ayer).
+    // The view, language and theme come from odinote.json, which is written
+    // whenever something changes. Each project.json carries a copy, but it is
+    // only rewritten when ITS project changes: the one from the last one read
+    // could be old (opening in another project, or with yesterday's theme).
     if (legacy && elegido.datos !== legacy) {
       Object.keys(legacy).forEach(k => {
         if (k !== 'projects' && k !== 'canvases') elegido.datos[k] = legacy[k];
       });
     }
-    // La limpieza de medios, también si en esta sesión no se llega a guardar
-    // nada (solo mirar no guarda): con lo leído, que es lo que tiene la app.
-    // Si antes de que salga hay un guardado, se usa ese, que es más nuevo.
+    // The media cleanup, also if nothing ends up being saved in this session
+    // (just looking does not save): with what was read, which is what the app
+    // has. If a save happens before it runs, that one is used, which is newer.
     if (!ultimoGuardado || ultimoGuardado.folderPath !== folderPath) ultimoGuardado = { folderPath, data: elegido.datos, carpetas: null };
     programaOrdenaMedios(folderPath);
     return elegido.datos;
@@ -691,15 +690,15 @@ ipcMain.handle('read-vault', async (event, folderPath) => {
   }
 });
 
-// Lo último escrito en odinote.json (ver write-vault).
+// The last thing written to odinote.json (see write-vault).
 let ultimoOdinote = null;
 
-// ── Ordenar los medios de la bóveda (Boveda.ordenaMedios) ──
-// Una vez por sesión, 20 s después de leer la bóveda (o del primer guardado):
-// no al momento, para no retrasar la apertura, y con los datos del ÚLTIMO
-// guardado, que son los que tiene la app en ese momento. Lee y mueve archivos de forma síncrona,
-// pero solo compara el contenido de los que miden lo mismo: en la bóveda del
-// usuario (845 archivos) es menos de un segundo.
+// ── Tidying the vault media (Boveda.ordenaMedios) ──
+// Once per session, 20 s after reading the vault (or after the first save):
+// not right away, so it does not delay opening, and with the data of the LAST
+// save, which is what the app has at that moment. It reads and moves files
+// synchronously, but only compares the contents of those of the same size: in
+// the user's vault (845 files) it takes less than a second.
 let ultimoGuardado = null;
 let medioOrdenado = null;
 function programaOrdenaMedios(folderPath) {
@@ -724,13 +723,13 @@ ipcMain.handle('write-vault', async (event, { folderPath, data, carpetas }) => {
   activeVaultPath = folderPath;
   const filePath = path.join(folderPath, 'odinote.json');
   try {
-    // 1. El archivo completo de siempre. Se escribe PRIMERO y pase lo que pase:
-    // es el respaldo del que tira la lectura si el reparto sale mal. A un
-    // temporal y luego se renombra, como project.json: si se corta a medias, el
-    // de antes sigue entero.
-    // Si es igual que lo último que se escribió (y el archivo sigue siendo
-    // ese), no se vuelve a escribir: son 650 KB en una bóveda normal, y el
-    // guardado salta a menudo por cosas que no cambian nada.
+    // 1. The usual complete file. It is written FIRST and no matter what:
+    // it is the backup the read falls back on if the split goes wrong. To a
+    // temporary file and then renamed, like project.json: if it is cut
+    // halfway, the previous one stays intact.
+    // If it is the same as the last one written (and the file is still that
+    // one), it is not written again: it is 650 KB in a normal vault, and the
+    // save fires often for things that change nothing.
     const texto = JSON.stringify(data, null, 2);
     let igual = false;
     try {
@@ -745,7 +744,7 @@ ipcMain.handle('write-vault', async (event, { folderPath, data, carpetas }) => {
       try { const st = fs.statSync(filePath); ultimoOdinote = { ruta: filePath, texto, size: st.size, mtimeMs: st.mtimeMs }; } catch (e) { ultimoOdinote = null; }
     }
 
-    // 2. Y además, una carpeta por proyecto, con su nombre.
+    // 2. And in addition, one folder per project, with its name.
     try {
       const hecho = Boveda.escribeCarpetas(IO, folderPath, data, carpetas);
       ultimoGuardado = { folderPath, data, carpetas };
@@ -754,8 +753,8 @@ ipcMain.handle('write-vault', async (event, { folderPath, data, carpetas }) => {
         `${hecho.renombrados.length} renombradas, ${hecho.retirados.length} retiradas` +
         (hecho.traidos ? `, ${hecho.traidos} archivos traídos de otra carpeta` : ''));
     } catch (splitErr) {
-      // El reparto es una mejora, no un requisito: si falla, odinote.json ya
-      // está escrito y la app sigue funcionando exactamente como antes.
+      // The split is an improvement, not a requirement: if it fails, odinote.json
+      // is already written and the app keeps working exactly as before.
       logToFile(`write-vault: el reparto por carpetas falló (${splitErr.message}); odinote.json sí se guardó`);
     }
 
@@ -769,9 +768,9 @@ ipcMain.handle('write-vault', async (event, { folderPath, data, carpetas }) => {
 
 ipcMain.handle('save-media', async (event, { folderPath, fileName, base64Data, carpeta }) => {
   logToFile(`IPC Call: save-media at ${folderPath} with name: ${fileName} (proyecto: ${carpeta || 'sin carpeta'})`);
-  // Cada proyecto guarda lo suyo en su carpeta. Sin carpeta —una versión vieja
-  // llamando, o un proyecto sin identificar— se cae al montón de siempre, que
-  // sigue funcionando.
+  // Each project saves its own stuff in its folder. Without a folder —an old
+  // version calling, or an unidentified project— it falls back to the usual
+  // heap, which keeps working.
   const mediaDir = carpeta ? path.join(folderPath, carpeta, 'media') : path.join(folderPath, 'media');
   try {
     if (!fs.existsSync(mediaDir)) {
@@ -798,9 +797,9 @@ ipcMain.handle('save-media', async (event, { folderPath, fileName, base64Data, c
 
     fs.writeFileSync(destPath, buffer);
     logToFile(`IPC save-media: guardado en ${carpeta ? carpeta + '/' : ''}media/${finalName}`);
-    // Se devuelve RELATIVO a la carpeta del proyecto, no absoluto: así la
-    // bóveda entera se puede mover de disco, o renombrar un proyecto, sin que
-    // haya que reescribir una sola nota.
+    // Returned RELATIVE to the project folder, not absolute: that way the whole
+    // vault can be moved to another disk, or a project renamed, without having
+    // to rewrite a single note.
     return `media/${finalName}`;
   } catch (err) {
     logToFile(`IPC save-media ERROR: ${err.message}`);
@@ -877,7 +876,7 @@ ipcMain.handle('get-custom-dictionary-words', async () => {
         .map(line => line.trim())
         .filter(line => line && !line.includes('checksum') && !line.startsWith('['));
       
-      // Re-ordenar y estructurar el archivo fisico
+      // Reorder and structure the physical file
       writeDictionaryGrouped(dictPath, words);
       return words;
     }
@@ -906,36 +905,37 @@ ipcMain.handle('remove-word-from-dictionary', async (event, word) => {
   return false;
 });
 
-// ── Enseñar un archivo en su carpeta ──
+// ── Showing a file in its folder ──
 //
-// Lo pide el botón "Abrir la carpeta" de la barra del nodo. Se comprueba que el
-// archivo siga ahí antes de llamar al sistema: `showItemInFolder` con una ruta
-// que ya no existe no falla, simplemente no hace nada, y entonces quien lo pulsa
-// no sabe si la aplicación está rota o si movió el archivo el mes pasado.
+// Requested by the "Open the folder" button in the node bar. It checks that
+// the file is still there before calling the system: `showItemInFolder` with a
+// path that no longer exists does not fail, it simply does nothing, and then
+// whoever pressed it does not know whether the application is broken or
+// whether they moved the file last month.
 //
-// Un nodo puede tener DOS sitios donde mirar, y hay que probar los dos:
+// A node can have TWO places to look, and both must be tried:
 //
-//   1. La ruta de donde salió el archivo, si se apuntó al añadirlo. Es la buena:
-//      lleva a la carpeta de la persona, donde está el original.
-//   2. La copia de la bóveda. Cuando hay bóveda, la aplicación saca el archivo
-//      de dentro de la nota y lo escribe en `<bóveda>/media`, y el nodo se queda
-//      apuntando ahí con un `file:///` o con `media/loquesea.png`. Eso es un
-//      archivo de verdad en el disco, así que también se puede enseñar.
+//   1. The path the file came from, if it was recorded when adding it. It is
+//      the good one: it leads to the person's folder, where the original is.
+//   2. The vault copy. When there is a vault, the application takes the file
+//      out of the note and writes it to `<vault>/media`, and the node ends up
+//      pointing there with a `file:///` or with `media/whatever.png`. That is a
+//      real file on disk, so it can be shown too.
 //
-// Con lo primero se llega al original; con lo segundo, al menos a la copia. Sin
-// bóveda y sin ruta apuntada no hay nada que enseñar: el archivo vive dentro de
-// la nota y no existe como archivo en ninguna parte.
+// With the first one you reach the original; with the second, at least the
+// copy. With no vault and no recorded path there is nothing to show: the file
+// lives inside the note and does not exist as a file anywhere.
 //
-// Solo abre carpetas; no lee el archivo, ni lo copia, ni lo ejecuta.
-// Los sitios donde puede estar el archivo de un nodo, en orden de preferencia.
-// Se prueban todos porque una bóveda de verdad tiene mezcla: lo añadido hoy en
-// la carpeta del proyecto, y lo de hace meses en el montón común.
+// It only opens folders; it does not read the file, copy it, or run it.
+// The places where a node's file can be, in order of preference.
+// All are tried because a real vault is a mix: what was added today in the
+// project folder, and what is months old in the common heap.
 function candidatasEnBoveda(src, carpeta) {
   if (!activeVaultPath) return [];
   const fuera = [];
-  // La carpeta del proyecto, la primera siempre: también para una ruta entera
-  // de las de antes ('file:///…/Oddinote/media/x.png'), que apunta al montón
-  // común aunque el archivo ya se haya mudado a su proyecto (ordenaMedios).
+  // The project folder, always first: also for a full path of the old kind
+  // ('file:///…/Oddinote/media/x.png'), which points to the common heap even
+  // if the file has already moved to its project (ordenaMedios).
   const nombre = typeof src === 'string' ? (src.match(/media\/([^/]+)$/i) || [])[1] : null;
   if (carpeta && nombre) {
     try { fuera.push(path.join(activeVaultPath, carpeta, 'media', decodeURIComponent(nombre))); }
@@ -943,7 +943,7 @@ function candidatasEnBoveda(src, carpeta) {
   }
   const relativa = Boveda.relativoEnBoveda(src, carpeta);
   if (relativa) fuera.push(path.join(activeVaultPath, relativa));
-  // Y siempre, el montón de antes: 'media/loquesea.png'.
+  // And always, the old heap: 'media/whatever.png'.
   const suelta = Boveda.relativoEnBoveda(src, null);
   if (suelta) fuera.push(path.join(activeVaultPath, suelta));
   return fuera;
@@ -962,7 +962,7 @@ function rutaDesdeSrc(src) {
     }
     return path.normalize(candidato);
   }
-  // Rutas relativas a la bóveda: '/vault-media/media/x.png' y 'media/x.png'.
+  // Paths relative to the vault: '/vault-media/media/x.png' and 'media/x.png'.
   const relativa = candidato.startsWith('/vault-media/')
     ? candidato.replace('/vault-media/', '')
     : (candidato.startsWith('media/') ? candidato : null);
@@ -973,24 +973,24 @@ function rutaDesdeSrc(src) {
       return path.join(activeVaultPath, relativa);
     }
   }
-  // Una ruta absoluta de Windows tal cual ('D:\\algo\\foto.png').
+  // A Windows absolute path as is ('D:\\algo\\foto.png').
   if (/^[a-zA-Z]:[\\/]/.test(candidato)) return path.normalize(candidato);
   return null;
 }
 
 ipcMain.handle('mostrar-en-carpeta', async (event, datos) => {
   try {
-    // Se admite el texto suelto de la primera versión y el objeto de ahora.
+    // Both the bare text of the first version and the current object are accepted.
     const peticion = typeof datos === 'string' ? { ruta: datos } : (datos || {});
-    // Por orden: la copia que vive en la carpeta del proyecto, la del montón
-    // de antes, y solo al final el sitio de donde salió el archivo.
+    // In order: the copy that lives in the project folder, the one in the old
+    // heap, and only at the end the place the file came from.
     //
-    // La carpeta del proyecto va PRIMERO a propósito. Lo que hay en la nota es
-    // esa copia: si el original se movió, se editó o se borró, lo que se ve en
-    // el lienzo sigue siendo la copia, así que abrir la carpeta de descargas de
-    // hace tres meses no lleva a lo que se está mirando. Y para ordenar la
-    // bóveda —que es para lo que se usa esto— el sitio al que hay que llegar es
-    // el de la bóveda.
+    // The project folder goes FIRST on purpose. What is in the note is that
+    // copy: if the original was moved, edited or deleted, what is seen on the
+    // canvas is still the copy, so opening the downloads folder from three
+    // months ago does not lead to what is being looked at. And for tidying the
+    // vault —which is what this is used for— the place to reach is the
+    // vault's.
     const candidatas = candidatasEnBoveda(peticion.src, peticion.carpeta)
       .concat([rutaDesdeSrc(peticion.src), peticion.ruta])
       .filter(r => typeof r === 'string' && r.trim());
@@ -1005,8 +1005,8 @@ ipcMain.handle('mostrar-en-carpeta', async (event, datos) => {
         return { ok: true, ruta: limpia };
       }
     }
-    // En la carpeta de otro proyecto (una imagen copiada de uno a otro), o
-    // apartada por no usarla nadie: lo mismo que hace el servidor al pintarla.
+    // In another project's folder (an image copied from one to another), or
+    // set aside because nobody used it: the same as the server does when painting it.
     const rel = activeVaultPath && Boveda.relativoEnBoveda(peticion.src, peticion.carpeta);
     const otra = rel && (Boveda.buscaMedio(IO, activeVaultPath, rel) || Boveda.rescataRetirado(IO, activeVaultPath, rel));
     if (otra) {
@@ -1022,14 +1022,14 @@ ipcMain.handle('mostrar-en-carpeta', async (event, datos) => {
   }
 });
 
-// ── El nodo de carpeta ──
-// Un acceso directo a una carpeta del ordenador que enseña lo que hay dentro:
-// cuántos archivos y carpetas, y las miniaturas de los últimos que se tocaron,
-// que asoman por la carpeta al pasar el ratón. Las miniaturas las hace Windows
-// (las mismas del Explorador), así que salen igual para una foto, un PDF, un
-// vídeo o una carpeta, sin tener que saber abrir cada tipo aquí.
+// ── The folder node ──
+// A shortcut to a folder on the computer that shows what is inside:
+// how many files and folders, and thumbnails of the last ones touched,
+// which peek out of the folder on hover. The thumbnails are made by Windows
+// (the same as Explorer's), so they come out the same for a photo, a PDF, a
+// video or a folder, without needing to know how to open each type here.
 ipcMain.handle('carpeta-elegir', async (event, desde) => {
-  // Desde la vista de la aplicación no hay "ventana de la página": se usa la principal.
+  // From the application view there is no "page window": the main one is used.
   const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender) || mainWindow, {
     properties: ['openDirectory'],
     defaultPath: typeof desde === 'string' && desde && fs.existsSync(desde) ? desde : undefined,
@@ -1037,7 +1037,7 @@ ipcMain.handle('carpeta-elegir', async (event, desde) => {
   return r.canceled || !r.filePaths.length ? null : r.filePaths[0];
 });
 
-// Lo que el sistema pone en cada carpeta y nadie considera "sus archivos".
+// What the system puts in every folder and nobody considers "their files".
 const OCULTOS_CARPETA = new Set(['desktop.ini', 'thumbs.db', '.ds_store']);
 function tipoDeArchivo(nombre, esCarpeta) {
   if (esCarpeta) return 'carpeta';
@@ -1055,7 +1055,7 @@ async function miniaturaDe(ruta, tipo) {
   try {
     const img = await nativeImage.createThumbnailFromPath(ruta, { width: 256, height: 256 });
     if (img && !img.isEmpty()) return img.toDataURL();
-  } catch (e) { /* sin miniatura del sistema: se intenta abajo */ }
+  } catch (e) { /* no system thumbnail: tried below */ }
   if (tipo === 'imagen') {
     try {
       const img = nativeImage.createFromPath(ruta);
@@ -1074,9 +1074,9 @@ ipcMain.handle('carpeta-leer', async (event, ruta) => {
       .filter(e => !e.name.startsWith('.') && !OCULTOS_CARPETA.has(e.name.toLowerCase()));
     const carpetas = entradas.filter(e => e.isDirectory()).length;
     const archivos = entradas.length - carpetas;
-    // Las muestras: lo último que se tocó, que es lo que uno reconoce. Se miran
-    // como mucho doscientas entradas: una carpeta de descargas con miles de
-    // archivos no puede dejar el nodo esperando.
+    // The samples: what was touched last, which is what one recognizes. At most
+    // two hundred entries are looked at: a downloads folder with thousands of
+    // files cannot leave the node waiting.
     const conFecha = [];
     for (const e of entradas.slice(0, 200)) {
       const s = await fs.promises.stat(path.join(ruta, e.name)).catch(() => null);
@@ -1096,9 +1096,9 @@ ipcMain.handle('carpeta-leer', async (event, ruta) => {
   }
 });
 
-// «Copiar imagen» de un nodo: llega ya en PNG desde la página. Desde aquí no
-// hace falta que la ventana tenga el foco ni pedir permiso, y Windows la recibe
-// como imagen de verdad (se pega en Paint, Photoshop, WhatsApp…).
+// "Copy image" of a node: it arrives already as PNG from the page. From here
+// the window does not need focus nor to ask for permission, and Windows
+// receives it as a real image (it pastes into Paint, Photoshop, WhatsApp…).
 ipcMain.handle('imagen:copiar', async (event, bytes) => {
   try {
     const { clipboard } = require('electron');
@@ -1151,17 +1151,17 @@ ipcMain.handle('download-media-to-vault', async (event, { folderPath, url, fileN
     const fs = require('fs');
     const { net } = require('electron');
     
-    // En la carpeta del proyecto, como lo que se guarda con save-media. Antes
-    // iba siempre al 'media' común: «Abrir la carpeta» llevaba a la de
-    // Oddinote y no a la del proyecto. Solo un nombre de carpeta suelto: nada
-    // de subir de nivel ni de rutas enteras.
+    // In the project folder, like what is saved with save-media. Before, it
+    // always went to the common 'media': "Open the folder" led to Oddinote's
+    // and not to the project's. Only a bare folder name: no going up a level
+    // or full paths.
     const carpetaValida = typeof carpeta === 'string' && carpeta && !/[\\/]|\.\./.test(carpeta);
     const mediaDir = carpetaValida ? path.join(folderPath, carpeta, 'media') : path.join(folderPath, 'media');
     if (!fs.existsSync(mediaDir)) {
       fs.mkdirSync(mediaDir, { recursive: true });
     }
     
-    // Descargar imagen usando Electron native net API con User-Agent de navegador
+    // Download image using Electron native net API with a browser User-Agent
     const response = await net.fetch(url, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
@@ -1171,19 +1171,18 @@ ipcMain.handle('download-media-to-vault', async (event, { folderPath, url, fileN
     const arrayBuffer = await response.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
     
-    // Generar un hash único del contenido para evitar duplicados
+    // Generate a unique hash of the content to avoid duplicates
     const crypto = require('crypto');
     const hash = crypto.createHash('sha256').update(buffer).digest('hex').slice(0, 16);
     
-    // Con qué extensión se guarda la copia local.
+    // Which extension the local copy is saved with.
     //
-    // Esto estaba escrito solo para imágenes: cualquier otra cosa acababa
-    // con `.png` puesto a la fuerza. Un PDF traído de Drive se guardaba como
-    // `cloud_….png`, el servidor interno lo servía como `image/png` y el
-    // visor no podía pintarlo: vista previa en blanco, con el icono de imagen
-    // rota. Ahora manda, por este orden: la extensión que venga en el nombre
-    // (el que la pide sabe qué es), luego el tipo que declare el servidor, y
-    // por último las primeras letras del propio archivo.
+    // This was written only for images: anything else ended up with `.png`
+    // forced on it. A PDF brought from Drive was saved as `cloud_….png`, the
+    // internal server served it as `image/png` and the viewer could not render
+    // it: a blank preview, with the broken-image icon. Now, in this order: the
+    // extension in the name (whoever asks knows what it is), then the type the
+    // server declares, and finally the first bytes of the file itself.
     const contentType = (response.headers.get('content-type') || '').toLowerCase();
     const EXT_POR_TIPO = {
       'application/pdf': '.pdf',
@@ -1199,7 +1198,7 @@ ipcMain.handle('download-media-to-vault', async (event, { folderPath, url, fileN
       'application/vnd.oasis.opendocument.presentation': '.odp',
       'application/zip': '.zip', 'text/plain': '.txt', 'text/csv': '.csv',
     };
-    // Las primeras letras del archivo, que no mienten aunque el servidor sí.
+    // The first bytes of the file, which do not lie even if the server does.
     const porLasPrimerasLetras = () => {
       const cabecera = buffer.slice(0, 12);
       const texto = cabecera.toString('latin1');
@@ -1211,7 +1210,7 @@ ipcMain.handle('download-media-to-vault', async (event, { folderPath, url, fileN
       if (texto.slice(4, 8) === 'ftyp') return '.mp4';
       if (texto.startsWith('RIFF')) return '.wav';
       if (texto.startsWith('OggS')) return '.ogg';
-      if (texto.startsWith('PK')) return '.zip';   // también docx/xlsx/pptx/odt
+      if (texto.startsWith('PK')) return '.zip';   // also docx/xlsx/pptx/odt
       return null;
     };
     let fileExt = path.extname(fileName || '');
@@ -1224,10 +1223,10 @@ ipcMain.handle('download-media-to-vault', async (event, { folderPath, url, fileN
     const finalName = `${baseName}_${hash}${fileExt}`;
     const destPath = path.join(mediaDir, finalName);
 
-    // ¿Ya hay un archivo con lo mismo dentro? Una imagen subida a Drive tiene
-    // su original en la carpeta del proyecto con otro nombre (media_…), y
-    // escribir esta copia la duplicaba: así acabó una bóveda con 269 MB
-    // repetidos. Solo se comparan los que miden lo mismo, que son pocos.
+    // Is there already a file with the same content? An image uploaded to Drive
+    // has its original in the project folder under another name (media_…), and
+    // writing this copy duplicated it: that is how a vault ended up with 269 MB
+    // repeated. Only those of the same size are compared, which are few.
     const igualEn = (dir) => {
       let entradas;
       try { entradas = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return null; }
@@ -1244,8 +1243,8 @@ ipcMain.handle('download-media-to-vault', async (event, { folderPath, url, fileN
         logToFile(`IPC download-media-to-vault: ya estaba como media/${gemela}`);
         return `media/${gemela}`;
       }
-      // Y si la gemela está en el montón común, se muda al proyecto (con su
-      // nombre): mismo archivo, una sola copia, y en la carpeta que toca.
+      // And if the twin is in the common heap, it moves to the project (with its
+      // name): same file, a single copy, and in the folder where it belongs.
       if (carpetaValida) {
         const enMonton = igualEn(path.join(folderPath, 'media'));
         if (enMonton) {
@@ -1275,47 +1274,49 @@ ipcMain.handle('download-media-to-vault', async (event, { folderPath, url, fileN
 
 let authServer = null;
 let authPort = 61234;
-// Secreto de un solo uso para el inicio de sesión en curso. Se inyecta en la
-// página que servimos y se exige de vuelta al recibir el perfil: así el único
-// que puede entregarnos una sesión es la pestaña que abrimos nosotros.
+// One-time secret for the sign-in in progress. It is injected into the page
+// we serve and required back when the profile is received: that way the only
+// one that can hand us a session is the tab we opened ourselves.
 let authNonce = null;
 
 // =====================================================
-// ACCESO A GOOGLE DRIVE QUE NO CADUCA CADA HORA
+// GOOGLE DRIVE ACCESS THAT DOES NOT EXPIRE EVERY HOUR
 //
-// Hasta ahora la sesión se abría con Firebase, que devuelve un permiso de Drive
-// de una hora y NADA con lo que renovarlo: Firebase renueva su propia sesión,
-// no el permiso de Google. Por eso al cabo de una hora la aplicación tenía que
-// volver a pedir que te conectaras, una y otra vez.
+// Until now the session was opened with Firebase, which returns a one-hour
+// Drive permission and NOTHING to renew it with: Firebase renews its own
+// session, not Google's permission. That is why after an hour the application
+// had to ask you to connect again, over and over.
 //
-// Aquí se habla directamente con Google, pidiendo `access_type=offline`. Google
-// devuelve entonces un TOKEN DE REFRESCO: un papel con el que se puede pedir un
-// permiso nuevo cuando el de una hora caduca, sin molestar a nadie.
+// Here we talk directly to Google, asking for `access_type=offline`. Google
+// then returns a REFRESH TOKEN: a slip with which a new permission can be
+// requested when the one-hour one expires, without bothering anybody.
 //
-// Ese papel se guarda SOLO en el equipo del usuario, cifrado con `safeStorage`
-// de Electron (que en Windows usa DPAPI, atado a su cuenta del sistema). No hay
-// servidor, no hay base de datos, y no pasa por ningún sitio nuestro.
+// That slip is saved ONLY on the user's machine, encrypted with Electron's
+// `safeStorage` (which on Windows uses DPAPI, tied to their system account).
+// There is no server, no database, and it does not pass through anywhere of
+// ours.
 //
-// Sobre las credenciales, porque hay un matiz que confunde:
+// About the credentials, because there is a nuance that causes confusion:
 //
-// Google EXIGE el "secreto de cliente" también en los clientes de escritorio,
-// aunque se use PKCE. Lo dice su documentación del flujo para aplicaciones
-// instaladas, y sin él el canje falla con "client_secret is missing".
+// Google REQUIRES the "client secret" also in desktop clients, even when PKCE
+// is used. Its documentation for installed applications says so, and without
+// it the exchange fails with "client_secret is missing".
 //
-// Ahora bien, de secreto tiene poco: en un programa que se descarga ese valor
-// viaja dentro del ejecutable y cualquiera puede sacarlo con un editor de
-// texto. Google lo asume. Lo que protege el flujo NO es ese valor, sino PKCE:
-// cada intento se firma con un número inventado en el momento que solo conoce
-// este proceso, así que un código robado por el camino no le sirve a nadie.
+// However, it is hardly a secret: in a downloadable program that value
+// travels inside the executable and anyone can extract it with a text editor.
+// Google assumes this. What protects the flow is NOT that value but PKCE:
+// each attempt is signed with a number made up on the spot that only this
+// process knows, so a code stolen along the way is useless to anyone.
 //
-// Aun así no se escriben aquí, sino en google-oauth.json, que NO va al
-// repositorio. Dos razones: la protección de GitHub bloquea la subida en
-// cuanto reconoce el patrón, y si algún día hay que cambiar las credenciales
-// se cambian sin reescribir el historial. El archivo sí entra en el ejecutable
-// al empaquetar, así que quien descarga el programa no nota nada.
+// Even so they are not written here, but in google-oauth.json, which does NOT
+// go into the repository. Two reasons: GitHub's protection blocks the push as
+// soon as it recognizes the pattern, and if the credentials ever have to be
+// changed, they are changed without rewriting history. The file does go into
+// the executable when packaging, so whoever downloads the program notices
+// nothing.
 //
-// Quien clone el repositorio para compilarlo tendrá que crear las suyas: está
-// explicado en google-oauth.example.json y en el README.
+// Whoever clones the repository to build it will have to create their own:
+// it is explained in google-oauth.example.json and in the README.
 // =====================================================
 function leeCredenciales() {
   try {
@@ -1332,23 +1333,23 @@ const CREDENCIALES = leeCredenciales();
 const GOOGLE_CLIENT_ID = CREDENCIALES ? CREDENCIALES.client_id : null;
 const GOOGLE_CLIENT_SECRET = CREDENCIALES ? CREDENCIALES.client_secret : null;
 const GOOGLE_SCOPES = [
-  // `openid` no pide ni un permiso más de los que ya se piden: lo que hace es
-  // que Google devuelva, además del permiso para Drive, un CARNET firmado
-  // (id_token) que demuestra de quién es esta sesión.
+  // `openid` does not ask for a single permission more than are already asked:
+  // what it does is make Google return, besides the Drive permission, a signed
+  // ID CARD (id_token) that proves whose session this is.
   //
-  // Hace falta para el modo instantáneo. Las reglas del servidor tienen que
-  // poder comprobar que quien escribe en un proyecto es alguien invitado a él,
-  // y para eso necesitan un correo que no se pueda falsear desde el programa.
-  // La versión web ya lo tenía por entrar con Firebase; el escritorio, con su
-  // flujo propio, se identificaba solo ante Drive y ante nadie más.
+  // It is needed for instant mode. The server rules have to be able to check
+  // that whoever writes to a project is someone invited to it, and for that
+  // they need an email that cannot be forged from the program. The web version
+  // already had it by signing in with Firebase; the desktop one, with its own
+  // flow, identified itself only to Drive and to nobody else.
   'openid',
   'https://www.googleapis.com/auth/drive.file',
   'https://www.googleapis.com/auth/userinfo.email',
   'https://www.googleapis.com/auth/userinfo.profile',
 ].join(' ');
 
-let pkceVerifier = null;   // el valor de un solo uso del intento en curso
-let pkceState = null;      // para reconocer que la respuesta es de nuestro intento
+let pkceVerifier = null;   // the one-time value of the attempt in progress
+let pkceState = null;      // to recognize that the response belongs to our attempt
 
 function base64url(buf) {
   return buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -1362,11 +1363,11 @@ function nuevoPkce() {
   return { challenge, state: pkceState };
 }
 
-// Con `pedirPermisos` Google enseña otra vez la pantalla de permisos; sin él,
-// solo la de elegir cuenta. Esa pantalla salía SIEMPRE y al usuario le
-// molestaba («si ya di permisos una vez, que no lo pida siempre»). Ahora solo
-// se pide cuando de verdad hace falta: la primera vez que una cuenta entra en
-// este equipo (ver el canje del código, más abajo).
+// With `pedirPermisos` Google shows the permissions screen again; without
+// it, only the account chooser. That screen came up ALWAYS and it bothered
+// users ("if I already gave permissions once, do not ask every time"). Now it
+// is only requested when it is really needed: the first time an account signs
+// in on this machine (see the code exchange, below).
 let pedirPermisosEnCurso = false;
 function urlDeAutorizacion(pedirPermisos) {
   const { challenge, state } = nuevoPkce();
@@ -1379,19 +1380,19 @@ function urlDeAutorizacion(pedirPermisos) {
     code_challenge: challenge,
     code_challenge_method: 'S256',
     state,
-    // Sin esto Google no da token de refresco, que es justo lo que buscamos.
+    // Without this Google gives no refresh token, which is exactly what we are after.
     access_type: 'offline',
-    // Google solo da el token de refresco la primera vez que se aceptan los
-    // permisos, salvo que se le obligue con 'consent'. Por eso: elegir cuenta
-    // y, si no llega el token y no lo tenemos guardado de esa cuenta, se
-    // repite una vez con 'consent'.
+    // Google only gives the refresh token the first time the permissions are
+    // accepted, unless it is forced with 'consent'. Hence: choose the account
+    // and, if the token does not arrive and we do not have one saved for that
+    // account, repeat once with 'consent'.
     prompt: pedirPermisos ? 'consent' : 'select_account',
   });
   return 'https://accounts.google.com/o/oauth2/v2/auth?' + params.toString();
 }
 
-// Habla con Google para cambiar un papel por otro. Vale tanto para el primer
-// canje (código → tokens) como para las renovaciones (refresco → permiso nuevo).
+// Talks to Google to swap one slip for another. It works both for the first
+// exchange (code → tokens) and for renewals (refresh → new permission).
 function pideTokens(cuerpo) {
   return new Promise((resolve, reject) => {
     const https = require('https');
@@ -1421,7 +1422,7 @@ function pideTokens(cuerpo) {
   });
 }
 
-// ── Guardar el token de refresco en este equipo, cifrado ──
+// ── Saving the refresh token on this machine, encrypted ──
 function rutaRefresco() {
   return path.join(app.getPath('userData'), 'google-refresh.bin');
 }
@@ -1435,8 +1436,9 @@ function guardaRefresco(token) {
       logToFile('Token de refresco guardado (cifrado).');
       return true;
     }
-    // Sin cifrado disponible NO se guarda en claro: preferimos que vuelva a
-    // pedir la sesión antes que dejar la llave escrita en un archivo legible.
+    // Without encryption available it is NOT saved in plain text: we prefer that
+    // it asks for the session again rather than leave the key written in a
+    // readable file.
     logToFile('safeStorage no disponible: no se guarda el token de refresco.');
     return false;
   } catch (e) {
@@ -1461,11 +1463,11 @@ function borraRefresco() {
   try { fs.unlinkSync(rutaRefresco()); } catch (e) {}
 }
 
-// ── La llave de cada cuenta que ya dio permiso en este equipo ──
-// Cerrar sesión quita la llave activa, pero la de esa cuenta se queda aquí
-// (cifrada igual): así, al volver a entrar con ella, Google no tiene que
-// enseñar otra vez los permisos. Un archivo aparte para no tocar el de la
-// llave activa, que es el que lee el resto del programa.
+// ── The key of each account that already gave permission on this machine ──
+// Signing out removes the active key, but that account's stays here
+// (encrypted the same way): that way, when signing in with it again, Google
+// does not have to show the permissions again. A separate file so as not to
+// touch the active key's, which is the one the rest of the program reads.
 function rutaLlaves() {
   return path.join(app.getPath('userData'), 'google-cuentas.bin');
 }
@@ -1497,12 +1499,12 @@ function olvidaLlave(token) {
   if (cambio) guardaLlaves(llaves);
 }
 
-// Datos de la persona, para enseñar su nombre y su foto en la aplicación.
-// Un fallo de red dicho para personas. EACCES/EPERM al conectar no es falta
-// de internet: es el cortafuegos o el antivirus negándole la conexión a ESTE
-// programa (pasó con Bitdefender, que bloqueó la copia instalada tras marcar
-// como sospechosa una desinstalación silenciosa). Sin esto, la pantalla decía
-// «connect EACCES 74.125.21.95:443» y nadie sabía qué hacer.
+// The person's data, to show their name and photo in the application.
+// A network failure put in human terms. EACCES/EPERM when connecting is not a
+// lack of internet: it is the firewall or antivirus denying THIS program the
+// connection (it happened with Bitdefender, which blocked the installed copy
+// after flagging a silent uninstall as suspicious). Without this, the screen
+// said «connect EACCES 74.125.21.95:443» and nobody knew what to do.
 function explicaFalloRed(err) {
   const codigo = (err && err.code) || '';
   const tecnico = err && err.message ? ` (${err.message})` : '';
@@ -1542,12 +1544,12 @@ function startAuthServer() {
   const path = require('path');
 
   authServer = http.createServer((req, res) => {
-    // Este servidor escucha en 127.0.0.1 mientras dura el login. Antes
-    // respondía con `Access-Control-Allow-Origin: *`, así que CUALQUIER web
-    // abierta en el navegador podía enviarle un perfil falso —con el token de
-    // Drive de un atacante— y la app habría sincronizado los proyectos del
-    // usuario contra la cuenta equivocada. Ahora solo aceptamos peticiones de
-    // nuestro propio origen y con el nonce correcto.
+    // This server listens on 127.0.0.1 while the login lasts. Before, it
+    // answered with `Access-Control-Allow-Origin: *`, so ANY web page open in
+    // the browser could send it a fake profile —with an attacker's Drive
+    // token— and the app would have synced the user's projects against the
+    // wrong account. Now we only accept requests from our own origin and with
+    // the right nonce.
     const origin = req.headers.origin;
     const allowedOrigins = [`http://localhost:${authPort}`, `http://127.0.0.1:${authPort}`];
     if (origin && !allowedOrigins.includes(origin)) {
@@ -1561,7 +1563,7 @@ function startAuthServer() {
       let body = '';
       req.on('data', chunk => {
         body += chunk.toString();
-        // Un cuerpo enorme solo puede ser basura: cortamos por lo sano.
+        // A huge body can only be garbage: we cut it off to be safe.
         if (body.length > 64 * 1024) { req.destroy(); }
       });
       req.on('end', () => {
@@ -1573,7 +1575,7 @@ function startAuthServer() {
             res.end('Unauthorized');
             return;
           }
-          authNonce = null; // un solo uso
+          authNonce = null; // one-time use
           const profile = {
             name: payload.name,
             email: payload.email,
@@ -1600,10 +1602,10 @@ function startAuthServer() {
         }
       });
     } else if (req.url.startsWith('/oauth')) {
-      // Google devuelve aquí al usuario tras aceptar. Llega el código de un solo
-      // uso, que se cambia por el permiso y —lo importante— por el token de
-      // refresco. Todo esto ocurre en este equipo; el navegador solo trae el
-      // código y se le enseña una página de "ya puedes cerrar".
+      // Google sends the user back here after accepting. The one-time code
+      // arrives, which is exchanged for the permission and —the important
+      // part— for the refresh token. All of this happens on this machine; the
+      // browser only brings the code and is shown a "you can close this now" page.
       const url = new URL(req.url, `http://127.0.0.1:${authPort}`);
       const code = url.searchParams.get('code');
       const estado = url.searchParams.get('state');
@@ -1626,14 +1628,14 @@ function startAuthServer() {
         return;
       }
       if (!code || !estado || estado !== pkceState || !pkceVerifier) {
-        // La respuesta no es del intento que abrimos nosotros: se descarta.
+        // The response is not from the attempt we opened: it is discarded.
         logToFile('OAuth: respuesta descartada (estado o verificador que no cuadran)');
         cierra('Petición no válida', 'Vuelve a Oddinote y empieza la conexión de nuevo.', false);
         return;
       }
 
       const verificador = pkceVerifier;
-      pkceVerifier = null; pkceState = null;   // un solo uso
+      pkceVerifier = null; pkceState = null;   // one-time use
 
       pideTokens({
         client_id: GOOGLE_CLIENT_ID,
@@ -1644,9 +1646,10 @@ function startAuthServer() {
         redirect_uri: `http://127.0.0.1:${authPort}/oauth`,
       }).then(async (tok) => {
         const perfil = await pidePerfil(tok.access_token);
-        // Sin token de refresco (la cuenta ya había dado permiso antes): se usa
-        // el que guardamos de ella. Si no lo hay, se repite UNA vez pidiendo
-        // los permisos, que es lo único que hace a Google darlo otra vez.
+        // Without a refresh token (the account had already given permission
+        // before): the one we saved for it is used. If there is none, it is
+        // repeated ONCE asking for the permissions, which is the only thing that
+        // makes Google give it again.
         let refresco = tok.refresh_token || null;
         if (!refresco) refresco = leeLlaves()[String(perfil.email || '').toLowerCase()] || null;
         if (!refresco && !pedirPermisosEnCurso) {
@@ -1664,13 +1667,13 @@ function startAuthServer() {
             email: perfil.email || '',
             picture: perfil.picture || '',
             accessToken: tok.access_token,
-            // El carnet firmado, para que el escritorio pueda identificarse
-            // también ante Firebase (ver `openid` arriba). Si Google no lo
-            // manda, no pasa nada: todo lo demás sigue funcionando igual y
-            // solo se queda fuera el modo instantáneo.
+            // The signed ID card, so the desktop can identify itself to Firebase
+            // too (see `openid` above). If Google does not send it, no harm:
+            // everything else keeps working the same and only instant mode is
+            // left out.
             idToken: tok.id_token || null,
-            // Con esto la aplicación sabe si puede renovar sola o si tendrá que
-            // volver a pedir la sesión cuando caduque.
+            // With this the application knows whether it can renew by itself or
+            // will have to ask for the session again when it expires.
             puedeRenovar: guardado,
           });
         }
@@ -1715,14 +1718,14 @@ function startAuthServer() {
   });
 }
 
-// Guarda el tema para que el próximo arranque pinte el fondo de la ventana acorde
-// (evita destello claro↔oscuro antes de que cargue el HTML).
+// Saves the theme so the next startup paints the window background to match
+// (avoids a light↔dark flash before the HTML loads).
 ipcMain.handle('set-window-theme', async (event, theme) => {
   try {
     const configPath = path.join(app.getPath('userData'), 'window-theme.txt');
     fs.writeFileSync(configPath, theme === 'dark' ? 'dark' : 'light', 'utf-8');
   } catch (e) {}
-  // La barra de título es nuestra: cambia de tema con la aplicación.
+  // The title bar is ours: it changes theme along with the application.
   try {
     const fondo = theme === 'dark' ? '#232123' : '#F4F3EF';
     if (mainWindow) { mainWindow.setBackgroundColor(fondo); mainWindow.webContents.send('barra:tema', theme === 'dark' ? 'dark' : 'light'); }
@@ -1730,9 +1733,9 @@ ipcMain.handle('set-window-theme', async (event, theme) => {
   return { ok: true };
 });
 
-// Los nombres de los botones de la barra de título, en el idioma de la
-// aplicación: la barra es otra página y no sabe en qué idioma va la app. Se
-// guardan para dárselos también cuando la barra se carga después.
+// The names of the title bar buttons, in the application's language: the bar
+// is another page and does not know what language the app is in. They are
+// saved to also hand them over when the bar loads later.
 let textosBarra = null;
 ipcMain.on('barra:textos', (event, textos) => {
   if (!textos || typeof textos !== 'object') return;
@@ -1741,9 +1744,9 @@ ipcMain.on('barra:textos', (event, textos) => {
 });
 ipcMain.handle('barra:pide-textos', () => textosBarra);
 
-// ── La ventana: botones de la barra de título y "siempre encima" ──
-// Después de pulsar un botón de la barra, el teclado vuelve a la aplicación:
-// si no, Ctrl+Z o Supr irían a la barra hasta pulsar otra vez en el lienzo.
+// ── The window: title bar buttons and "always on top" ──
+// After pressing a bar button, the keyboard goes back to the application:
+// otherwise Ctrl+Z or Del would go to the bar until clicking the canvas again.
 const devuelveFoco = () => { try { if (vistaApp) vistaApp.webContents.focus(); } catch (e) {} };
 ipcMain.on('ventana:minimiza', () => { if (mainWindow) mainWindow.minimize(); });
 ipcMain.on('ventana:maximiza', () => {
@@ -1754,21 +1757,21 @@ ipcMain.on('ventana:maximiza', () => {
 ipcMain.on('ventana:cierra', () => { if (mainWindow) mainWindow.close(); });
 ipcMain.handle('ventana:estado', () => estadoVentana());
 
-// Fijar: siempre encima de las demás ventanas y sin barra ni bordes, y se
-// deja hacer pequeña (para tenerla de referencia en una esquina, como PureRef).
-// Al soltarla vuelve el tamaño mínimo de siempre.
+// Pin: always on top of the other windows and with no bar or borders, and it
+// is allowed to get small (to keep it as a reference in a corner, like
+// PureRef). When released, the usual minimum size returns.
 ipcMain.handle('ventana:fija', (event, si) => {
   if (!mainWindow) return {};
   ventanaFijada = !!si;
   mainWindow.setAlwaysOnTop(ventanaFijada, 'floating');
-  // Fijada no hay barra de título: en Mac, fuera también los semáforos (si no,
-  // quedarían flotando encima de la aplicación).
+  // Pinned there is no title bar: on Mac, the traffic lights go too (otherwise
+  // they would be left floating over the application).
   if (ES_MAC && mainWindow.setWindowButtonVisibility) mainWindow.setWindowButtonVisibility(!ventanaFijada);
   if (ventanaFijada) {
     mainWindow.setMinimumSize(360, 240);
   } else {
-    // Al soltarla vuelve a verse entera: la transparencia es de la ventana
-    // fijada (ver ventana:opacidad).
+    // When released it is fully visible again: transparency belongs to the
+    // pinned window (see ventana:opacidad).
     mainWindow.setOpacity(1);
     mainWindow.setMinimumSize(1024, 700);
     const [w, h] = mainWindow.getSize();
@@ -1780,10 +1783,10 @@ ipcMain.handle('ventana:fija', (event, si) => {
   return estadoVentana();
 });
 
-// La transparencia de la ventana fijada, para poner Oddinote encima de otra
-// cosa y seguir viendo lo de debajo, como en PureRef. Solo con la ventana
-// fijada, y nunca por debajo del 10 %: una ventana invisible encima de todo
-// no habría manera de encontrarla.
+// The pinned window's transparency, to put Oddinote on top of something
+// else and keep seeing what is underneath, like in PureRef. Only with the
+// window pinned, and never below 10%: an invisible window on top of
+// everything could not be found.
 ipcMain.handle('ventana:opacidad', (event, valor) => {
   if (!mainWindow) return 1;
   const v = Math.max(0.1, Math.min(1, Number(valor) || 1));
@@ -1791,14 +1794,14 @@ ipcMain.handle('ventana:opacidad', (event, valor) => {
   return mainWindow.getOpacity();
 });
 
-// ── La escala de la aplicación (Ajustes → Tamaño de la interfaz) ──
-// Para quien tiene una pantalla 4K y ve los botones diminutos, o una de 720 y
-// quiere que quepa más. Es el zoom de la página de Chromium y no un cambio de
-// tamaños en el CSS: así crece todo por igual y las cuentas del lienzo (dónde
-// cae el ratón, el zoom del lienzo) siguen cuadrando solas. Se aplica también a
-// la barra de título, que es otra página, y la vista baja con ella.
-// Se guarda en config.json: el localStorage no vale, porque la escala hace
-// falta antes de que cargue la página (si no, se vería un salto al arrancar).
+// ── The application scale (Settings → Interface size) ──
+// For whoever has a 4K screen and sees tiny buttons, or a 720 one and wants
+// more to fit. It is Chromium's page zoom and not a change of sizes in the
+// CSS: that way everything grows equally and the canvas math (where the
+// mouse lands, the canvas zoom) keeps adding up by itself. It is also applied
+// to the title bar, which is another page, and the view moves down with it.
+// It is saved in config.json: localStorage will not do, because the scale is
+// needed before the page loads (otherwise a jump would be seen at startup).
 let escalaApp = 1;
 const ESCALA_MIN = 0.5, ESCALA_MAX = 2;
 function leeEscalaGuardada() {
@@ -1832,10 +1835,10 @@ ipcMain.handle('ventana:escala', (event, valor, guardar) => {
 });
 ipcMain.handle('ventana:escala-lee', () => escalaApp);
 
-// Mover la ventana fijada: sin barra de título no hay de dónde agarrarla, así
-// que la aplicación avisa cuando se pulsa en una zona vacía de su barra de
-// arriba y aquí se sigue al puntero hasta que se suelta. (Las zonas de
-// arrastre de Windows, -webkit-app-region, no valen dentro de la vista.)
+// Moving the pinned window: without a title bar there is nothing to grab it
+// by, so the application signals when an empty area of its top bar is pressed
+// and here the pointer is followed until it is released. (Windows' drag
+// regions, -webkit-app-region, do not work inside the view.)
 let arrastreVentana = null;
 function paraArrastre() {
   if (arrastreVentana) { clearInterval(arrastreVentana.reloj); arrastreVentana = null; }
@@ -1849,7 +1852,7 @@ ipcMain.on('ventana:arrastra', (event, que) => {
   const inicio = Date.now();
   arrastreVentana = {
     reloj: setInterval(() => {
-      // Por si el "soltar" no llegara nunca, no se queda enganchada.
+      // In case the "release" never arrives, it does not stay stuck.
       if (!mainWindow || Date.now() - inicio > 120000) { paraArrastre(); return; }
       const p = screen.getCursorScreenPoint();
       mainWindow.setPosition(x + p.x - c.x, y + p.y - c.y);
@@ -1859,8 +1862,8 @@ ipcMain.on('ventana:arrastra', (event, que) => {
 
 ipcMain.handle('start-google-login', async () => {
   logToFile('IPC Call: start-google-login');
-  // Sin credenciales no se abre nada: más vale decirlo con todas las letras que
-  // mandar al usuario a una página de Google que va a fallar sin explicación.
+  // Without credentials nothing is opened: better to say it in plain words than
+  // send the user to a Google page that will fail without explanation.
   if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) {
     return {
       ok: false,
@@ -1872,14 +1875,14 @@ ipcMain.handle('start-google-login', async () => {
   }
   authNonce = require('crypto').randomBytes(24).toString('hex');
   startAuthServer();
-  // Se va directo a Google en vez de pasar por la página de Firebase: ese
-  // rodeo era justo lo que impedía obtener el token de refresco.
+  // It goes straight to Google instead of through the Firebase page: that
+  // detour was exactly what prevented getting the refresh token.
   shell.openExternal(urlDeAutorizacion(false));
   return { ok: true };
 });
 
-// Renovar el permiso de Drive sin molestar al usuario. La aplicación llama aquí
-// cuando Drive contesta 401, y sigue trabajando con el permiso nuevo.
+// Renew the Drive permission without bothering the user. The application
+// calls here when Drive answers 401, and keeps working with the new permission.
 ipcMain.handle('google-refresh-access', async () => {
   const refresco = leeRefresco();
   if (!refresco) return { ok: false, reason: 'sin-refresco' };
@@ -1891,30 +1894,32 @@ ipcMain.handle('google-refresh-access', async () => {
       grant_type: 'refresh_token',
     });
     logToFile('OAuth: permiso de Drive renovado en silencio.');
-    // Se devuelve tambien el carnet firmado, no solo el permiso de Drive.
-    // Google lo incluye en el refresco porque entre los permisos va `openid`,
-    // y es lo unico con lo que la aplicacion puede volver a identificarse ante
-    // Firebase al arrancar sin pedirle nada a nadie.
+    // The signed ID card is returned too, not just the Drive permission.
+    // Google includes it in the refresh because `openid` is among the
+    // permissions, and it is the only thing with which the application can
+    // identify itself to Firebase again at startup without asking anyone.
     return { ok: true, accessToken: tok.access_token, idToken: tok.id_token || null, expiresIn: tok.expires_in || 3600 };
   } catch (err) {
     logToFile(`OAuth: no se pudo renovar — ${err.message}`);
-    // Si Google dice que el papel ya no vale (revocado, contraseña cambiada, o
-    // caducado por tener la app en modo de prueba), se tira y se pedirá sesión.
+    // If Google says the slip is no longer valid (revoked, password changed, or
+    // expired because the app is in test mode), it is discarded and a session
+    // will be requested.
     if (/invalid_grant|expired|revoked/i.test(err.message)) { olvidaLlave(refresco); borraRefresco(); }
     return { ok: false, reason: err.message };
   }
 });
 
-// ¿Hay guardado un permiso con el que renovar? Lo pregunta la aplicación al
-// arrancar, para saber si puede reconectarse sola.
+// Is there a saved permission to renew with? The application asks this at
+// startup, to know whether it can reconnect by itself.
 ipcMain.handle('google-has-refresh', async () => ({ ok: !!leeRefresco() }));
 
-// Recuperar la sesión entera (perfil incluido) con la llave guardada en el
-// disco. El perfil de la página vive en su localStorage, que va atado al
-// puerto: si Oddinote arrancaba en otro puerto (el 38471 ocupado por otra
-// copia abierta o por la versión de prueba), la página no encontraba el
-// perfil y parecía que se había cerrado la sesión, aunque la llave seguía
-// aquí. El usuario: «siempre que abro la aplicación se me sale de mi cuenta».
+// Recover the whole session (profile included) with the key saved on
+// disk. The page's profile lives in its localStorage, which is tied to the
+// port: if Oddinote started on another port (38471 taken by another open
+// copy or by the test version), the page did not find the profile and it
+// looked like the session had been closed, although the key was still
+// here. Reported: «every time I open the application it signs me out of my
+// account».
 ipcMain.handle('google-recupera-sesion', async () => {
   const refresco = leeRefresco();
   if (!refresco || !GOOGLE_CLIENT_ID) return { ok: false, reason: 'sin-refresco' };
@@ -1940,20 +1945,20 @@ ipcMain.handle('google-recupera-sesion', async () => {
   }
 });
 
-// ── Foto del lienzo ──
+// ── Canvas photo ──
 //
-// Se captura la ventana de verdad y se recorta al trozo que ocupa el lienzo, en
-// vez de redibujar el contenido en un <canvas>. Redibujarlo obliga a arrastrar
-// una libreria que reinterpreta el CSS por su cuenta, y lo que sale nunca es
-// exactamente lo que habia en pantalla: las sombras, las tipografias y los
-// degradados salen aproximados. Aqui lo que se guarda es literalmente lo que se
-// estaba viendo, que es lo que se pide cuando se pide una captura.
+// The real window is captured and cropped to the piece the canvas occupies,
+// instead of redrawing the content in a <canvas>. Redrawing forces dragging
+// in a library that reinterprets the CSS on its own, and what comes out is
+// never exactly what was on screen: shadows, typefaces and gradients come
+// out approximate. Here what is saved is literally what was being seen,
+// which is what is asked for when a capture is requested.
 ipcMain.handle('capturar-lienzo', async (evt, recorte) => {
   try {
     if (!mainWindow) return { ok: false, motivo: 'sin-ventana' };
 
-    // Los numeros vienen del navegador en pixeles CSS y capturePage los quiere
-    // enteros; medio pixel de mas y Electron devuelve una imagen vacia.
+    // The numbers come from the browser in CSS pixels and capturePage wants
+    // integers; half a pixel too much and Electron returns an empty image.
     const rect = {
       x: Math.max(0, Math.round(recorte.x)),
       y: Math.max(0, Math.round(recorte.y)),
@@ -1966,7 +1971,7 @@ ipcMain.handle('capturar-lienzo', async (evt, recorte) => {
 
     const sugerido = 'odinote-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.png';
     const destino = await dialog.showSaveDialog(mainWindow, {
-      // Los textos vienen del renderer, en el idioma de la aplicación.
+      // The texts come from the renderer, in the application's language.
       title: (recorte && recorte.titulo) || 'Guardar la captura',
       defaultPath: path.join(app.getPath('pictures'), sugerido),
       filters: [{ name: (recorte && recorte.tipo) || 'Imagen PNG', extensions: ['png'] }],
@@ -1982,11 +1987,11 @@ ipcMain.handle('capturar-lienzo', async (evt, recorte) => {
   }
 });
 
-// Cerrar sesión: se borra el papel de este equipo.
+// Sign out: the slip on this machine is deleted.
 ipcMain.handle('google-sign-out', async () => { borraRefresco(); return { ok: true }; });
 
-// Descarga el instalador (.exe) del último release y lo lanza, para actualizar
-// sin que el usuario tenga que ir a GitHub. Devuelve { ok } o { ok:false, error }.
+// Downloads the installer (.exe) of the latest release and launches it, to
+// update without the user having to go to GitHub. Returns { ok } or { ok:false, error }.
 ipcMain.handle('download-and-run-update', async (event, { url, fileName }) => {
   logToFile(`IPC Call: download-and-run-update ${url}`);
   try {
@@ -2001,7 +2006,7 @@ ipcMain.handle('download-and-run-update', async (event, { url, fileName }) => {
     const response = await net.fetch(url, { redirect: 'follow' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-    // Descarga en streaming para poder informar el progreso
+    // Streaming download so progress can be reported
     const total = Number(response.headers.get('content-length')) || 0;
     const reader = response.body.getReader();
     const chunks = [];
@@ -2018,9 +2023,9 @@ ipcMain.handle('download-and-run-update', async (event, { url, fileName }) => {
     fs.writeFileSync(destPath, Buffer.concat(chunks.map(c => Buffer.from(c))));
     logToFile(`Update installer saved to ${destPath}, launching...`);
 
-    // Lanzar el instalador y cerrar la app para que pueda reemplazar los archivos
+    // Launch the installer and close the app so it can replace the files
     const opened = await shell.openPath(destPath);
-    if (opened) throw new Error(opened); // openPath devuelve string de error si falla
+    if (opened) throw new Error(opened); // openPath returns an error string if it fails
     setTimeout(() => app.quit(), 1200);
     return { ok: true };
   } catch (err) {
@@ -2030,24 +2035,26 @@ ipcMain.handle('download-and-run-update', async (event, { url, fileName }) => {
 });
 
 
-// ── Actualizarse sola (1.2.2) ──
+// ── Updating itself (1.2.2) ──
 //
-// Lo pidió el usuario: que Oddinote se actualice sin ir a GitHub. Desde la
-// 1.2.2 Windows se reparte con un instalador (Oddinote-Setup-….exe, NSIS de
-// electron-builder, por usuario y sin pedir administrador). La aplicación
-// mira GitHub (app.jsx, con src/actualizacion-logica.js), y aquí:
-//   · actualiza:descarga baja el instalador a userData/actualizaciones y
-//     comprueba su huella sha256 con la que publica GitHub: si no cuadra, se
-//     tira. Nunca se ejecuta algo que no sea exactamente lo publicado.
-//   · actualiza:instala lo lanza en silencio (/S) al momento con
-//     --force-run, que vuelve a abrir Oddinote al terminar, o lo deja para
-//     cuando se cierre la aplicación (will-quit, abajo). Si esta copia no se
-//     instaló con el instalador (el zip de antes), se abre el instalador
-//     normal: así se pasa de una vez al sistema nuevo.
-// Las notas no se tocan: viven en userData, fuera de la carpeta del programa.
+// Requested by users: that Oddinote update without going to GitHub. Since
+// 1.2.2 Windows is distributed with an installer (Oddinote-Setup-….exe, NSIS
+// from electron-builder, per user and without asking for administrator). The
+// application checks GitHub (app.jsx, with src/actualizacion-logica.js), and
+// here:
+//   · actualiza:descarga downloads the installer to userData/actualizaciones
+//     and checks its sha256 fingerprint against the one GitHub publishes: if
+//     it does not match, it is discarded. Nothing that is not exactly what was
+//     published is ever run.
+//   · actualiza:instala launches it silently (/S) right away with
+//     --force-run, which reopens Oddinote when done, or leaves it for when the
+//     application is closed (will-quit, below). If this copy was not installed
+//     with the installer (the old zip), the normal installer is opened: that
+//     is how the switch to the new system happens in one go.
+// The notes are not touched: they live in userData, outside the program folder.
 let actualizacionPendiente = null;
 const esInstalada = () => fs.existsSync(path.join(path.dirname(process.execPath), 'Uninstall Odinote.exe'));
-// La pre-release y el código suelto no se actualizan: son para probar.
+// The pre-release and loose code do not update: they are for testing.
 const esDePrueba = () => !app.isPackaged || /-pre/i.test(path.basename(process.execPath));
 
 ipcMain.handle('actualiza:info', async () => ({ instalada: esInstalada(), prueba: esDePrueba(), so: process.platform }));
@@ -2061,7 +2068,7 @@ ipcMain.handle('actualiza:descarga', async (event, { url, nombre, sha256 }) => {
     const crypto = require('crypto');
     const carpeta = path.join(app.getPath('userData'), 'actualizaciones');
     fs.mkdirSync(carpeta, { recursive: true });
-    // Lo de veces anteriores sobra: cada instalador pesa más de cien megas.
+    // What is left from earlier times is surplus: each installer weighs over a hundred megabytes.
     for (const f of fs.readdirSync(carpeta)) { try { fs.unlinkSync(path.join(carpeta, f)); } catch (e) {} }
     const destino = path.join(carpeta, String(nombre || 'Oddinote-Setup.exe').replace(/[^a-zA-Z0-9._-]/g, '_'));
     const resp = await net.fetch(url, { redirect: 'follow' });
@@ -2101,7 +2108,7 @@ ipcMain.handle('actualiza:instala', async (event, { ruta, ahora }) => {
     if (!ruta || path.dirname(path.resolve(ruta)) !== path.resolve(carpeta) || !fs.existsSync(ruta)) throw new Error('instalador no encontrado');
     const { spawn } = require('child_process');
     if (!esInstalada()) {
-      // El zip de antes: el instalador normal, que se ve, y se cierra esta copia.
+      // The old zip: the normal installer, which is visible, and this copy is closed.
       logToFile('Actualización: esta copia no viene del instalador; se abre el instalador normal.');
       spawn(ruta, [], { detached: true, stdio: 'ignore' }).unref();
       setTimeout(() => app.quit(), 800);
@@ -2122,11 +2129,11 @@ ipcMain.handle('actualiza:instala', async (event, { ruta, ahora }) => {
   }
 });
 
-// ── Los datos de un enlace de YouTube, Spotify, SoundCloud o CodePen ──
-// Título, autor y portada (oEmbed) para la tarjeta del nodo de enlace
-// (src/EnlaceServicio.jsx). Desde aquí porque varios de esos servicios no
-// dejan que una página se los pida (CORS). Solo a esos cuatro: no es un
-// pasadizo para pedir cualquier dirección desde el programa.
+// ── The data of a YouTube, Spotify, SoundCloud or CodePen link ──
+// Title, author and cover (oEmbed) for the link node's card
+// (src/EnlaceServicio.jsx). From here because several of those services do
+// not let a page request them (CORS). Only for those four: it is not a
+// passage to request any address from the program.
 const PROVEEDORES_OEMBED = ['https://www.youtube.com/oembed?', 'https://open.spotify.com/oembed?', 'https://soundcloud.com/oembed?', 'https://codepen.io/api/oembed?'];
 ipcMain.handle('enlace:oembed', async (event, url) => {
   try {
@@ -2141,8 +2148,8 @@ ipcMain.handle('enlace:oembed', async (event, url) => {
   }
 });
 
-// Al cerrar: si quedó una actualización lista, se instala en silencio. Sin
-// --force-run: el usuario cerró la aplicación y no hay que abrírsela otra vez.
+// On closing: if an update was left ready, it is installed silently. Without
+// --force-run: the user closed the application and it should not be opened again.
 app.on('will-quit', () => {
   if (!actualizacionPendiente) return;
   try {
@@ -2153,10 +2160,10 @@ app.on('will-quit', () => {
   actualizacionPendiente = null;
 });
 
-// Una sola Oddinote abierta a la vez (la de diario): abrirla otra vez trae al
-// frente la que ya estaba, en vez de arrancar una segunda copia que, sin el
-// puerto 38471, salía sin la sesión de Google. La versión de prueba no lo
-// pide, para poder tenerla abierta junto a la de diario.
+// Only one Oddinote open at a time (the daily one): opening it again brings
+// the one that was already there to the front, instead of starting a second
+// copy that, without port 38471, came out without the Google session. The
+// test version does not ask for it, so it can be open alongside the daily one.
 if (!ES_PRUEBA && !app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -2187,8 +2194,8 @@ app.on('window-all-closed', () => {
   if (serverInstance) {
     serverInstance.close();
   }
-  // También en Mac: Oddinote es una sola ventana con su servidor local, y
-  // volver a crearla al pulsar el Dock duplicaría todo lo que se prepara al
-  // abrir. Cerrar la ventana es salir, como en Windows.
+  // On Mac too: Oddinote is a single window with its local server, and
+  // creating it again when clicking the Dock would duplicate everything that
+  // is prepared on opening. Closing the window is quitting, as on Windows.
   app.quit();
 });

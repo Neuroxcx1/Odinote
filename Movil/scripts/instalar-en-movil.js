@@ -1,13 +1,13 @@
 // =====================================================
-// Oddinote para Android — meter el APK en un teléfono enchufado
+// Oddinote for Android — put the APK on a plugged-in phone
 //
-// Esto es el equivalente al Start-Process del escritorio: compilar y no poder
-// probarlo no sirve de nada. Con el móvil conectado por USB tarda segundos, y
-// evita el baile de subir el archivo a Drive, bajarlo en el teléfono y
-// buscarlo en la carpeta de descargas cada vez que se cambia una línea.
+// This is the equivalent of the desktop's Start-Process: building and not
+// being able to test it is useless. With the phone connected by USB it takes
+// seconds, and it avoids the dance of uploading the file to Drive, downloading
+// it on the phone and finding it in the downloads folder every time a line changes.
 //
-// Si no hay teléfono a mano no es un error: el APK está hecho y se puede pasar
-// a mano. Por eso aquí solo se avisa y se sale en paz.
+// If there is no phone at hand it isn't an error: the APK is built and can be
+// passed over by hand. So here it only warns and exits peacefully.
 // =====================================================
 
 const fs = require('fs');
@@ -33,9 +33,9 @@ if (!fs.existsSync(apk)) {
   process.exit(1);
 }
 
-// "adb devices" lista una cabecera y luego un teléfono por línea. Solo cuentan
-// los que dicen "device": un "unauthorized" es el móvil esperando a que se
-// acepte el aviso de depuración en su pantalla, y un "offline" es el cable.
+// "adb devices" lists a header and then one phone per line. Only those that
+// say "device" count: an "unauthorized" is the phone waiting for the debugging
+// prompt to be accepted on its screen, and an "offline" is the cable.
 const lista = spawnSync(adb, ['devices'], { encoding: 'utf8' });
 const lineas = (lista.stdout || '').split('\n').slice(1).map(l => l.trim()).filter(Boolean);
 const listos = lineas.filter(l => /\bdevice$/.test(l));
@@ -62,8 +62,8 @@ const r = spawnSync(adb, ['install', '-r', apk], { encoding: 'utf8' });
 const salida = (r.stdout || '') + (r.stderr || '');
 console.log(salida.trim());
 
-// El fallo típico al pasar de un APK a otro firmado con distinta clave. Android
-// lo cuenta con un nombre que no dice nada, así que se traduce.
+// The typical failure when going from one APK to another signed with a
+// different key. Android reports it with a name that says nothing, so it is translated.
 if (/INSTALL_FAILED_UPDATE_INCOMPATIBLE|signatures do not match/i.test(salida)) {
   console.log('');
   console.log('Ya hay un Oddinote instalado firmado con otra clave. Hay que desinstalar');

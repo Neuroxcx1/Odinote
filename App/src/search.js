@@ -1,21 +1,22 @@
 // =====================================================
-// Odinote — búsqueda global (window.OdiSearch)
+// Odinote — global search (window.OdiSearch)
 //
-// El buscador del lienzo solo mira los nodos del lienzo que tienes delante:
-// una nota metida en un tablero anidado a cuatro niveles era, en la práctica,
-// irrecuperable. Esto recorre TODOS los proyectos y TODOS sus tableros
-// anidados, y devuelve además la ruta de cada resultado para poder ir hasta él.
+// The canvas search only looks at the nodes of the canvas in front of you:
+// a note tucked into a board nested four levels deep was, in practice,
+// unrecoverable. This walks ALL the projects and ALL their nested boards,
+// and also returns the path of each result so you can go to it.
 //
-// Sin dependencias de React a propósito, para poder probarlo desde Node.
+// No React dependencies on purpose, so it can be tested from Node.
 // =====================================================
 (function () {
 
-  // Texto buscable de un nodo. No vale con JSON.stringify: mete ids, colores y
-  // coordenadas, y entonces buscar "note" o "fff" devuelve media aplicación.
-  // forDisplay=false → todos los idiomas, para BUSCAR: el usuario pudo escribir
-  //   en español y tener la interfaz en inglés.
-  // forDisplay=true  → un solo idioma, para MOSTRAR: si no, la ruta salía como
-  //   "Nuevo tablero New board" y el extracto repetía la frase dos veces.
+  // Searchable text of a node. JSON.stringify won't do: it pulls in ids,
+  // colors and coordinates, and then searching "note" or "fff" returns half
+  // the app.
+  // forDisplay=false → all languages, to SEARCH: the user may have written
+  //   in Spanish and have the interface in English.
+  // forDisplay=true  → a single language, to DISPLAY: otherwise the path came
+  //   out as "Nuevo tablero New board" and the excerpt repeated the phrase twice.
   function nodeText(item, lang, forDisplay) {
     if (!item) return '';
     const pick = (v) => {
@@ -24,7 +25,7 @@
       if (typeof v === 'object') {
         const vals = Object.values(v).filter(x => typeof x === 'string' && x);
         if (forDisplay) return v[lang] || v.es || v.en || vals[0] || '';
-        // Sin duplicados: muchas notas guardan el mismo texto en cada idioma
+        // No duplicates: many notes store the same text in every language
         return Array.from(new Set(vals)).join(' ');
       }
       return '';
@@ -33,23 +34,24 @@
       pick(item.content), pick(item.title), pick(item.text), pick(item.body),
       pick(item.label), pick(item.caption), pick(item.name), pick(item.url),
     ];
-    // Todo lo que sigue se comprueba con Array.isArray a propósito: estos
-    // campos NO siempre son listas. En una tabla, `rows` es el NÚMERO de filas,
-    // y dar por hecho que era un array reventaba el buscador entero al abrirlo.
+    // Everything that follows is checked with Array.isArray on purpose: these
+    // fields are NOT always lists. In a table, `rows` is the NUMBER of rows,
+    // and assuming it was an array blew up the whole search when opening it.
     if (Array.isArray(item.items)) {
       item.items.forEach(row => parts.push(pick(row && row.text)));
     }
-    // Celdas de una tabla: objeto { "fila,columna": { value } }
+    // Cells of a table: object { "fila,columna": { value } }
     if (item.cells && typeof item.cells === 'object') {
       Object.values(item.cells).forEach(cell => {
         if (cell && typeof cell === 'object') parts.push(pick(cell.value));
         else parts.push(pick(cell));
       });
     }
-    // Eventos de un calendario: { "año-mes-día": [{ text, lugar, notas }] }. No
-    // se buscaban, y un evento solo se encontraba con el buscador del lienzo.
-    // Su `text` puede ser cadena o { es, en } (el proyecto de ejemplo los trae
-    // así): `pick` ya sabe de las dos formas, así que aquí no puede romperse.
+    // Events of a calendar: { "año-mes-día": [{ text, lugar, notas }] }. They
+    // weren't searched, and an event could only be found with the canvas
+    // search. Its `text` can be a string or { es, en } (the example project
+    // brings them that way): `pick` already knows both forms, so it can't
+    // break here.
     if (item.events && typeof item.events === 'object') {
       Object.values(item.events).forEach(lista => {
         if (!Array.isArray(lista)) return;
@@ -58,17 +60,17 @@
         });
       });
     }
-    // Tarjetas dentro de una columna
+    // Cards inside a column
     if (Array.isArray(item.children)) {
       item.children.forEach(ch => parts.push(nodeText(ch, lang, forDisplay)));
     }
 
-    // El texto enriquecido se guarda como HTML: se quitan las etiquetas para
-    // que buscar "hambre" encuentre "<b>hambre</b>" y no falle por el marcado.
+    // Rich text is stored as HTML: the tags are stripped so that searching
+    // "hambre" finds "<b>hambre</b>" and doesn't fail because of the markup.
     return parts.join(' ').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
-  // Título legible de un lienzo, para construir la ruta.
+  // Readable title of a canvas, to build the path.
   function canvasTitle(canvas, lang) {
     if (!canvas) return '';
     const t = canvas.title;
@@ -77,15 +79,15 @@
     return '';
   }
 
-  // Recorre un proyecto entero: su lienzo raíz y, siguiendo el canvasId de cada
-  // nodo "board", todos los tableros anidados. Devuelve la ruta de cada lienzo.
-  // El Set corta los ciclos, que un tablero mal enlazado podría provocar.
+  // Walks a whole project: its root canvas and, following the canvasId of each
+  // "board" node, all the nested boards. Returns the path of each canvas.
+  // The Set cuts cycles, which a badly linked board could cause.
   function walkProject(canvases, rootId, rootLabel, lang) {
     const pages = [];
     const seen = new Set();
-    // trail  = nombres, para enseñar la ruta al usuario
-    // trailIds = la cadena de canvasId, que es lo que hace falta para poder
-    //            plantarse en ese tablero (la pila de navegación del lienzo)
+    // trail  = names, to show the path to the user
+    // trailIds = the chain of canvasId, which is what is needed to be able to
+    //            land on that board (the canvas's navigation stack)
     const visit = (id, trail, trailIds) => {
       if (!id || seen.has(id)) return;
       const canvas = canvases[id];
@@ -102,10 +104,10 @@
     return pages;
   }
 
-  // Busca `query` en todos los proyectos.
+  // Searches for `query` in all the projects.
   //   projects : [{ id, name, deleted }]
-  //   canvases : mapa plano de lienzos
-  // Devuelve [{ projectId, canvasId, itemId, type, path, snippet }]
+  //   canvases : flat map of canvases
+  // Returns [{ projectId, canvasId, itemId, type, path, snippet }]
   function searchAll({ projects, canvases, query, lang, limit }) {
     const q = (query || '').trim().toLowerCase();
     if (q.length < 2) return [];
@@ -126,8 +128,8 @@
           const text = nodeText(item, lang, false);
           const hit = text.toLowerCase().indexOf(q);
           if (hit === -1) continue;
-          // El extracto se saca del texto en un solo idioma; si la coincidencia
-          // estaba en otro, se enseña el principio en vez de un trozo raro.
+          // The excerpt is taken from the text in a single language; if the match
+          // was in another, the beginning is shown instead of an odd piece.
           const shown = nodeText(item, lang, true) || text;
           const at = shown.toLowerCase().indexOf(q);
           out.push({
@@ -138,8 +140,8 @@
             type: item.type || 'note',
             path: page.path,
             snippet: makeSnippet(shown, at === -1 ? 0 : at, q.length),
-            // Nombre limpio del nodo, desde el principio: es lo que se pone
-            // como texto del enlace, donde el extracto con contexto quedaba mal.
+            // Clean name of the node, from the beginning: it is what goes in as the
+            // link text, where the excerpt with context looked bad.
             label: shown.slice(0, 60).trim(),
           });
           if (out.length >= max) return out;
@@ -149,16 +151,16 @@
     return out;
   }
 
-  // Trozo de texto alrededor de la coincidencia, para que se vea en contexto.
+  // A piece of text around the match, so it is seen in context.
   function makeSnippet(text, at, len) {
     const before = Math.max(0, at - 30);
     const after = Math.min(text.length, at + len + 40);
     return (before > 0 ? '…' : '') + text.slice(before, after) + (after < text.length ? '…' : '');
   }
 
-  // Localiza un nodo por su id y devuelve cómo llegar hasta él: el proyecto y
-  // la cadena de tableros. Lo usan los enlaces, que solo guardan el id del
-  // destino — así siguen funcionando aunque el nodo se mueva de tablero.
+  // Locates a node by its id and returns how to get to it: the project and
+  // the chain of boards. Links use it, since they only store the destination's
+  // id — so they keep working even if the node moves to another board.
   function locate({ projects, canvases, itemId, canvasId, lang }) {
     if (!itemId) return null;
     for (const project of (projects || [])) {
@@ -167,7 +169,7 @@
         ? (project.name[lang] || project.name.es || project.name.en || Object.values(project.name)[0])
         : project.name) || '';
       for (const page of walkProject(canvases, project.id, rootLabel, lang)) {
-        // Si el enlace recordaba el lienzo, se comprueba primero ese
+        // If the link remembered the canvas, that one is checked first
         if (canvasId && page.canvasId !== canvasId) {
           const canvas = canvases[page.canvasId];
           const items = Array.isArray(canvas && canvas.items) ? canvas.items : [];

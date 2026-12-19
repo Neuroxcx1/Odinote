@@ -1,29 +1,29 @@
 // =====================================================
-// Odinote — la corona de patrocinador
+// Odinote — the sponsor crown
 //
-// Dibujada a mano y no sacada de la tipografía de iconos a propósito: el
-// archivo de iconos que viaja con la app es un recorte, y si "crown" no
-// estuviera dentro, en la esquina del botón aparecería la palabra "crown"
-// escrita. Un SVG siempre se ve, pesa cuatro líneas y además deja elegir el
-// dorado exacto, que es justo lo que aquí importa.
+// Hand-drawn and not taken from the icon font on purpose: the
+// icon file that ships with the app is a trimmed subset, and if "crown" were not
+// inside it, the word "crown" would appear written out in the button's
+// corner. An SVG always shows, weighs four lines and also lets us pick the
+// exact gold, which is precisely what matters here.
 //
-// Hay dos formas de sacarla:
+// There are two ways to render it:
 //
-//   · `<window.Corona />` — el dibujo suelto, para meterlo donde sea.
-//   · `<window.CoronaBoton />` — el botón dorado de la barra, que es lo que
-//     ve quien ha invitado a un café.
+//   · `<window.Corona />` — the bare drawing, to drop in anywhere.
+//   · `<window.CoronaBoton />` — the gold button on the bar, which is what
+//     someone who has bought a coffee sees.
 //
-// Quién la lleva se decide en `patrocinio.js`.
+// Who wears it is decided in `patrocinio.js`.
 // =====================================================
 
 window.Corona = function Corona({ size = 16, className = '', title, insignia = false, apagada = false }) {
-  // Como insignia va pegada a la esquina de otro botón (posición absoluta);
-  // suelta se comporta como un elemento normal y la coloca quien la use.
+  // As a badge it sticks to another button's corner (absolute position);
+  // standalone it behaves like a normal element and whoever uses it places it.
   const clases = ['corona-dibujo', insignia ? 'corona-patrocinador' : '', className]
     .filter(Boolean).join(' ');
   const texto = title || window.t('Patrocinador de Oddinote', 'Oddinote supporter');
-  // Dos degradados con nombres distintos: si compartieran id, el primero que
-  // se pintara mandaria sobre el otro y la corona apagada saldria dorada.
+  // Two gradients with distinct names: if they shared an id, the first one
+  // painted would win over the other and the dimmed crown would come out gold.
   const idTinta = apagada ? 'odi-corona-gris' : 'odi-corona-oro';
   const tintas = apagada
     ? { alto: '#B9B4B0', medio: '#8E8A8E', bajo: '#6E6A6E', borde: '#4A474A', piedra: '#E6E3E0' }
@@ -39,8 +39,8 @@ window.Corona = function Corona({ size = 16, className = '', title, insignia = f
             <stop offset="100%" stopColor={tintas.bajo} />
           </linearGradient>
         </defs>
-        {/* Cuerpo: los tres picos y la base, de una sola pieza para que el
-            borde la recorra entera y no se vean costuras entre partes. */}
+        {/* Body: the three peaks and the base, in a single piece so the
+            border runs all the way around and no seams show between parts. */}
         <path
           d="M3 8.5 L7 12.5 L12 4.5 L17 12.5 L21 8.5 L19.4 18.5 L4.6 18.5 Z"
           fill={'url(#' + idTinta + ')'}
@@ -48,8 +48,8 @@ window.Corona = function Corona({ size = 16, className = '', title, insignia = f
           strokeWidth="1.4"
           strokeLinejoin="round"
         />
-        {/* Las tres piedras. Puntos, no círculos con borde: a este tamaño un
-            borde las convierte en manchas. */}
+        {/* The three stones. Dots, not circles with a border: at this size a
+            border turns them into smudges. */}
         <circle cx="7" cy="12.2" r="1.15" fill={tintas.piedra} />
         <circle cx="12" cy="9.3" r="1.15" fill={tintas.piedra} />
         <circle cx="17" cy="12.2" r="1.15" fill={tintas.piedra} />
@@ -58,21 +58,20 @@ window.Corona = function Corona({ size = 16, className = '', title, insignia = f
   );
 };
 
-// El botón que se ve en la barra. Solo lo pinta quien tiene la corona, así que
-// no hay que enseñárselo a nadie más ni explicar nada: quien lo ve, lo ha
-// pagado.
+// The button shown on the bar. Only someone who has the crown gets it painted, so
+// there is nothing to show anyone else or explain: whoever sees it, paid for it.
 //
-// Que sea un botón y no una insignia pegada al perfil es deliberado: una marca
-// de tres píxeles en una esquina no la ve nadie, y lo que se compra aquí es
-// precisamente que se vea. El brillo respira despacio en vez de parpadear —
-// un parpadeo en una barra de herramientas cansa a los diez minutos.
+// That it is a button and not a badge stuck to the profile is deliberate: a
+// three-pixel mark in a corner goes unnoticed, and what is bought here is
+// precisely being noticed. The glow breathes slowly instead of blinking —
+// blinking on a toolbar gets tiring after ten minutes.
 //
-// Abre la ventana en los dos estados, y esto es lo importante: con la corona
-// encendida antes solo sacaba un aviso de agradecimiento y ahí se acababa. Un
-// botón que da las gracias y no hace nada más está roto — se pulsa una vez, se
-// lee el mensaje y no se vuelve a tocar, así que quien había pagado no llegaba
-// nunca al sitio donde se cambia el cursor, que es justo lo que había pagado.
-// Las gracias siguen estando, dentro de la ventana, que es donde no estorban.
+// It opens the window in both states, and this is the important part: with the crown
+// on, it used to only show a thank-you notice and that was it. A
+// button that says thanks and does nothing else is broken — you press it once, read the
+// message and never touch it again, so whoever had paid never got to
+// the place where the cursor is changed, which is exactly what they had paid for.
+// The thanks are still there, inside the window, where they don't get in the way.
 window.CoronaBoton = function CoronaBoton({ activo = false, onAbrir, size = 19 }) {
   const cosmeticos = window.t(
     'Tus cosméticos de patrocinador: elige tu cursor',
@@ -91,9 +90,9 @@ window.CoronaBoton = function CoronaBoton({ activo = false, onAbrir, size = 19 }
       aria-label={texto}
       onClick={() => {
         window.playAudioTone && window.playAudioTone('click');
-        // Encendida lleva al taller —el cursor— y apagada a lo que se consigue
-        // y al panel para reclamar una donación ya hecha. Es la misma ventana:
-        // ella sabe cuál de las dos caras toca enseñar.
+        // When on it leads to the workshop —the cursor— and when off to what you get
+        // and to the panel for claiming a donation already made. It is the same window:
+        // it knows which of the two faces to show.
         onAbrir && onAbrir();
       }}
     >
@@ -102,36 +101,36 @@ window.CoronaBoton = function CoronaBoton({ activo = false, onAbrir, size = 19 }
   );
 };
 
-// ── "Doné y no veo mi corona" ──
+// ── "I donated and don't see my crown" ──
 //
-// En Ko-fi se paga con el correo de PayPal o de la tarjeta, y muy a menudo no
-// es el de Google: un Hotmail de toda la vida, un Yahoo del instituto. Esa
-// persona ha pagado, no ve nada, y el programa no puede adivinarlo solo.
+// On Ko-fi you pay with your PayPal or card email, and very often it
+// isn't the Google one: an old Hotmail, a school-days Yahoo. That person
+// has paid, sees nothing, and the program can't guess it on its own.
 //
-// Aquí dice con qué correo pagó y el servidor mira si esa donación existe y
-// está sin reclamar. Va plegado porque a quien no le hace falta no debe
-// estorbarle, y quien lo necesita lo busca.
+// Here they say which email they paid with and the server checks whether that donation exists and
+// is unclaimed. It is collapsed because whoever doesn't need it shouldn't be
+// bothered, and whoever does need it will look for it.
 //
-// ── Dos cosas que antes estaban mal ──
+// ── Two things that used to be wrong ──
 //
-// No se enseña sin sesión de Google. El servidor exige un identificador
-// firmado por Google, así que sin sesión este panel solo servía para llevar a
-// alguien a un formulario que iba a rechazarle sin que hubiera hecho nada mal
-// —y encima con un mensaje sobre "verificar tu identidad" que no explicaba
-// qué hacer—. Si no hay sesión, aquí no hay nada: primero se entra.
+// It isn't shown without a Google session. The server requires an identifier
+// signed by Google, so without a session this panel only served to send
+// someone to a form that was going to reject them through no fault of their own
+// —and with a message about "verifying your identity" that didn't explain
+// what to do—. If there is no session, there is nothing here: sign in first.
 //
-// Y no se pide el importe. Se pedía como prueba de que la donación era tuya,
-// pero a los tres días nadie recuerda si fueron 3 o 5, el recibo se perdió, y
-// Ko-fi cobra en la moneda de quien paga. Esa prueba dejaba fuera sobre todo a
-// los donantes de verdad. Ahora basta el correo, y se comprueba solo en cuanto
-// está escrito: un botón más era un paso más para llegar al mismo sitio.
+// And the amount is no longer requested. It was asked for as proof that the donation was yours,
+// but three days later nobody remembers whether it was 3 or 5, the receipt is lost, and
+// Ko-fi charges in the payer's currency. That proof mostly shut out
+// real donors. Now the email is enough, and it is checked on its own as soon as
+// it is typed: one more button was one more step to get to the same place.
 window.PanelReclamo = function PanelReclamo({ onConcedida }) {
   const { useState, useEffect, useRef } = React;
   const P = window.Patrocinio;
 
-  // ¿Hay sesión de Google? Se pregunta al montar y se sigue escuchando: quien
-  // entra con su cuenta teniendo esta ventana abierta ve aparecer el panel sin
-  // tener que cerrarla y volver.
+  // Is there a Google session? We ask on mount and keep listening: someone
+  // who signs in with their account while this window is open sees the panel appear without
+  // having to close it and come back.
   const [haySesion, setHaySesion] = useState(() => !!(P && P.haySesion && P.haySesion()));
   useEffect(() => {
     if (!P || !P.vigilaSesion) return;
@@ -144,18 +143,18 @@ window.PanelReclamo = function PanelReclamo({ onConcedida }) {
   const [tardando, setTardando] = useState(false);
   const [aviso, setAviso] = useState(null);
 
-  // Lo que ya se preguntó, para no repetir la misma pregunta en cada tecla que
-  // se toca después. Y una petición en vuelo a la vez: como se dispara sola,
-  // sin esto un correo escrito despacio saldría tres veces.
+  // What has already been asked, so the same question isn't repeated on every key
+  // touched afterwards. And one request in flight at a time: since it fires on its own,
+  // without this an email typed slowly would go out three times.
   const contestados = useRef({});
   const enCurso = useRef(false);
   const reloj = useRef(null);
   const relojLento = useRef(null);
 
-  // Un mensaje por cada motivo. El del servidor no distingue entre "no existe"
-  // y "ya es de otro" en todos los casos a propósito —decirlo sería una forma
-  // de averiguar quién ha donado—, así que aquí se explica lo que la persona
-  // puede hacer.
+  // One message per reason. The server's doesn't distinguish between "doesn't exist"
+  // and "already belongs to someone else" in every case, on purpose —saying so would be a way
+  // of finding out who has donated—, so here we explain what the person
+  // can do.
   const MENSAJES = {
     'ya-reclamado': window.t(
       'Esa donación ya está vinculada a otra cuenta.',
@@ -163,18 +162,18 @@ window.PanelReclamo = function PanelReclamo({ onConcedida }) {
     'es-el-mismo': window.t(
       'Ese es el correo con el que ya has entrado. Si hubiera una donación a su nombre, ya tendrías la corona.',
       'That is the email you signed in with. If there were a donation under it, you would already have the crown.'),
-    // Este mensaje salía antes como 'hay que iniciar sesión' a alguien que
-    // estaba viendo 'Conectado mediante Google' dos centímetros más arriba, lo
-    // cual es de locos. No es que no haya entrado: es que la sesión ante
-    // Firebase, que es otra cosa, se ha perdido. Ahora se dice lo que pasa y
-    // qué hacer.
+    // This message used to come out as 'you need to sign in' to someone who
+    // was looking at 'Connected via Google' two centimeters above, which
+    // is absurd. It isn't that they haven't signed in: it's that the Firebase
+    // session, which is a different thing, has been lost. Now it says what is happening and
+    // what to do.
     'sin-sesion': window.t(
       'Oddinote no consigue identificarte ante Google en este momento. Cierra sesión aquí abajo, vuelve a entrar y prueba otra vez.',
       'Oddinote cannot verify your Google identity right now. Sign out below, sign back in and try again.'),
     'correo-invalido': window.t('Ese correo no parece un correo.', 'That does not look like an email.'),
-    // Este no lo vería nunca quien usa el programa: sale solo si la función
-    // del servidor es anterior a la versión que dejó de pedir el importe. Se
-    // dice lo que pasa en vez de un 'algo falló' que no lleva a ninguna parte.
+    // Someone using the program would never see this: it only appears if the server
+    // function predates the version that stopped asking for the amount. It
+    // says what is happening instead of a 'something failed' that leads nowhere.
     'importe-invalido': window.t(
       'El servidor todavía pide el importe. Falta desplegar la versión nueva de la función.',
       'The server still asks for the amount. The new function version has not been deployed yet.'),
@@ -188,9 +187,9 @@ window.PanelReclamo = function PanelReclamo({ onConcedida }) {
     'error': window.t('Algo falló. Inténtalo más tarde.', 'Something went wrong. Try again later.'),
   };
 
-  // Deliberadamente flojo: aquí no se valida el correo de nadie, solo se decide
-  // cuándo merece la pena preguntar al servidor. Quien escribe "ana@" todavía
-  // no ha terminado.
+  // Deliberately loose: nobody's email is validated here, it only decides
+  // when it is worth asking the server. Someone typing "ana@" hasn't
+  // finished yet.
   const pareceCorreo = (c) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(c || '').trim());
 
   const comprueba = (valor, insistiendo) => {
@@ -204,9 +203,9 @@ window.PanelReclamo = function PanelReclamo({ onConcedida }) {
     setAviso(null);
     setTardando(false);
 
-    // El aviso de que está tardando. La espera puede irse a veinte segundos
-    // cuando la función del servidor lleva rato apagada y tiene que encenderse,
-    // y una pantalla quieta durante veinte segundos parece una pantalla rota.
+    // The notice that it is taking a while. The wait can reach twenty seconds
+    // when the server function has been off for a while and has to start up,
+    // and a frozen screen for twenty seconds looks like a broken screen.
     clearTimeout(relojLento.current);
     relojLento.current = setTimeout(() => setTardando(true), 6000);
 
@@ -223,18 +222,18 @@ window.PanelReclamo = function PanelReclamo({ onConcedida }) {
       setAviso({
         bien: false,
         texto: MENSAJES[r.motivo] || MENSAJES.error,
-        // Volver a preguntar solo tiene sentido cuando la respuesta puede
-        // cambiar: la donación que aún no ha llegado, la red que falló. Que
-        // una donación sea de otro no va a cambiar por insistir.
+        // Asking again only makes sense when the answer can
+        // change: the donation that hasn't arrived yet, the network that failed. That
+        // a donation belongs to someone else won't change by insisting.
         seArregla: r.motivo === 'no-cuadra' || r.motivo === 'sin-conexion' ||
                    r.motivo === 'demasiadas' || r.motivo === 'error',
       });
     });
   };
 
-  // Se comprueba solo, poco después de dejar de escribir. Novecientos
-  // milisegundos: menos y salta a mitad de un correo escrito despacio, más y
-  // parece que no hace nada.
+  // It checks on its own, shortly after you stop typing. Nine hundred
+  // milliseconds: less and it fires in the middle of a slowly typed email, more and
+  // it looks like it does nothing.
   useEffect(() => {
     clearTimeout(reloj.current);
     const c = correo.trim().toLowerCase();
@@ -245,7 +244,7 @@ window.PanelReclamo = function PanelReclamo({ onConcedida }) {
 
   useEffect(() => () => { clearTimeout(reloj.current); clearTimeout(relojLento.current); }, []);
 
-  // Sin sesión de Google no hay panel. Ver el comentario de arriba.
+  // Without a Google session there is no panel. See the comment above.
   if (!haySesion) return null;
 
   if (!abierto) {
@@ -333,40 +332,40 @@ window.PanelReclamo = function PanelReclamo({ onConcedida }) {
   );
 };
 
-// ── La ventana de la corona ──
+// ── The crown window ──
 //
-// Tiene la suya y no comparte la del perfil, que es donde estaba antes. No es
-// una manía de orden: en la del perfil, la corona era un párrafo más entre el
-// correo y el botón de cerrar sesión, y lo que se compra con una donación es
-// precisamente que se note.
+// It has its own and doesn't share the profile's, which is where it used to be. It is not
+// a tidiness quirk: in the profile's, the crown was one more paragraph between the
+// email and the sign-out button, and what a donation buys is
+// precisely being noticed.
 //
-// Quien no tiene corona ve lo que se consigue y por dónde. Quien la tiene ve el
-// taller: aquí se cambia el cursor, que es lo que de verdad hace que el programa
-// se parezca un poco a ti.
+// Whoever has no crown sees what you get and how. Whoever has it sees the
+// workshop: this is where the cursor is changed, which is what really makes the program
+// look a bit like you.
 window.VentanaCorona = function VentanaCorona({ esPatrocinador, onCerrar, onConcedida }) {
   const { useState, useEffect, useRef } = React;
   const C = window.CursorOdinote;
 
   const [cfg, setCfg] = useState(() => (C && C.lee()) || { modo: 'color', color: '#E0A82E', imagen: null });
   const [aviso, setAviso] = useState(null);
-  // Si hay algo guardado, "El de siempre" tiene trabajo; si no, no lo tiene y
-  // se apaga. Un botón que no puede hacer nada y aun así se deja pulsar es la
-  // forma más rápida de que alguien crea que la aplicación no le responde.
+  // If something is saved, "The usual" has work to do; if not, it has none and
+  // is disabled. A button that can't do anything and still lets itself be pressed is
+  // the fastest way for someone to believe the application isn't responding.
   const [hayGuardado, setHayGuardado] = useState(() => !!(C && C.lee()));
-  // El acuse de recibo del botón de guardar, que dura lo que dura la lectura.
+  // The save button's acknowledgment, which lasts as long as it takes to read.
   const [recienGuardado, setRecienGuardado] = useState(false);
 
-  // Se va aplicando mientras se toca, no al guardar. Un cursor no se puede
-  // elegir a ciegas: hay que verlo moverse para saber si estorba.
+  // It is applied while being touched, not on save. A cursor can't be
+  // chosen blind: you have to see it move to know whether it gets in the way.
   useEffect(() => {
     if (!C || !esPatrocinador) return;
     C.aplica(cfg);
   }, [cfg, esPatrocinador]);
 
-  // Y al cerrar manda lo que hay guardado, no lo que se estuvo probando. Sin
-  // esto, quien paseaba por la rueda de color y cerraba sin guardar se quedaba
-  // con el último tono que rozó el ratón hasta reiniciar la aplicación, sin
-  // haber dicho que sí en ningún momento.
+  // And on close what is saved wins, not what was being tried out. Without
+  // this, someone wandering around the color wheel and closing without saving was left
+  // with the last shade the mouse brushed until the application restarted, without
+  // ever having said yes.
   const esPatro = useRef(esPatrocinador);
   esPatro.current = esPatrocinador;
   useEffect(() => () => {
@@ -374,8 +373,8 @@ window.VentanaCorona = function VentanaCorona({ esPatrocinador, onCerrar, onConc
     C.aplica(esPatro.current ? C.lee() : null);
   }, []);
 
-  // El acuse va en el propio botón y no en un aviso debajo: la mano está en el
-  // botón y la mirada también, así que es ahí donde hay que contestar.
+  // The acknowledgment goes on the button itself and not in a notice below: the hand is on the
+  // button and so are the eyes, so that is where to answer.
   const guardar = () => {
     C && C.guarda(cfg);
     setHayGuardado(true);
@@ -488,10 +487,10 @@ window.VentanaCorona = function VentanaCorona({ esPatrocinador, onCerrar, onConc
                 </div>
               )}
 
-              {/* Aquí había una zona para "probar" el cursor. No servía de nada:
-                  el cursor elegido se aplica a la ventana entera en cuanto se
-                  toca, así que ya se está probando en todas partes. Un recuadro
-                  que pide hacer lo que ya estás haciendo solo ocupa sitio. */}
+              {/* There used to be a zone to "try" the cursor. It was no use:
+                  the chosen cursor is applied to the whole window as soon as it
+                  is touched, so it is already being tried everywhere. A box
+                  that asks you to do what you're already doing just takes up space. */}
             </div>
 
             {aviso && (

@@ -1,62 +1,61 @@
 // =====================================================
-// Odinote — un solo selector de color para toda la aplicación
+// Odinote — a single color picker for the whole app
 //
-// Antes había cinco paletas escritas a mano, cada una en su archivo y con su
-// propio número de colores: doce para dibujar, ocho para las flechas, catorce
-// para el texto del documento, ocho para el subrayado. Ninguna dejaba elegir un
-// color que no estuviera en la lista, así que quien quería el azul de su marca
-// no lo tenía y punto.
+// Before there were five hand-written palettes, each in its own file and with its
+// own number of colors: twelve for drawing, eight for arrows, fourteen
+// for document text, eight for underlining. None let you pick a
+// color that wasn't in the list, so whoever wanted their brand's blue
+// just didn't have it.
 //
-// Ahora es al revés: unos pocos colores buenos a mano y una casilla que abre el
-// selector del sistema. Cuatro y no doce a propósito — una fila de doce
-// círculos parecidos obliga a comparar, y comparar cuesta más que elegir.
+// Now it's the other way around: a few good colors at hand and a swatch that opens the
+// system picker. Four and not twelve on purpose — a row of twelve similar
+// circles forces you to compare, and comparing costs more than choosing.
 //
-// La única excepción es el fondo del lienzo, que se queda con sus temas: ahí el
-// color no es una decisión de quien escribe, es la piel del programa.
+// The only exception is the canvas background, which keeps its themes: there
+// color isn't the writer's decision, it's the program's skin.
 //
-// Y desde el 17 de octubre de 2026, «el resto» ya no es la ventana de colores
-// de Windows: es un panel propio (PanelColorLibre, más abajo), el mismo en el
-// ordenador, la web y el teléfono. La ventana del sistema tapaba este panel, se
-// llevaba la selección del texto, no dejaba escribir un código y en Android ni
-// funcionaba.
+// And since 17 October 2026, «the rest» is no longer the Windows color
+// window: it's a panel of our own (PanelColorLibre, below), the same on
+// desktop, web and phone. The system window covered this panel, took
+// the text selection away, wouldn't let you type a code and didn't even work on Android.
 // =====================================================
 
-// Los cuatro de trazo: tinta, vino, oliva y azul. Son los de la propia
-// aplicación, así que un tablero pintado con ellos sigue pareciendo Oddinote.
+// The four stroke ones: ink, wine, olive and blue. They are the app's
+// own, so a board painted with them still looks like Oddinote.
 window.COLORES_ODINOTE = ['#1A1A1A', '#E6544F', '#90B968', '#3D5A80'];
 
-// Los cuatro de subrayar. Van aparte porque un marcador tiene que dejar leer lo
-// que hay debajo: los de arriba tapan el texto y no valen aquí.
+// The four for highlighting. They go apart because a marker has to let you read
+// what's underneath: the ones above cover the text and don't work here.
 window.COLORES_ODINOTE_SUAVES = ['#FFF3A3', '#FFC7C2', '#CFEFD6', '#CDE9FF'];
 
-// El blanco va el primero de los de fondo. Sin él no hay forma de devolver una
-// nota a su aspecto normal: el más claro sería un crema y la nota se quedaría
-// amarilleando para siempre.
+// White goes first among the background ones. Without it there's no way to return a
+// note to its normal look: the lightest would be a cream and the note would
+// stay yellowish forever.
 window.COLORES_ODINOTE_FONDO = ['#FFFFFF', '#F7DA84', '#FBDFDD', '#E8F0DA'];
 
-// Los del cursor de quien invita a un café. El dorado va PRIMERO y no es
-// decoración del orden: es el que se anuncia en la propia ventana —"el cursor
-// dorado"— y hasta ahora no estaba en ninguna casilla, así que quien pagaba por
-// él tenía que ir a buscarlo a la rueda del sistema y acertar el tono a ojo.
-// Detrás, blanco para los lienzos oscuros y dos de la casa. El cuerpo de la
-// flecha es oscuro y el color elegido es su borde, así que aquí no valen los
-// tonos que se confunden con ese cuerpo.
+// The ones for the cursor of whoever buys a coffee. Gold goes FIRST and it's not
+// just ordering decoration: it's the one advertised in the window itself —"the
+// golden cursor"— and until now it wasn't in any swatch, so whoever paid for
+// it had to go looking for it on the system wheel and guess the shade by eye.
+// After it, white for dark canvases and two house ones. The arrow's
+// body is dark and the chosen color is its border, so shades that blend
+// into that body don't work here.
 window.COLORES_ODINOTE_CURSOR = ['#E0A82E', '#FFFFFF', '#E6544F', '#3D5A80'];
 
-// Y los de una flecha: negro y blanco, nada más. Sobre el lienzo claro se ve el
-// negro y sobre el oscuro el blanco, y con eso está casi todo resuelto; el resto
-// está en el arcoíris. Además su barra lateral es estrecha y no caben más.
+// And an arrow's: black and white, nothing more. On the light canvas black
+// shows and on the dark one white does, and that solves almost everything; the rest
+// is in the rainbow. Besides, its side bar is narrow and no more fit.
 window.COLORES_ODINOTE_FLECHA = ['#1A1A1A', '#FFFFFF'];
 
-// ── Los últimos que se usaron ──
+// ── The last ones used ──
 //
-// Quien se sale de la paleta casi siempre lo hace por algo suyo: el color de su
-// marca, el de su juego. Y lo va a querer otra vez dentro de dos minutos, en
-// otro nodo. Sin esto tendría que volver a buscarlo en la rueda cada vez, y
-// acertar el mismo tono a ojo no se puede.
+// Whoever steps outside the palette almost always does it for something of their own: their
+// brand color, their game's. And they'll want it again two minutes later, on
+// another node. Without this they'd have to look for it on the wheel every time, and
+// hitting the same shade by eye isn't possible.
 //
-// Se guardan en el equipo y no en el proyecto: son una costumbre de quien
-// trabaja, no parte del tablero.
+// They're stored on the machine and not in the project: they're a habit of whoever
+// works, not part of the board.
 const CLAVE_RECIENTES = 'odinote.colores.recientes';
 const MAX_RECIENTES = 6;
 
@@ -77,29 +76,29 @@ function apuntaReciente(color) {
   try { localStorage.setItem(CLAVE_RECIENTES, JSON.stringify(lista)); } catch (e) {}
   return lista;
 }
-// Para quien usa el panel sin pasar por SelectorColor (el documento).
+// For whoever uses the panel without going through SelectorColor (the document).
 window.odiLeeRecientes = leeRecientes;
 window.odiApuntaReciente = apuntaReciente;
 
 // =====================================================
-// El panel de color propio (la propuesta C, elegida el 17 de octubre)
+// The color panel of our own (proposal C, chosen on 17 October)
 //
-// Sustituye a la ventana de colores de Windows, que tapaba el panel, se llevaba
-// la selección del texto, no admitía códigos y en el teléfono ni existía. Aquí:
-// una rueda de tono con el cuadro de saturación y brillo dentro, el
-// cuentagotas, los recientes, los tres códigos (HEX, RGB y HSL) con su botón
-// de copiar, y las paletas con nombre. Las cuentas viven en color-logica.js
-// (window.OdiColor), sin React, con su prueba.
+// It replaces the Windows color window, which covered the panel, took away
+// the text selection, didn't accept codes and on the phone didn't even exist. Here:
+// a hue wheel with the saturation and brightness square inside, the
+// eyedropper, the recents, the three codes (HEX, RGB and HSL) with their copy
+// button, and the named palettes. The math lives in color-logica.js
+// (window.OdiColor), with no React, with its test.
 //
-// Lo que se mueve en la rueda se va aplicando (es la única forma de acertar un
-// tono) y se da por bueno al cerrar: con «Listo», pulsando fuera o volviendo a
-// pulsar el arcoíris. Escape y «Antes» devuelven el color con el que se abrió.
+// What moves on the wheel gets applied as it goes (it's the only way to hit a
+// shade) and is accepted on closing: with «Listo», by clicking outside or by pressing
+// the rainbow again. Escape and «Antes» return the color it was opened with.
 // =====================================================
 
-// ── Las paletas con nombre ──
-// En el equipo, como los recientes: son una costumbre de quien trabaja y le
-// sirven en cualquier proyecto. Para dejar una a la vista dentro de un tablero
-// está el nodo de paleta (botón «Paleta» de la barra de una imagen).
+// ── The named palettes ──
+// On the machine, like the recents: they're a habit of whoever works and
+// serve them in any project. To leave one in view inside a board
+// there's the palette node («Paleta» button in an image's bar).
 const CLAVE_PALETAS = 'odinote.paletas';
 const MAX_PALETAS = 40;
 const MAX_COLORES_PALETA = 16;
@@ -117,13 +116,13 @@ function leePaletas() {
 
 function guardaPaletas(lista) {
   try { localStorage.setItem(CLAVE_PALETAS, JSON.stringify(lista.slice(0, MAX_PALETAS))); } catch (e) {}
-  // Los paneles abiertos se enteran (puede haber más de uno: el de la barra y
-  // el de un calendario, por ejemplo).
+  // The open panels find out (there can be more than one: the bar's
+  // and a calendar's, for example).
   try { window.dispatchEvent(new Event('odi-paletas')); } catch (e) {}
 }
 
-// Una paleta nueva, la primera de la lista. La usan el panel y el botón
-// «Paleta» de las imágenes.
+// A new palette, the first in the list. Used by the panel and the
+// «Paleta» button of images.
 window.odiGuardaPaleta = function (nombre, colores) {
   const p = {
     id: 'pal-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e5).toString(36),
@@ -134,10 +133,10 @@ window.odiGuardaPaleta = function (nombre, colores) {
   return p;
 };
 
-// Los colores de una imagen, de una dirección que el navegador sepa pintar
-// (media/…, blob:, data:). Se encoge a 64 px antes de mirarla: para saber qué
-// colores pesan no hacen falta todos los píxeles, y una foto de 4.000 px
-// tardaría un segundo entero.
+// The colors of an image, from an address the browser can paint
+// (media/…, blob:, data:). It's shrunk to 64 px before looking at it: to know which
+// colors weigh in, not all the pixels are needed, and a 4,000 px photo
+// would take a whole second.
 window.odiPaletaDeImagen = async function (src, cuantos) {
   const img = new Image();
   img.crossOrigin = 'anonymous';
@@ -153,10 +152,10 @@ window.odiPaletaDeImagen = async function (src, cuantos) {
   return window.OdiColor.paletaDeImagen(cx.getImageData(0, 0, w, h).data, cuantos || 6);
 };
 
-// ── El cuentagotas cuando el navegador no trae uno ──
-// Chromium (la aplicación y Chrome) tiene window.EyeDropper, que coge un color
-// de cualquier punto de la pantalla. Firefox, Safari y el teléfono no: allí se
-// toca una imagen del lienzo y se lee el píxel que hay debajo del dedo.
+// ── The eyedropper when the browser doesn't bring one ──
+// Chromium (the app and Chrome) has window.EyeDropper, which picks a color
+// from any point on the screen. Firefox, Safari and the phone don't: there
+// you tap an image on the canvas and the pixel under the finger is read.
 function cuentagotasDeLienzo() {
   return new Promise((resolve) => {
     document.body.classList.add('odi-cuentagotas');
@@ -171,7 +170,7 @@ function cuentagotasDeLienzo() {
       if (e.target.closest && e.target.closest('.panel-color')) return;
       e.preventDefault();
       e.stopPropagation();
-      // El clic que sigue a este toque tampoco es para el lienzo.
+      // The click following this tap isn't for the canvas either.
       const tragaClic = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
       document.addEventListener('click', tragaClic, { capture: true, once: true });
       setTimeout(() => document.removeEventListener('click', tragaClic, true), 600);
@@ -192,7 +191,7 @@ function cuentagotasDeLienzo() {
         const d = cx.getImageData(0, 0, 1, 1).data;
         acaba(window.OdiColor.rgbAHex({ r: d[0], g: d[1], b: d[2] }));
       } catch (err) {
-        // Una imagen de otra web sin permiso para leerla «mancha» el lienzo.
+        // An image from another site without permission to read it "taints" the canvas.
         acaba('protegida');
       }
     };
@@ -203,13 +202,13 @@ function cuentagotasDeLienzo() {
 
 const tostada = (es, en) => { if (window.showToast) window.showToast(window.t(es, en)); };
 
-// incrustado: dentro del panel lateral (el de «Color de fondo», el del texto…)
-// en vez de en una ventana aparte. Lo pidió el usuario al verlos juntos: dos
-// selectores uno al lado del otro sobraban; queda solo el grande, con su
-// historial y los colores de siempre como primera paleta. Ahí no hay «fuera»
-// ni Escape que lo cierre: lo cierra el panel que lo contiene. Cada color que
-// se da por bueno (soltar la rueda, Enter en un campo, una casilla) va al
-// historial con onFin.
+// embedded: inside the side panel (the one for «Color de fondo», the text one…)
+// instead of in a separate window. Requested by users on seeing them together: two
+// pickers side by side were redundant; only the big one is left, with its
+// history and the usual colors as the first palette. There's no «outside»
+// or Escape to close it there: the panel that contains it closes it. Each color
+// accepted (releasing the wheel, Enter in a field, a swatch) goes
+// to the history with onFin.
 function PanelColorLibre({ valor, recientes, onVivo, onListo, onCancela, onFin, alTocar, ancla, enHoja, incrustado, paleta, incluirTransparente }) {
   const { useState, useRef, useEffect, useLayoutEffect } = React;
   const C = window.OdiColor;
@@ -217,16 +216,16 @@ function PanelColorLibre({ valor, recientes, onVivo, onListo, onCancela, onFin, 
   const deInicio = C.rgbAHex(C.hexARgb(C.hexARgb(valor || '') ? valor : deReserva));
   const esTransparente = valor === 'transparent' || valor === '';
   const antes = useRef(deInicio);
-  // El color vive en HSV: es lo que dibujan la rueda (tono) y el cuadro
-  // (saturación y brillo). Guardarlo en HEX perdería el tono de los grises:
-  // al bajar el brillo a cero la rueda saltaría al rojo.
+  // The color lives in HSV: it's what the wheel (hue) and the square
+  // (saturation and brightness) draw. Storing it as HEX would lose the hue of grays:
+  // lowering the brightness to zero would make the wheel jump to red.
   const [hsv, setHsv] = useState(() => C.rgbAHsv(C.hexARgb(deInicio)));
   const hex = C.rgbAHex(C.hsvARgb(hsv));
   const hexRef = useRef(hex);
   hexRef.current = hex;
 
-  // Lo que se arrastra se manda una vez por cuadro, no en cada movimiento del
-  // ratón: así un paseo por la rueda no inunda el nodo de cambios.
+  // What's dragged is sent once per frame, not on every mouse
+  // movement: this way a stroll around the wheel doesn't flood the node with changes.
   const pendiente = useRef(null);
   const manda = (h) => {
     if (pendiente.current == null) {
@@ -238,12 +237,12 @@ function PanelColorLibre({ valor, recientes, onVivo, onListo, onCancela, onFin, 
     }
     pendiente.current = h;
   };
-  // El último color puesto, al momento (hexRef espera a que se pinte).
+  // The last color set, immediately (hexRef waits for it to be painted).
   const ultimo = useRef(deInicio);
   const termina = (c) => { if (onFin && c) onFin(c); };
   const ponHsv = (n) => { setHsv(n); ultimo.current = C.rgbAHex(C.hsvARgb(n)); manda(ultimo.current); };
-  // Un color que llega hecho (campo, reciente, paleta, cuentagotas). Si es un
-  // gris, el tono de la rueda se queda donde estaba.
+  // A color that arrives ready-made (field, recent, palette, eyedropper). If it's a
+  // gray, the wheel's hue stays where it was.
   const ponHex = (h) => {
     const rgb = C.hexARgb(h);
     if (!rgb) return;
@@ -254,9 +253,9 @@ function PanelColorLibre({ valor, recientes, onVivo, onListo, onCancela, onFin, 
     manda(ultimo.current);
   };
 
-  // ── Los campos ──
-  // Se escriben a gusto y se aplican con Enter o al salir; Escape devuelve lo
-  // que había. Mientras se escribe en uno, los otros siguen al color.
+  // ── The fields ──
+  // They're typed freely and applied with Enter or on leaving; Escape returns what
+  // was there. While typing in one, the others follow the color.
   const [campos, setCampos] = useState(() => C.textos(deInicio));
   const escribiendo = useRef(null);
   useEffect(() => {
@@ -284,9 +283,9 @@ function PanelColorLibre({ valor, recientes, onVivo, onListo, onCancela, onFin, 
     }
   };
 
-  // ── La rueda y el cuadro ──
-  // Un solo elemento recibe el puntero y decide al pulsar qué se arrastra: el
-  // aro (tono) o el cuadro (saturación y brillo). Medidas en px del panel.
+  // ── The wheel and the square ──
+  // A single element receives the pointer and decides on press what is dragged: the
+  // ring (hue) or the square (saturation and brightness). Measured in panel px.
   const RUEDA = enHoja ? 220 : 180;
   const GROSOR = enHoja ? 22 : 18;
   const CUADRO = Math.round((RUEDA - 2 * GROSOR - 10) / Math.SQRT2);
@@ -306,8 +305,8 @@ function PanelColorLibre({ valor, recientes, onVivo, onListo, onCancela, onFin, 
     const v = Math.min(100, Math.max(0, 100 - (y + lado / 2) / lado * 100));
     ponHsv({ h: hsvRef.current.h, s, v });
   };
-  // ponHsv lee hsv del render en curso: durante un arrastre hay que leer el
-  // último, o el tono y el cuadro se pisarían uno a otro.
+  // ponHsv reads hsv from the current render: during a drag the
+  // latest must be read, or the hue and the square would overwrite each other.
   const hsvRef = useRef(hsv);
   hsvRef.current = hsv;
   const alPulsar = (e) => {
@@ -321,10 +320,10 @@ function PanelColorLibre({ valor, recientes, onVivo, onListo, onCancela, onFin, 
     if (Math.abs(x) <= medio + 4 && Math.abs(y) <= medio + 4) que = 'cuadro';
     else if (d >= (RUEDA / 2 - GROSOR - 6) * k && d <= (RUEDA / 2 + 4) * k) que = 'tono';
     if (!que) return;
-    // El negro, el blanco y los grises no tienen tono: mover el aro desde ahí
-    // no cambiaba nada, y con el texto negro de siempre parecía roto. Al coger
-    // el aro desde un color así se le da saturación y brillo para que el tono
-    // se vea en el acto.
+    // Black, white and grays have no hue: moving the ring from there
+    // changed nothing, and with the usual black text it looked broken. On grabbing
+    // the ring from such a color it's given saturation and brightness so the hue
+    // shows up right away.
     const actual = hsvRef.current;
     if (que === 'tono' && (actual.s < 8 || actual.v < 15)) {
       hsvRef.current = { h: actual.h, s: Math.max(actual.s, 80), v: Math.max(actual.v, 80) };
@@ -339,7 +338,7 @@ function PanelColorLibre({ valor, recientes, onVivo, onListo, onCancela, onFin, 
     arrastre.current = null;
     termina(ultimo.current);
   };
-  // Con el teclado: flechas en la rueda (tono) y en el cuadro (saturación y brillo).
+  // With the keyboard: arrows on the wheel (hue) and on the square (saturation and brightness).
   const teclaRueda = (e, que) => {
     const paso = e.shiftKey ? 10 : 1;
     const n = { h: hsv.h, s: hsv.s, v: hsv.v };
@@ -358,7 +357,7 @@ function PanelColorLibre({ valor, recientes, onVivo, onListo, onCancela, onFin, 
     ponHsv(n);
   };
 
-  // ── El cuentagotas ──
+  // ── The eyedropper ──
   const [conGotero, setConGotero] = useState(false);
   const cuentagotas = async () => {
     if (window.EyeDropper) {
@@ -369,7 +368,7 @@ function PanelColorLibre({ valor, recientes, onVivo, onListo, onCancela, onFin, 
           ponHex(h);
           termina(C.rgbAHex(C.hexARgb(h)));
         }
-      } catch (e) { /* Escape: no se cogió nada */ }
+      } catch (e) { /* Escape: nothing was picked */ }
       return;
     }
     setConGotero(true);
@@ -381,7 +380,7 @@ function PanelColorLibre({ valor, recientes, onVivo, onListo, onCancela, onFin, 
     else if (r) { ponHex(r); termina(r); }
   };
 
-  // ── Las paletas ──
+  // ── The palettes ──
   const [paletas, setPaletas] = useState(leePaletas);
   const [renombrando, setRenombrando] = useState(null);
   const nombreRef = useRef(null);
@@ -420,11 +419,11 @@ function PanelColorLibre({ valor, recientes, onVivo, onListo, onCancela, onFin, 
     }
   };
 
-  // ── Dónde va ──
-  // En el ordenador, pegado al lado del panel donde está el arcoíris (el de la
-  // barra del nodo, el del texto…), a la derecha si cabe y si no a la
-  // izquierda, y sin salirse de la ventana. En el teléfono va dentro de la
-  // hoja de abajo, y de colocarlo se encarga ella.
+  // ── Where it goes ──
+  // On desktop, attached to the side of the panel where the rainbow is (the
+  // node bar's, the text one's…), on the right if it fits and otherwise on the
+  // left, and without leaving the window. On the phone it goes inside the
+  // bottom sheet, which takes care of placing it.
   const panelRef = useRef(null);
   const [sitio, setSitio] = useState(null);
   useLayoutEffect(() => {
@@ -456,14 +455,14 @@ function PanelColorLibre({ valor, recientes, onVivo, onListo, onCancela, onFin, 
   useEffect(() => {
     const tecla = (e) => {
       if (e.key !== 'Escape' || conGotero) return;
-      // En un campo, Escape solo deshace lo escrito en él.
+      // In a field, Escape only undoes what was typed in it.
       if (e.target && e.target.closest && e.target.closest('.panel-color input')) return;
       e.stopPropagation();
       cancelaRef.current();
     };
     document.addEventListener('keydown', tecla, true);
-    // En la hoja del teléfono y dentro de un panel lateral, Escape sí (devuelve
-    // el color), pero pulsar fuera no cierra nada: lo cierra quien lo contiene.
+    // On the phone's sheet and inside a side panel, Escape does (it returns
+    // the color), but clicking outside closes nothing: whoever contains it closes it.
     if (enHoja || incrustado) return () => document.removeEventListener('keydown', tecla, true);
     const fuera = (e) => {
       if (conGotero) return;
@@ -478,15 +477,15 @@ function PanelColorLibre({ valor, recientes, onVivo, onListo, onCancela, onFin, 
     };
   }, [ancla, enHoja, incrustado, conGotero]);
 
-  // Que nada de lo que pasa aquí dentro llegue al lienzo: el panel se pinta en
-  // el body, pero React pasa los eventos por el árbol de componentes, y el
-  // lienzo entendería un clic aquí como un clic en el vacío (y soltaría el nodo).
-  // Y que un clic en una casilla no le quite el foco al texto que se colorea.
+  // Nothing that happens in here should reach the canvas: the panel is painted in
+  // the body, but React passes events through the component tree, and the
+  // canvas would take a click here as a click on the empty space (and drop the node).
+  // And a click on a swatch must not take focus away from the text being colored.
   const aislado = {
     onMouseDown: (e) => {
       e.stopPropagation();
-      // Antes de que un campo se quede el foco: quien colorea texto apunta aquí
-      // su selección para poder devolverla.
+      // Before a field takes focus: whoever colors text records their
+      // selection here so it can be restored.
       if (alTocar) alTocar();
       if (!(e.target.closest && e.target.closest('input'))) e.preventDefault();
     },
@@ -603,8 +602,8 @@ function PanelColorLibre({ valor, recientes, onVivo, onListo, onCancela, onFin, 
           <span className="panel-color-ahora" style={{ background: hex }}>
             <span style={{ color: C.luminancia(hex) > 0.45 ? '#1A1A1A' : '#FFFFFF' }}>{window.t('Ahora', 'Now')}</span>
           </span>
-          {/* En la hoja del teléfono no: abajo ya está «Aceptar», a todo lo
-              ancho, y dos botones que hacen lo mismo hacían dudar. */}
+          {/* Not on the phone's sheet: «Aceptar» is already at the bottom, full
+              width, and two buttons doing the same made people hesitate. */}
           {!enHoja && (
             <button type="button" className="panel-color-listo" onClick={() => onListo && onListo(ultimo.current)}>
               {window.t('Listo', 'Done')}
@@ -615,7 +614,7 @@ function PanelColorLibre({ valor, recientes, onVivo, onListo, onCancela, onFin, 
         {fila('rgb', 'RGB')}
         {fila('hsl', 'HSL')}
 
-        {/* El historial: los últimos que se usaron, en cualquier nodo. */}
+        {/* The history: the last ones used, on any node. */}
         <div className="panel-color-tit">{window.t('Historial', 'History')}</div>
         <div className="panel-color-historial">
           {(recientes || []).length
@@ -625,8 +624,8 @@ function PanelColorLibre({ valor, recientes, onVivo, onListo, onCancela, onFin, 
 
         <div className="panel-color-tit">{window.t('Paletas', 'Palettes')}</div>
         <div className="panel-color-paletas">
-          {/* Los de siempre de este sitio (los de fondo, los de texto…), y «sin
-              color» donde se puede quitar. No se borran ni se renombran. */}
+          {/* The usual ones of this place (the background ones, the text ones…), and «no
+              color» where it can be removed. They aren't deleted or renamed. */}
           {((paleta && paleta.length) || incluirTransparente) && (
             <div className="panel-color-paleta fija">
               <span className="panel-color-nombre" title={window.t('Los de siempre', 'The usual ones')}>{window.t('Básicos', 'Basics')}</span>
@@ -666,8 +665,8 @@ function PanelColorLibre({ valor, recientes, onVivo, onListo, onCancela, onFin, 
                       else if (e.key === 'Escape') { e.preventDefault(); setRenombrando(null); }
                     }}
                   />
-                  {/* Pedido por el usuario: con Enter o pulsando fuera ya se
-                      guardaba, pero no se veía cómo terminar. */}
+                  {/* Requested by users: with Enter or by clicking outside it
+                      was already saved, but it wasn't clear how to finish. */}
                   <button
                     type="button"
                     className="panel-color-ok"
@@ -728,51 +727,51 @@ window.SelectorColor = function SelectorColor({
   tam = 24,
   incluirTransparente = false,
   etiquetaLibre,
-  // Todo en una fila en vez de en tres. Lo pide quien tiene ancho y no altura.
+  // Everything in one row instead of three. Requested by whoever has width and no height.
   compacto = false,
-  // El panel grande dentro del panel que lo contiene, sin los círculos de
-  // siempre ni el arcoíris (ver PanelColorLibre, «incrustado»). Para los
-  // paneles laterales, donde cabe; los sitios estrechos (la barra de una
-  // flecha, la fila de la ruleta) se quedan con el arcoíris.
+  // The big panel inside the panel that contains it, without the usual
+  // circles or the rainbow (see PanelColorLibre, «incrustado»). For the
+  // side panels, where it fits; the narrow places (an arrow's bar,
+  // the roulette's row) keep the rainbow.
   entero = false,
-  // El color del botón de aceptar. Verde en toda la aplicación; la ventana de
-  // la corona lo pide dorado, porque allí el dorado es lo que se ha comprado.
+  // The accept button's color. Green across the app; the crown window
+  // asks for gold, because there gold is what has been bought.
   acento,
   acentoTexto,
 }) {
   const { useRef, useState } = React;
-  // El arcoíris: el panel se coloca a su lado y no se cierra al pulsarlo.
+  // The rainbow: the panel is placed beside it and doesn't close when pressed.
   const libreRef = useRef(null);
   const paleta = colores || window.COLORES_ODINOTE;
 
-  // Con el dedo el panel va en una hoja abajo, a todo lo ancho (ver más abajo).
+  // With a finger the panel goes in a sheet at the bottom, full width (see below).
   const conDedo = typeof window !== 'undefined' && !!(window.odiIsMobile && window.odiIsMobile());
   const [ruedaAbierta, setRuedaAbierta] = useState(false);
   const [libreAbierto, setLibreAbierto] = useState(false);
 
   const [recientes, setRecientes] = useState(leeRecientes);
-  // El color que había al abrir el panel grande: Escape vuelve a él.
+  // The color there was when the big panel was opened: Escape goes back to it.
   const alAbrirEntero = useRef(valor);
 
-  // Mientras se mueve el panel el color se va aplicando —es la única forma de
-  // acertar un tono— pero NO se da por bueno hasta cerrarlo, y por eso hay que
-  // recordar de dónde se venía.
+  // While the panel is moved the color is applied as it goes —it's the only way to
+  // hit a shade— but it is NOT accepted until closing, and that's why we
+  // have to remember where it came from.
   //
-  // Que la rueda no dé nada por bueno arregla además el historial. Los
-  // navegadores avisan del cambio en cada movimiento del ratón, así que
-  // apuntarlo ahí llenaba la lista con seis tonos casi idénticos del mismo
-  // color: elegías un rojo y todo el historial se volvía rojo. Ahora un paseo
-  // entero por la rueda deja una sola entrada, la que se acepta.
+  // The wheel not accepting anything also fixes the history. Browsers
+  // report the change on every mouse movement, so recording
+  // it there filled the list with six nearly identical shades of the same
+  // color: you picked a red and the whole history turned red. Now a whole stroll
+  // around the wheel leaves a single entry, the one that's accepted.
   const [eligiendo, setEligiendo] = useState(null);
 
-  // ── Que no se pierda lo que hay seleccionado ──
+  // ── Not losing what's selected ──
   //
-  // Dos cosas se lo llevan por delante. Pulsar una casilla le quita el foco al
-  // texto, y eso se evita cancelando el mousedown. Pero escribir un código en el
-  // panel pone el foco en su campo y la selección se va con él, así que hay que
-  // apuntarla antes y devolverla justo antes de aplicar el color.
+  // Two things sweep it away. Pressing a swatch takes focus from the
+  // text, and that's avoided by canceling the mousedown. But typing a code in the
+  // panel puts focus on its field and the selection goes with it, so it has to
+  // be recorded beforehand and restored right before applying the color.
   //
-  // Sin esto, elegir un color y escribir después salía del color de antes.
+  // Without this, picking a color and then typing came out as the previous color.
   const rango = useRef(null);
 
   const apuntaSeleccion = () => {
@@ -780,15 +779,15 @@ window.SelectorColor = function SelectorColor({
       const sel = window.getSelection();
       if (!sel || !sel.rangeCount) return;
       const r = sel.getRangeAt(0);
-      // La de un campo del propio panel no es la del texto que se colorea.
+      // One in a field of the panel itself isn't the colored text's.
       const n = r.commonAncestorContainer;
       const el = n && (n.nodeType === 1 ? n : n.parentElement);
       if (el && el.closest && el.closest('.panel-color')) return;
       rango.current = r.cloneRange();
     } catch (e) {}
   };
-  // Con el panel ya abierto no hay un clic en el arcoíris que la apunte: se
-  // apunta al aparecer.
+  // With the panel already open there's no click on the rainbow to record it: it's
+  // recorded on appearing.
   React.useEffect(() => { if (entero) apuntaSeleccion(); }, []);
 
   const devuelveSeleccion = () => {
@@ -810,8 +809,8 @@ window.SelectorColor = function SelectorColor({
   const marco = (activo) => (activo ? '2.5px solid var(--wine)' : '1.5px solid var(--line-soft)');
   const redondo = { width: tam + 'px', height: tam + 'px', borderRadius: '50%', cursor: 'pointer', padding: 0 };
 
-  // Elegir de la paleta o de los recientes es inmediato: no hay nada que
-  // confirmar, ya se sabía qué color era antes de pulsarlo.
+  // Picking from the palette or the recents is immediate: there's nothing to
+  // confirm, it was known which color it was before pressing.
   const elige = (c) => {
     setEligiendo(null);
     setRecientes(apuntaReciente(c));
@@ -819,24 +818,24 @@ window.SelectorColor = function SelectorColor({
     onCambio(c);
   };
 
-  // En fila con salto de línea, no en rejilla de ancho fijo. La barra lateral de
-  // un conector mide 86 píxeles: con columnas fijas el contenido se salía del
-  // panel y las casillas se apilaban de cualquier manera.
+  // In a wrapping row, not in a fixed-width grid. A connector's side bar
+  // is 86 pixels wide: with fixed columns the content spilled out of the
+  // panel and the swatches piled up any which way.
   const enFila = { display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' };
 
   const enCurso = (c) => setEligiendo(prev => (
     prev === null ? { previo: valor || '#1A1A1A', actual: c } : { ...prev, actual: c }
   ));
 
-  // ── Las casillas, cada una definida una sola vez ──
+  // ── The swatches, each defined only once ──
   //
-  // Se sacan del return porque hay dos maneras de colocarlas —en filas o todas
-  // seguidas— y lo que no puede haber es dos copias del mismo botón: la
-  // siguiente vez que se toque una, se arregla en una y se queda rota en la
-  // otra.
+  // They're pulled out of the return because there are two ways to lay them out —in rows or all
+  // in a line— and what can't happen is two copies of the same button: the
+  // next time one is touched, it gets fixed in one and stays broken in the
+  // other.
 
-  // Los recientes van un poco más pequeños. No es adorno: así se distinguen de
-  // la paleta cuando van pegados en la misma fila, sin necesidad de un rótulo.
+  // The recents are a bit smaller. It's not decoration: this way they're told apart from
+  // the palette when they sit in the same row, with no need for a label.
   const casillaReciente = (c) => (
     <button
       key={'reciente-' + c}
@@ -878,9 +877,9 @@ window.SelectorColor = function SelectorColor({
     />
   );
 
-  // Lo que se mueve en el panel se aplica al momento y NO se da por bueno: eso
-  // lo hace cerrarlo (Listo, pulsar fuera o volver al arcoíris). Así un paseo
-  // entero por la rueda deja una sola entrada en los recientes.
+  // What moves in the panel is applied immediately and is NOT accepted: that
+  // is done by closing it (Listo, clicking outside or going back to the rainbow). This way a whole
+  // stroll around the wheel leaves a single entry in the recents.
   const vivo = (c) => { enCurso(c); devuelveSeleccion(); onCambio(c); };
   const cierraLibre = (aceptando, c) => {
     setLibreAbierto(false);
@@ -891,8 +890,8 @@ window.SelectorColor = function SelectorColor({
       else setEligiendo(null);
       return;
     }
-    // Sin aceptar (Escape, la X de la hoja, tocar fuera de la hoja) se
-    // deshace: quien cierra así no quiere quedarse con lo que probaba.
+    // Without accepting (Escape, the sheet's X, tapping outside the sheet) it
+    // gets undone: whoever closes like this doesn't want to keep what they were trying.
     if (eligiendo) {
       const previo = eligiendo.previo;
       setEligiendo(null);
@@ -901,10 +900,10 @@ window.SelectorColor = function SelectorColor({
     }
   };
 
-  // El arcoíris: siempre arcoíris, tenga o no un color libre puesto. Si mostrara
-  // el color elegido se confundiría con una casilla más de la paleta y dejaría
-  // de leerse como "aquí hay más". Que esté elegido se ve por el aro, igual que
-  // en las demás.
+  // The rainbow: always a rainbow, whether or not a free color is set. If it showed
+  // the chosen color it'd be mistaken for one more swatch of the palette and would stop
+  // reading as "there's more here". That it's chosen is seen by the ring, same as
+  // on the others.
   const casillaLibre = () => (
     <button
       key="libre"
@@ -929,17 +928,17 @@ window.SelectorColor = function SelectorColor({
     />
   );
 
-  // ── En el teléfono: el panel en una hoja abajo y a todo lo ancho ──
+  // ── On the phone: the panel in a sheet at the bottom, full width ──
   //
-  // Primero la rueda del dedo vivía dentro del propio panel, y en el de un nodo
-  // se veía bien. Pero el panel de una LÍNEA mide ochenta y pico píxeles: ahí no
-  // cabía nada, se desbordaba el panel y ya no había manera ni de cerrarlo. Así
-  // que va aparte, pegada abajo, que es donde los dedos llegan bien. Por un
-  // portal al body a propósito: dentro del panel, cualquier antepasado con una
-  // transformación la habría vuelto a encerrar.
+  // At first the finger's wheel lived inside the panel itself, and on a node's
+  // panel it looked fine. But a ONE-LINE panel is eighty-odd pixels tall: nothing
+  // fit there, the panel overflowed and there was no way even to close it. So
+  // it goes separately, stuck to the bottom, which is where fingers reach well. Through a
+  // portal to the body on purpose: inside the panel, any ancestor with a
+  // transform would have trapped it again.
   //
-  // Y se cierra de tres maneras —Aceptar, la X, o tocando fuera—, porque el
-  // fallo que más molestó no fue verla mal: fue no poder quitarla.
+  // And it closes in three ways —Aceptar, the X, or tapping outside—, because the
+  // failure that bothered people most wasn't seeing it badly: it was not being able to remove it.
   const panelLibre = () => {
     if (!window.PanelColorLibre) return null;
     const Panel = window.PanelColorLibre;
@@ -1027,27 +1026,27 @@ window.SelectorColor = function SelectorColor({
   };
 
 
-  // ── Todo seguido, en una sola fila ──
+  // ── Everything in a row, in a single line ──
   //
-  // Para quien tiene ancho de sobra y ninguna prisa por la altura: una ventana,
-  // no una barra lateral de 86 píxeles. Repartido en tres filas —recientes,
-  // paleta, arcoíris— ninguna llegaba a la mitad del ancho y la ventana se
-  // quedaba con un agujero al lado de los colores.
+  // For whoever has plenty of width and no hurry about height: a window,
+  // not an 86-pixel side bar. Spread over three rows —recents,
+  // palette, rainbow— none reached half the width and the window
+  // was left with a hole next to the colors.
   //
-  // ── Por qué el historial va a la DERECHA y con un reloj delante ──
+  // ── Why the history goes on the RIGHT and with a clock in front ──
   //
-  // La primera versión de esta fila puso los recientes a la izquierda y los
-  // separó de la paleta con una rayita de un píxel. No se entendía: la rayita
-  // no se ve sobre fondo oscuro, y sin el rótulo que tenía en la versión de
-  // tres filas, once círculos seguidos parecen una sola paleta larga. Quien la
-  // usó dio por hecho que el historial era la parte de la derecha —la fija—,
-  // eligió un color nuevo, vio que esa parte no cambiaba y concluyó que el
-  // historial estaba roto. Funcionaba; no se veía.
+  // The first version of this row put the recents on the left and
+  // separated them from the palette with a one-pixel line. It wasn't understood: the
+  // line isn't visible on a dark background, and without the label it had in the
+  // three-row version, eleven circles in a row look like one long palette. Whoever
+  // used it assumed the history was the right-hand part —the fixed one—,
+  // picked a new color, saw that part didn't change and concluded the
+  // history was broken. It worked; it just wasn't visible.
   //
-  // Ahora lo de siempre va primero, porque no cambia nunca, y detrás de una
-  // separación de verdad viene el historial con un reloj delante. El color
-  // recién elegido aparece justo después del reloj, que es donde se está
-  // mirando al soltar la rueda.
+  // Now the usual ones go first, because they never change, and after a
+  // real separation comes the history with a clock in front. The newly
+  // picked color appears right after the clock, which is where one is
+  // looking on releasing the wheel.
   if (entero && !conDedo && window.PanelColorLibre) {
     const Panel = window.PanelColorLibre;
     return (
@@ -1064,11 +1063,11 @@ window.SelectorColor = function SelectorColor({
           onListo={(c) => {
             if (c && norm(c) !== actual) { devuelveSeleccion(); onCambio(c); }
             if (c) setRecientes(apuntaReciente(c));
-            // El panel que lo contiene se cierra (lo escuchan las barras).
+            // The panel that contains it closes (the bars listen for this).
             try { window.dispatchEvent(new CustomEvent('odi-color-listo')); } catch (e) {}
           }}
           onCancela={() => {
-            // Escape: se devuelve el color que había al abrir y se cierra.
+            // Escape: the color there was on opening is returned and it closes.
             const antes = alAbrirEntero.current;
             if (antes && norm(antes) !== actual) { devuelveSeleccion(); onCambio(antes); }
             try { window.dispatchEvent(new CustomEvent('odi-color-listo')); } catch (e) {}
@@ -1112,7 +1111,7 @@ window.SelectorColor = function SelectorColor({
   return (
     <div className="selector-color-caja" style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
 
-      {/* ── 1. Los últimos que usaste ── */}
+      {/* ── 1. The last ones you used ── */}
       {recientes.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
           <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--ink-3, #8E8A8E)' }}>
@@ -1124,13 +1123,13 @@ window.SelectorColor = function SelectorColor({
         </div>
       )}
 
-      {/* ── 2. Los de siempre ── */}
+      {/* ── 2. The usual ones ── */}
       <div className="selector-color" style={enFila}>
         {incluirTransparente && casillaNinguno()}
         {paleta.map(casillaPaleta)}
       </div>
 
-      {/* ── 3. El arcoíris ── */}
+      {/* ── 3. The rainbow ── */}
       <div style={enFila}>
         {casillaLibre()}
       </div>

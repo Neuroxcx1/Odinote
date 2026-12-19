@@ -1,37 +1,38 @@
 // =====================================================
-// Odinote — sesiones en vivo (window.OdiRealtime)
+// Odinote — live sessions (window.OdiRealtime)
 //
-// Dos personas trabajando sobre el mismo lienzo. Firebase se usa SOLO para
-// que se encuentren: cada uno deja ahí su dirección de red, se leen, y a
-// partir de ese momento hablan directamente entre sus dos computadores. Ni el
-// texto de una nota ni un dibujo pasan por ningún servidor.
+// Two people working on the same canvas. Firebase is used ONLY so they can
+// find each other: each one leaves their network address there, they read
+// each other's, and from then on they talk directly between their two
+// computers. Neither the text of a note nor a drawing goes through any
+// server.
 //
-// La forma es de estrella: quien abre la sala es el centro y los demás se
-// conectan a él, que reparte a los otros. Con dos o seis personas es lo más
-// simple que funciona, y deja UNA copia buena —la del anfitrión— que es la
-// que se guarda en el disco y en su Drive.
+// The shape is a star: whoever opens the room is the center and the others
+// connect to them, and they relay to the rest. With two or six people it is
+// the simplest thing that works, and it leaves ONE good copy —the host's—
+// which is the one saved to disk and to their Drive.
 //
-// Mensajes que viajan por el canal:
-//   { t:'ops',      ops:[...] }        cambios del lienzo (ver src/sync.js)
-//   { t:'cursor',   x, y, lienzo }     dónde tiene el ratón
-//   { t:'hola',     nombre }           quien entra dice cómo se llama
-//   { t:'quienes',  lista:[...] }      quién hay, de qué color y con qué papel
-//   { t:'proyecto', canvases, raiz }   el volcado inicial para quien entra
-//   { t:'expulsado' }                  el anfitrión te ha sacado de la sala
-//   { t:'trozo',    id, i, n, d }      un pedazo de cualquiera de los de arriba
+// Messages that travel over the channel:
+//   { t:'ops',      ops:[...] }        canvas changes (see src/sync.js)
+//   { t:'cursor',   x, y, lienzo }     where their mouse is
+//   { t:'hola',     nombre }           whoever joins says what their name is
+//   { t:'quienes',  lista:[...] }      who is here, what color and which role
+//   { t:'proyecto', canvases, raiz }   the initial dump for whoever joins
+//   { t:'expulsado' }                  the host has kicked you out of the room
+//   { t:'trozo',    id, i, n, d }      a piece of any of the above
 //   { t:'adios' }
 // =====================================================
 (function () {
   'use strict';
 
   const SERVIDORES_HIELO = [
-    // STUN público de Google: solo sirve para que cada uno averigüe su propia
-    // dirección pública. No ve ni un byte de lo que se envía después.
+    // Google's public STUN: it only serves so each side can find out their own
+    // public address. It sees no byte of what is sent afterwards.
     //
-    // Van cinco y no dos: cuando uno de ellos no contesta —pasa, y en móvil
-    // más—, el navegador se queda sin dirección pública que ofrecer y la
-    // conexión muere sin que nadie sepa por qué. Preguntar a varios cuesta
-    // cuatro paquetes de nada y quita ese punto de fallo.
+    // There are five and not two: when one of them doesn't answer —it
+    // happens, and more so on mobile—, the browser is left with no public
+    // address to offer and the connection dies without anyone knowing why.
+    // Asking several costs a few tiny packets and removes that point of failure.
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
     { urls: 'stun:stun2.l.google.com:19302' },
@@ -39,33 +40,35 @@
     { urls: 'stun:stun4.l.google.com:19302' },
   ];
 
-  // Papeles dentro de una sala. Los reparte quien la abrió.
+  // Roles inside a room. They are handed out by whoever opened it.
   //
-  //   editor — puede tocar el lienzo; sus cambios se aplican y se reparten.
-  //   lector — lo ve todo y ve los cursores, pero no cambia nada.
+  //   editor — can touch the canvas; their changes are applied and relayed.
+  //   lector — sees everything and sees the cursors, but changes nothing.
   //
-  // La palabra final la tiene SIEMPRE el equipo del anfitrión: aunque alguien
-  // trucara su copia del programa para mandar cambios siendo lector, ahí se
-  // tiran antes de aplicarse y antes de repartirse a los demás.
+  // The host's machine ALWAYS has the final word: even if someone tampered
+  // with their copy of the program to send changes while being a reader, they
+  // are dropped there before being applied and before being relayed to the
+  // others.
   const ROLES = ['editor', 'lector'];
 
-  // ¿Puede esta persona tocar el lienzo?
+  // Can this person touch the canvas?
   //
-  // Vive aquí fuera, suelta, para poder probarla sin montar media conexión de
-  // red. Quien no está en la lista NO puede: es el caso de alguien recién
-  // expulsado cuyo último mensaje llega cuando ya se le ha cerrado la puerta.
+  // It lives out here, standalone, so it can be tested without setting up half
+  // a network connection. Whoever is not on the list can NOT: that is the case
+  // of someone just kicked out whose last message arrives after the door has
+  // already been closed on them.
   function puedeEditar(ficha) {
     if (!ficha) return false;
     if (ficha.anfitrion) return true;
     return ficha.rol !== 'lector';
   }
 
-  // ── Partir y recomponer un mensaje grande ──
+  // ── Splitting and reassembling a large message ──
   //
-  // Sueltas aquí fuera, y probadas de ida y vuelta en scripts/test-sala.js: el
-  // fallo que arreglan (imágenes que no llegaban a nadie) es de los que solo
-  // se ven con dos personas y una foto, y eso no se puede probar a mano cada
-  // vez que se toca este archivo.
+  // Standalone out here, and tested round trip in scripts/test-sala.js: the
+  // bug they fix (images that never reached anyone) is the kind you only see
+  // with two people and a photo, and that can't be tested by hand every time
+  // this file is touched.
   function parteEnTrozos(texto, tamano, id) {
     const n = Math.max(1, Math.ceil(texto.length / tamano));
     const out = [];
@@ -75,8 +78,8 @@
     return out;
   }
 
-  // Devuelve el mensaje entero cuando ya no falta ningún pedazo, y null
-  // mientras tanto. `montones` es un Map que lleva el que recibe.
+  // Returns the whole message once no piece is missing, and null in the
+  // meantime. `montones` is a Map kept by the receiver.
   function juntaTrozos(montones, m) {
     if (!m || m.t !== 'trozo' || !m.id || !(m.n > 0)) return null;
     let monton = montones.get(m.id);
@@ -91,13 +94,13 @@
     return monton.partes.join('');
   }
 
-  // Pone los papeles del apretón de manos en el orden en que se escribieron y
-  // marca como rancias las ofertas viejas de quien mandó más de una.
+  // Puts the handshake papers in the order they were written and marks as
+  // stale the old offers of whoever sent more than one.
   //
-  // Firestore los entrega sin orden. Atender primero una oferta vieja y
-  // después la buena abría una conexión, la mataba con la siguiente, y dejaba
-  // la respuesta correcta viajando hacia algo que ya no existía: desde el otro
-  // lado se veía como si nadie hubiera contestado nunca.
+  // Firestore delivers them unordered. Handling an old offer first and then
+  // the good one would open a connection, kill it with the next one, and leave
+  // the right answer traveling toward something that no longer existed: from
+  // the other side it looked as if nobody had ever answered.
   function ordenaYFiltra(papeles) {
     const orden = (papeles || []).slice().sort((a, b) => (a.creadaEn || 0) - (b.creadaEn || 0));
     const ultima = new Map();
@@ -105,36 +108,36 @@
     return orden.map(p => ({ ...p, rancia: p.tipo === 'oferta' && ultima.get(p.de) !== p.id }));
   }
 
-  // Colores de cursor. El anfitrión los reparte por orden de llegada, así que
-  // una misma persona es del mismo color para TODOS los que están en la sala:
-  // eso permite decir "el cursor azul" por voz y que se entienda.
+  // Cursor colors. The host hands them out in order of arrival, so the same
+  // person is the same color for EVERYONE in the room: that lets you say "the
+  // blue cursor" by voice and be understood.
   const COLORES = [
     '#90B968', '#3D5A80', '#E6544F', '#955BA5',
     '#D88040', '#3CA59E', '#DDAF2C', '#E58AB8',
   ];
 
-  // ── Fecha de caducidad, para que el servidor barra lo que quede suelto ──
+  // ── Expiry date, so the server sweeps away whatever is left loose ──
   //
-  // Una sala que nadie cierra —el anfitrión cierra el portátil de golpe, se va
-  // la luz, se acaba la batería— se quedaría ahí para siempre, y con ella sus
-  // señales, que son las que pesan de verdad.
+  // A room nobody closes —the host shuts the laptop abruptly, the power goes
+  // out, the battery dies— would stay there forever, and with it its signals,
+  // which are the ones that really weigh.
   //
-  // El programa NO puede barrerlas por su cuenta: las reglas prohíben a
-  // propósito pedir la lista de salas, porque si se pudiera enumerar, el código
-  // de seis letras dejaría de ser una llave — bastaría con mirar cuáles hay.
-  // Así que la limpieza la hace el servidor, que sí las ve todas, guiándose por
-  // este campo (política de caducidad en la consola de Firebase).
+  // The program can NOT sweep them on its own: the rules deliberately forbid
+  // asking for the list of rooms, because if they could be enumerated, the
+  // six-letter code would stop being a key — you would just look at which
+  // ones exist. So the cleanup is done by the server, which does see them
+  // all, guided by this field (expiry policy in the Firebase console).
   //
-  // Tiene que ser una marca de tiempo de Firestore, no un número: la política
-  // solo entiende el tipo "fecha y hora" e ignora cualquier otra cosa.
-  const VIDA_SALA = 24 * 60 * 60 * 1000;   // un día: nadie tiene una sesión más larga
-  const VIDA_SENAL = 60 * 60 * 1000;       // una hora: el apretón de manos son segundos
+  // It has to be a Firestore timestamp, not a number: the policy only
+  // understands the "date and time" type and ignores anything else.
+  const VIDA_SALA = 24 * 60 * 60 * 1000;   // one day: nobody has a longer session
+  const VIDA_SENAL = 60 * 60 * 1000;       // one hour: the handshake takes seconds
 
   function caduca(ms) {
     return window.firebase.firestore.Timestamp.fromMillis(Date.now() + ms);
   }
 
-  const ALFABETO = '23456789BCDFGHJKLMNPQRSTVWXYZ';   // sin vocales ni letras que se confundan
+  const ALFABETO = '23456789BCDFGHJKLMNPQRSTVWXYZ';   // no vowels or easily confused letters
   function nuevoCodigo(largo) {
     const n = largo || 6;
     let out = '';
@@ -151,9 +154,10 @@
            typeof RTCPeerConnection !== 'undefined';
   }
 
-  // Cada participante necesita un identificador. Si ya inició sesión con
-  // Google se usa esa; si no, una sesión anónima — que no le pide cuenta a
-  // nadie y es lo que permite invitar a alguien sin cuenta de Google.
+  // Each participant needs an identifier. If they already signed in with
+  // Google that one is used; if not, an anonymous session — which asks nobody
+  // for an account and is what makes it possible to invite someone without a
+  // Google account.
   async function identifica() {
     const auth = window.firebase.auth();
     if (auth.currentUser) return auth.currentUser.uid;
@@ -161,7 +165,7 @@
     return (cred && cred.user && cred.user.uid) || auth.currentUser.uid;
   }
 
-  // ── Una conexión con otra persona ──
+  // ── A connection with another person ──
   function creaPar({ db, sala, miUid, otroUid, esAnfitrion, etiqueta, onCanal, onEstado }) {
     const pc = new RTCPeerConnection({ iceServers: SERVIDORES_HIELO });
     const senales = db.collection('salas').doc(sala).collection('senales');
@@ -170,9 +174,10 @@
       if (!ev.candidate) return;
       senales.add({
         de: miUid, para: otroUid, tipo: 'candidato',
-        // La etiqueta del intento viaja DENTRO del papel, junto a la
-        // dirección. Así el otro lado sabe si esta dirección es de la
-        // conversación que tiene abierta ahora o de una de hace diez minutos.
+        // The attempt's tag travels INSIDE the paper, next to the
+        // address. That way the other side knows whether this address belongs
+        // to the conversation they have open now or to one from ten minutes
+        // ago.
         carga: JSON.stringify({ ...ev.candidate.toJSON(), intento: (etiqueta && etiqueta()) || null }),
         creadaEn: Date.now(),
         expiraEn: caduca(VIDA_SENAL),
@@ -184,7 +189,7 @@
     };
 
     if (esAnfitrion) {
-      // El invitado abre el canal; el anfitrión lo recibe.
+      // The guest opens the channel; the host receives it.
       pc.ondatachannel = (ev) => onCanal(ev.channel);
     } else {
       const canal = pc.createDataChannel('odinote', { ordered: true });
@@ -194,24 +199,24 @@
     return pc;
   }
 
-  // ── Sesión (vale para el anfitrión y para el invitado) ──
+  // ── Session (valid for the host and for the guest) ──
   function creaSesion({ db, miUid, codigo, esAnfitrion, yo, callbacks }) {
     const cb = callbacks || {};
     const pares = new Map();      // uid -> { pc, canal }
-    const pendientes = new Map(); // uid -> candidatos que llegaron antes de tiempo
+    const pendientes = new Map(); // uid -> candidates that arrived ahead of time
     const roster = new Map();     // uid -> { uid, nombre, color, anfitrion, rol }
-    const vetados = new Set();    // uid -> expulsados, no se les vuelve a abrir
-    // Etiqueta del intento de conexión que está vivo con cada persona. Sirve
-    // para distinguir los papeles de ESTA conversación de los que quedaron
-    // tirados de un intento anterior (ver «Papeles rancios» más abajo).
-    const intentoDe = new Map();  // uid -> etiqueta del intento en curso
-    const ofertaDe = new Map();   // uid -> cuándo se escribió su última oferta
-    let miIntento = null;         // la etiqueta de MI intento (siendo invitado)
-    let anfitrionUid = null;      // a quién llamo (siendo invitado)
-    let reintentos = 0;           // llamadas seguidas sin conseguir entrar
+    const vetados = new Set();    // uid -> kicked out, they are not let in again
+    // Tag of the connection attempt that is alive with each person. It serves
+    // to tell the papers of THIS conversation apart from those left lying
+    // around by a previous attempt (see «Papeles rancios» further down).
+    const intentoDe = new Map();  // uid -> tag of the attempt in progress
+    const ofertaDe = new Map();   // uid -> when their last offer was written
+    let miIntento = null;         // the tag of MY attempt (as a guest)
+    let anfitrionUid = null;      // whom I am calling (as a guest)
+    let reintentos = 0;           // consecutive calls without managing to get in
     let reintentoT = null;
-    // Qué papel recibe quien entre a partir de ahora. Lo cambia el anfitrión
-    // antes de dar el código, para invitar a alguien ya como lector.
+    // Which role whoever joins from now on gets. The host changes it before
+    // giving out the code, to invite someone already as a reader.
     let rolNuevos = 'editor';
     let cerrada = false;
     const desuscribir = [];
@@ -223,8 +228,8 @@
           nombre: (datos && datos.nombre) || 'Invitado',
           color: COLORES[roster.size % COLORES.length],
           anfitrion: !!(datos && datos.anfitrion),
-          // Quien abre la sala edita siempre; a los demás les toca el papel
-          // que el anfitrión tenga puesto en ese momento.
+          // Whoever opens the room always edits; everyone else gets the role the
+          // host has set at that moment.
           rol: (datos && datos.anfitrion) ? 'editor' : ((datos && datos.rol) || rolNuevos),
         });
       } else {
@@ -241,30 +246,30 @@
       return (r && r.rol) || 'editor';
     }
 
-    // ── Mandar por el canal: en trozos y por turnos ──
+    // ── Sending over the channel: in pieces and in turns ──
     //
-    // Un canal de datos NO acepta un mensaje de cualquier tamaño: por encima
-    // del límite de la conexión (256 KB en el mejor caso, bastante menos en
-    // algunos móviles) `send` lanza, y aquí eso se tragaba en un catch vacío.
+    // A data channel does NOT accept a message of any size: above the
+    // connection's limit (256 KB in the best case, quite a bit less on some
+    // phones) `send` throws, and here that was swallowed in an empty catch.
     //
-    // Y lo que más pesa es justo lo que la gente comparte: una imagen pegada
-    // viaja como `data:image/png;base64,…`, que son megas. Resultado: cada uno
-    // veía sus propias imágenes y nadie veía las de los demás — un lienzo
-    // compartido donde lo compartido eran los recuadros vacíos. Peor todavía,
-    // pasarse del límite puede cerrar el canal entero, y a partir de ahí no
-    // llegaba NADA: por eso la pantalla del anfitrión se quedaba clavada en un
-    // estado viejo mientras el otro seguía trabajando tan tranquilo.
+    // And what weighs the most is precisely what people share: a pasted image
+    // travels as `data:image/png;base64,…`, which is megabytes. Result: each
+    // person saw their own images and nobody saw anyone else's — a shared
+    // canvas where what was shared was the empty frames. Even worse, going over
+    // the limit can close the whole channel, and from then on NOTHING arrived:
+    // that is why the host's screen got stuck in an old state while the other
+    // person kept working happily.
     //
-    // Ahora todo lo grande se parte, y cada persona tiene su cola con un solo
-    // hilo vaciándola. La cola no es un lujo: sin ella, un movimiento de nota
-    // enviado mientras se está partiendo una imagen se colaría por delante y
-    // llegaría antes que el nodo al que se refiere.
-    const TROZO = 16 * 1024;        // caracteres por trozo; cabe en cualquier canal
-    const TOPE_BUZON = 1024 * 1024; // si el buzón de salida pasa de aquí, se espera
+    // Now everything large is split, and each person has their own queue with a
+    // single thread draining it. The queue is not a luxury: without it, a note
+    // move sent while an image is being split would sneak in ahead and arrive
+    // before the node it refers to.
+    const TROZO = 16 * 1024;        // characters per piece; fits in any channel
+    const TOPE_BUZON = 1024 * 1024; // if the outgoing buffer goes over this, wait
     let contadorEnvios = 0;
 
-    // Espera a que el canal tenga sitio. Mandar tres megas de golpe llena la
-    // memoria del navegador y en un móvil eso es una pestaña muerta.
+    // Waits until the channel has room. Sending three megabytes at once fills
+    // the browser's memory, and on a phone that means a dead tab.
     function esperaSitio(canal) {
       if (canal.bufferedAmount < TOPE_BUZON) return null;
       return new Promise(sigue => {
@@ -309,11 +314,11 @@
       const p = pares.get(uid);
       if (!p || !p.canal || p.canal.readyState !== 'open') return false;
       if (!p.cola) p.cola = [];
-      // Un cursor que llega tarde no vale nada.
+      // A cursor that arrives late is worth nothing.
       //
-      // Si hay cola —por ejemplo, una imagen de tres megas en marcha—, guardar
-      // veinte posiciones del ratón solo sirve para que luego el puntero del
-      // otro salga disparado repitiendo un recorrido de hace medio minuto.
+      // If there is a queue —for example, a three-megabyte image in progress—,
+      // storing twenty mouse positions only makes the other person's pointer
+      // shoot off later, replaying a path from half a minute ago.
       if (mensaje && mensaje.t === 'cursor' && p.cola.length) return true;
       let texto;
       try { texto = JSON.stringify(mensaje); } catch (e) { return false; }
@@ -328,11 +333,11 @@
       return n;
     }
 
-    // ── Y recomponer lo que llega partido ──
+    // ── And reassembling what arrives in pieces ──
     //
-    // Los trozos de un mismo mensaje llegan en orden (el canal es ordenado),
-    // pero pueden venir intercalados con los de otro, así que cada montón se
-    // guarda por su etiqueta hasta estar completo.
+    // The pieces of one message arrive in order (the channel is ordered), but
+    // they can come interleaved with those of another, so each pile is kept
+    // under its tag until it is complete.
     function juntaTrozo(par, m) {
       if (!par.montones) par.montones = new Map();
       return juntaTrozos(par.montones, m);
@@ -343,8 +348,8 @@
       try { m = JSON.parse(texto); } catch (e) { return; }
       if (!m || !m.t) return;
 
-      // Un pedazo de algo más grande: se aparta hasta tener el mensaje entero
-      // y entonces se atiende como si hubiera llegado de una pieza.
+      // A piece of something larger: it is set aside until the whole message is
+      // there and then handled as if it had arrived in one piece.
       if (m.t === 'trozo') {
         const par = pares.get(deUid);
         if (!par) return;
@@ -354,30 +359,30 @@
       }
 
       if (esAnfitrion) {
-        // Un lector no escribe, y eso se decide AQUÍ.
+        // A reader doesn't write, and that is decided HERE.
         //
-        // Poner el candado solo en la pantalla del otro no es un candado: el
-        // programa es de código abierto y su copia hace lo que él quiera. En
-        // el equipo del anfitrión, en cambio, es la última palabra: si sus
-        // cambios no se aplican ni se reparten, no han pasado.
+        // Putting the lock only on the other person's screen is not a lock:
+        // the program is open source and their copy does whatever they want.
+        // On the host's machine, on the other hand, it is the last word: if
+        // their changes are neither applied nor relayed, they didn't happen.
         if (m.t === 'ops' && !puedeEditar(roster.get(deUid))) return;
 
-        // Quien entra dice cómo se llama. Antes este mensaje se recibía y no
-        // se hacía nada con él, así que en la lista de la sala TODOS eran
-        // "Invitado" y no había forma de saber a quién se le estaba dando
-        // permiso de editar ni a quién se estaba expulsando.
+        // Whoever joins says what their name is. Before, this message was received
+        // and nothing was done with it, so in the room's list EVERYONE was
+        // "Invitado" and there was no way to know who was being given
+        // permission to edit or who was being kicked out.
         if (m.t === 'hola') {
           anota(deUid, { nombre: m.nombre });
           envia({ t: 'quienes', lista: lista() }, null);
           cb.onParticipantes && cb.onParticipantes(lista());
         }
 
-        // El anfitrión es el centro: lo que le llega de uno se lo pasa a los
-        // demás. Sin esto, con tres personas cada uno solo vería al anfitrión.
+        // The host is the center: what arrives from one person is passed on to the
+        // others. Without this, with three people each would only see the host.
         if (m.t === 'ops' || m.t === 'cursor') envia({ ...m, de: deUid }, deUid);
       } else if (m.t === 'quienes') {
-        // El invitado también guarda la lista, para poder preguntar por su
-        // propio papel sin depender de quién la esté pintando.
+        // The guest also keeps the list, so they can ask about their own role
+        // without depending on whoever is drawing it.
         roster.clear();
         (m.lista || []).forEach(p => roster.set(p.uid, p));
       }
@@ -391,14 +396,14 @@
       pares.set(uid, par);
 
       canal.onopen = () => {
-        // Entró: la cuenta de reintentos vuelve a cero, y si había uno
-        // programado se anula.
+        // Joined: the retry count goes back to zero, and if one was scheduled it
+        // is cancelled.
         reintentos = 0;
         if (reintentoT) { clearTimeout(reintentoT); reintentoT = null; }
         cb.onEstado && cb.onEstado('conectado', uid);
         if (esAnfitrion) {
-          // Quien entra recibe primero la foto completa del proyecto y luego
-          // ya solo los cambios.
+          // Whoever joins first receives the full picture of the project and then
+          // only the changes.
           const foto = cb.pideProyecto && cb.pideProyecto();
           if (foto) enviaA(uid, { t: 'proyecto', ...foto });
           envia({ t: 'quienes', lista: lista() }, null);
@@ -409,15 +414,15 @@
       };
       canal.onmessage = (ev) => recibe(uid, ev.data);
       canal.onclose = () => {
-        // Solo si el canal que se cierra sigue siendo el de esta persona.
+        // Only if the channel being closed is still this person's.
         //
-        // Al volver a entrar con el mismo código se abre una conexión nueva
-        // mientras la vieja aún agoniza; cuando la vieja se cerraba, este
-        // aviso llegaba tarde y borraba la ENTRADA NUEVA. A partir de ahí el
-        // anfitrión no podía mandarle nada: ni el proyecto ni los cambios. La
-        // persona veía "conectado con éxito", se quedaba en su propio lienzo,
-        // y todo lo que tocaba se perdía. Era el mismo fallo detrás de los dos
-        // síntomas.
+        // When rejoining with the same code, a new connection is opened while
+        // the old one is still dying; when the old one closed, this notice
+        // arrived late and deleted the NEW ENTRY. From then on the host could
+        // send them nothing: neither the project nor the changes. The person
+        // saw "connected successfully", stayed in their own canvas, and
+        // everything they touched was lost. It was the same bug behind both
+        // symptoms.
         const actual = pares.get(uid);
         if (!actual || actual.canal !== canal) return;
         pares.delete(uid);
@@ -427,19 +432,19 @@
           envia({ t: 'quienes', lista: lista() }, null);
           cb.onParticipantes && cb.onParticipantes(lista());
         } else {
-          // Se ha caído el que me daba de comer. No se da la sesión por
-          // perdida: se vuelve a llamar (y ahí se averigua si la sala sigue
-          // abierta o es que el anfitrión terminó).
+          // The one feeding me has dropped. The session is not given up for lost:
+          // it calls again (and there it finds out whether the room is still
+          // open or the host has finished).
           programaReintento();
         }
       };
     }
 
-    // ── Lo que puede hacer quien abrió la sala ──
+    // ── What whoever opened the room can do ──
     //
-    // Estas tres cosas solo tienen efecto en el equipo del anfitrión. Si las
-    // llama un invitado no pasa nada: no es que su botón esté escondido, es
-    // que no hay tal botón.
+    // These three things only take effect on the host's machine. If a guest
+    // calls them nothing happens: it's not that their button is hidden, it's
+    // that there is no such button.
 
     function ponRol(uid, rol) {
       if (!esAnfitrion || ROLES.indexOf(rol) < 0) return false;
@@ -451,8 +456,8 @@
       return true;
     }
 
-    // El papel con el que entrará el PRÓXIMO que llegue. Se decide antes de
-    // dar el código, que es cuando uno sabe a quién se lo está dando.
+    // The role the NEXT person to arrive will join with. It is decided before
+    // handing out the code, which is when you know who you are giving it to.
     function ponRolNuevos(rol) {
       if (!esAnfitrion || ROLES.indexOf(rol) < 0) return false;
       rolNuevos = rol;
@@ -463,10 +468,10 @@
       if (!esAnfitrion) return false;
       const r = roster.get(uid);
       if (!r || r.anfitrion) return false;
-      // Se le avisa ANTES de cortar y se le da un respiro para que el aviso
-      // salga por el cable. Cerrar el canal en el mismo instante deja a la
-      // otra persona mirando un lienzo que de pronto no se actualiza, sin
-      // saber si la han echado o se le ha caído el wifi.
+      // They are warned BEFORE cutting and given a moment so the warning can
+      // get out over the wire. Closing the channel at the same instant leaves
+      // the other person staring at a canvas that suddenly doesn't update,
+      // not knowing whether they were kicked out or their wifi dropped.
       vetados.add(uid);
       enviaA(uid, { t: 'expulsado' });
       await new Promise(sigue => setTimeout(sigue, 200));
@@ -484,7 +489,7 @@
       return true;
     }
 
-    // ── Señales de Firestore ──
+    // ── Firestore signals ──
     const senales = db.collection('salas').doc(codigo).collection('senales');
 
     async function limpiaMisSenales() {
@@ -496,17 +501,17 @@
       } catch (e) {}
     }
 
-    // Papeles ya atendidos, para no repetirlos cuando el repaso los vuelva a ver.
+    // Papers already handled, so they aren't repeated when the sweep sees them again.
     const atendidas = new Set();
-    const intentos = new Map();   // id -> cuántas veces se ha intentado
-    const enCurso = new Set();    // ids que se están atendiendo ahora mismo
+    const intentos = new Map();   // id -> how many times it has been attempted
+    const enCurso = new Set();    // ids currently being handled
 
-    // Papeles de intentos ANTERIORES, tirados antes de empezar.
+    // Papers from PREVIOUS attempts, thrown away before starting.
     //
-    // Una respuesta vieja aplicada a una conexión nueva revienta ("wrong
-    // state"), y como ahora los fallos se reintentan, se quedaba dando vueltas
-    // para siempre y arrastraba con ella a la respuesta buena. Cada intento
-    // empieza con la mesa limpia.
+    // An old answer applied to a new connection blows up ("wrong state"), and
+    // since failures are now retried, it kept going around forever and
+    // dragged the good answer down with it. Each attempt starts with a clean
+    // table.
     async function tiraLoViejo() {
       try {
         const q = await senales.where('para', '==', miUid).get();
@@ -519,22 +524,22 @@
 
     async function atiende(doc) {
       if (cerrada || atendidas.has(doc.id) || enCurso.has(doc.id)) return;
-      // Se aparta ANTES de empezar, no después.
+      // It is set aside BEFORE starting, not after.
       //
-      // El aviso en vivo y el repaso periódico pueden ver el mismo papel casi
-      // a la vez. Marcándolo solo al terminar, los dos pasaban el control y lo
-      // atendían por duplicado: dos ofertas contestadas, dos conexiones
-      // abiertas para la misma persona, la segunda matando a la primera, y la
-      // respuesta buena llegando a una conexión que ya estaba cerrada
-      // ("wrong state: stable"). De ahí que volver a entrar nunca funcionara.
+      // The live notice and the periodic sweep can see the same paper almost at
+      // the same time. Marking it only when done, both got past the check and
+      // handled it twice: two offers answered, two connections opened for the
+      // same person, the second killing the first, and the good answer
+      // arriving at a connection that was already closed ("wrong state:
+      // stable"). That is why rejoining never worked.
       enCurso.add(doc.id);
       try {
         await manejaSenal(doc.data());
       } catch (e) {
         enCurso.delete(doc.id);
-        // Tres intentos y a la basura: un papel que nunca se puede atender
-        // (una respuesta de otra conexión, por ejemplo) no puede quedarse
-        // atascando la cola de los que sí sirven.
+        // Three attempts and into the trash: a paper that can never be handled
+        // (an answer from another connection, for example) must not stay stuck
+        // clogging the queue of the ones that do work.
         const n = (intentos.get(doc.id) || 0) + 1;
         intentos.set(doc.id, n);
         if (n >= 3) {
@@ -543,13 +548,13 @@
           doc.ref.delete().catch(() => {});
           return;
         }
-        // Se deja el papel donde está: el repaso volverá a intentarlo.
+        // The paper is left where it is: the sweep will try again.
         //
-        // Antes se borraba pasara lo que pasara. Si la escritura de la
-        // respuesta fallaba —y la conexión con Firebase se corta sola cada
-        // tanto— la oferta desaparecía y nadie volvía a intentarlo nunca: el
-        // invitado se quedaba esperando para siempre. Eso era exactamente lo
-        // que pasaba al volver a entrar.
+        // Before, it was deleted no matter what. If writing the answer
+        // failed —and the connection to Firebase drops by itself every so
+        // often— the offer disappeared and nobody ever tried again: the guest
+        // was left waiting forever. That was exactly what happened on
+        // rejoining.
         console.warn('[SALA] no se pudo atender una señal, se reintentará', e);
         return;
       }
@@ -557,7 +562,7 @@
       doc.ref.delete().catch(() => {});
     }
 
-    // Los papeles, en orden y sin las ofertas rancias (ver `ordenaYFiltra`).
+    // The papers, in order and without the stale offers (see `ordenaYFiltra`).
     async function procesa(docs) {
       const porId = new Map();
       const fichas = docs.map(d => {
@@ -590,13 +595,13 @@
       });
       desuscribir.push(off);
 
-      // Repaso periódico: red de seguridad para lo que el aviso en vivo no
-      // trajo — porque falló al atenderlo, o porque la conexión con Firebase
-      // se cayó y volvió sin avisar de lo ocurrido mientras tanto.
+      // Periodic sweep: a safety net for what the live notice didn't bring —
+      // because handling it failed, or because the connection to Firebase
+      // dropped and came back without reporting what happened in between.
       //
-      // Cada dos segundos y no cada cuatro: este repaso es lo que decide
-      // cuánto tarda como MUCHO en atenderse una oferta, y ese retraso lo
-      // paga entero quien está esperando a entrar.
+      // Every two seconds and not every four: this sweep decides how long an
+      // offer takes to be handled AT MOST, and whoever is waiting to get in
+      // pays that delay in full.
       const repaso = setInterval(async () => {
         if (cerrada) return;
         try {
@@ -607,22 +612,22 @@
       desuscribir.push(() => clearInterval(repaso));
     }
 
-    // ── Papeles rancios ──
+    // ── Stale papers ──
     //
-    // Los papeles del apretón de manos se borran al usarlos, pero el que los
-    // recibe no siempre PUEDE borrarlos: las reglas de Firestore solo dejan
-    // borrar lo que uno mismo escribió. Así que al segundo intento de entrar
-    // en la misma sala, ahí seguían la oferta y la respuesta del primero.
+    // The handshake papers are deleted once used, but whoever receives them
+    // can't always delete them: the Firestore rules only allow deleting what
+    // you wrote yourself. So on the second attempt to enter the same room, the
+    // offer and the answer from the first were still there.
     //
-    // Y una respuesta vieja no da error: es una descripción de conexión
-    // perfectamente válida, solo que de otra conversación. El navegador la
-    // acepta, la da por buena, y luego las dos partes se pasan media hora
-    // llamándose a direcciones que ya no contesta nadie. Desde el móvil eso se
-    // ve como "la otra persona no respondió a tiempo" — y era mentira: había
-    // respondido, pero se estaba atendiendo la respuesta equivocada.
+    // And an old answer doesn't raise an error: it is a perfectly valid
+    // connection description, just from another conversation. The browser
+    // accepts it, takes it as good, and then both sides spend half an hour
+    // calling addresses nobody answers anymore. From the phone that looks like
+    // "the other person didn't respond in time" — and it was a lie: they had
+    // responded, but the wrong answer was being handled.
     //
-    // La cura es que cada intento lleve su etiqueta y todo lo que no la lleve
-    // se tire sin mirarlo.
+    // The cure is for each attempt to carry its tag and for everything that
+    // doesn't carry it to be thrown away unseen.
     function etiquetaDe(otro) {
       return esAnfitrion ? (intentoDe.get(otro) || null) : miIntento;
     }
@@ -634,15 +639,15 @@
       if (!carga) return;
 
       if (d.tipo === 'oferta' && esAnfitrion) {
-        if (vetados.has(otro)) return;   // expulsado: no se le vuelve a abrir
-        // Una oferta anterior a la que ya se contestó es basura del pasado.
+        if (vetados.has(otro)) return;   // kicked out: they are not let in again
+        // An offer older than the one already answered is garbage from the past.
         const cuando = d.creadaEn || 0;
         if (cuando && (ofertaDe.get(otro) || 0) > cuando) return;
         ofertaDe.set(otro, cuando);
         intentoDe.set(otro, carga.intento || null);
 
-        // Si esta persona ya tenía una conexión, se cierra antes de abrirle
-        // otra. Dejar la vieja viva era lo que provocaba la carrera de arriba.
+        // If this person already had a connection, it is closed before opening
+        // another. Leaving the old one alive was what caused the race above.
         const previo = pares.get(otro);
         if (previo) {
           try { previo.canal && previo.canal.close(); } catch (e) {}
@@ -661,14 +666,14 @@
         await pc.setLocalDescription(respuesta);
         await senales.add({
           de: miUid, para: otro, tipo: 'respuesta',
-          // La respuesta vuelve con la MISMA etiqueta que traía la oferta: es
-          // la única forma que tiene el otro de reconocerla como suya.
+          // The answer goes back with the SAME tag the offer carried: it is the
+          // only way the other side has to recognize it as theirs.
           carga: JSON.stringify({ type: respuesta.type, sdp: respuesta.sdp, intento: carga.intento || null }),
           creadaEn: Date.now(),
           expiraEn: caduca(VIDA_SENAL),
         });
         apunta(`contestada la oferta de ${String(otro).slice(0, 6)}`);
-        // Ya hay descripción remota: los candidatos que se adelantaron entran.
+        // A remote description now exists: the candidates that came early go in.
         await sueltaPendientes(otro);
         return;
       }
@@ -677,8 +682,8 @@
         if (carga.intento && miIntento && carga.intento !== miIntento) return;
         const par = pares.get(otro);
         if (par && par.pc) {
-          // Y ya contestada: una segunda respuesta encima de una conexión que
-          // ya la tiene revienta con "wrong state" y se reintenta en balde.
+          // And already answered: a second answer on top of a connection that
+          // already has one blows up with "wrong state" and is retried in vain.
           if (par.pc.remoteDescription) return;
           await par.pc.setRemoteDescription({ type: carga.type, sdp: carga.sdp });
           await sueltaPendientes(otro);
@@ -695,18 +700,19 @@
       }
     }
 
-    // ── Candidatos de red que llegan antes de tiempo ──
+    // ── Network candidates that arrive ahead of time ──
     //
-    // Cada lado va anunciando por dónde se le puede alcanzar, y esos avisos
-    // viajan por Firebase en paralelo con la oferta y la respuesta. Es normal
-    // que alguno llegue ANTES de que este lado sepa con quién está hablando, y
-    // el navegador los rechaza si todavía no hay descripción remota.
+    // Each side keeps announcing where it can be reached, and those notices
+    // travel through Firebase in parallel with the offer and the answer. It is
+    // normal for some to arrive BEFORE this side knows who it is talking to,
+    // and the browser rejects them if there is no remote description yet.
     //
-    // Antes se descartaban en silencio. En la primera conexión daba igual
-    // porque llegaban tarde y sobraban; al volver a entrar llegaban de golpe
-    // y se perdían los buenos, así que la conexión moría en "failed" — y la
-    // persona veía que entraba pero no pasaba nada. Ahora se guardan y se
-    // entregan en cuanto hay a quién.
+    // Before, they were silently discarded. On the first connection it didn't
+    // matter because they arrived late and were redundant; on rejoining they
+    // arrived all at once and the good ones were lost, so the connection died
+    // in "failed" — and the person saw that they got in but nothing happened.
+    // Now they are stored and delivered as soon as there is someone to give
+    // them to.
     async function agregaCandidato(uid, candidato) {
       const par = pares.get(uid);
       if (!par || !par.pc) {
@@ -731,19 +737,18 @@
       }
     }
 
-    // ── Volver a llamar cuando se corta ──
+    // ── Calling again when it drops ──
     //
-    // Hasta ahora no había NADA de esto: en cuanto la conexión se rompía —un
-    // microcorte de wifi, el móvil cambiando de antena, el portátil durmiendo
-    // dos segundos— la sesión se acababa para siempre y había que pedir el
-    // código otra vez. De ahí la sensación de que "se desconecta todo el rato":
-    // no es que se desconectara más de lo normal, es que ninguna desconexión
-    // se arreglaba sola.
+    // Until now there was NONE of this: as soon as the connection broke —a
+    // wifi micro-outage, the phone switching antennas, the laptop sleeping for
+    // two seconds— the session ended forever and you had to ask for the code
+    // again. Hence the feeling that "it disconnects all the time": it wasn't
+    // disconnecting more than normal, it's that no disconnection fixed itself.
     //
-    // Vuelve a llamar con esperas crecientes, y antes de cada intento mira si
-    // la sala sigue abierta. Eso distingue las dos cosas que se veían igual:
-    // el anfitrión terminó (la sala ya no está: no hay nada que reintentar) o
-    // se cayó la red (la sala sigue ahí: se insiste).
+    // It calls again with growing waits, and before each attempt it checks
+    // whether the room is still open. That tells apart the two things that
+    // looked the same: the host finished (the room is gone: nothing to retry)
+    // or the network dropped (the room is still there: keep trying).
     const ESPERAS = [1200, 2500, 5000, 9000, 15000];
 
     function anunciaCaida(motivo) {
@@ -772,7 +777,7 @@
           }
           await limpiaMisSenales();
           await arrancaComoInvitado(anfitrionUid);
-          // Si en quince segundos no abre, se vuelve a intentar.
+          // If it doesn't open within fifteen seconds, try again.
           setTimeout(() => {
             if (cerrada) return;
             const p = pares.get(anfitrionUid);
@@ -788,24 +793,24 @@
     async function arrancaComoInvitado(uidAnfitrion) {
       anfitrionUid = uidAnfitrion;
       anota(uidAnfitrion, { anfitrion: true });
-      // Etiqueta nueva en cada intento: lo que conteste el anfitrión a partir
-      // de ahora se reconoce por ella, y lo de antes se ignora.
+      // A new tag on every attempt: whatever the host answers from now on is
+      // recognized by it, and anything from before is ignored.
       miIntento = nuevoCodigo(10);
       const pc = creaPar({ db, sala: codigo, miUid, otroUid: uidAnfitrion, esAnfitrion: false,
         etiqueta: () => miIntento,
         onCanal: (c) => preparaCanal(uidAnfitrion, c),
         onEstado: (uid, est) => {
           cb.onEstado && cb.onEstado(est, uid);
-          // `failed` es definitivo: el navegador ya ha dejado de intentarlo por
-          // su cuenta. Sin mirarlo aquí había que esperar a que se cerrara el
-          // canal, y a veces no se cierra nunca: se queda mudo y abierto.
+          // `failed` is final: the browser has already stopped trying on its own.
+          // Without checking it here we had to wait for the channel to close,
+          // and sometimes it never closes: it stays mute and open.
           if (est === 'failed') programaReintento();
         } });
-      // Conservando lo que ya hubiera: quien invita crea el canal DENTRO de
-      // creaPar, o sea que preparaCanal ya ha guardado el canal aquí antes de
-      // llegar a esta línea. Escribir `{ pc }` a secas lo borraba, y entonces
-      // el invitado recibía todo pero no podía enviar nada — el otro lado
-      // nunca veía sus cambios ni su cursor.
+      // Keeping whatever was already there: whoever invites creates the channel
+      // INSIDE creaPar, so preparaCanal has already stored the channel here
+      // before reaching this line. Writing a bare `{ pc }` erased it, and then
+      // the guest received everything but couldn't send anything — the other
+      // side never saw their changes or their cursor.
       pares.set(uidAnfitrion, { ...(pares.get(uidAnfitrion) || {}), pc });
       const oferta = await pc.createOffer();
       await pc.setLocalDescription(oferta);
@@ -817,9 +822,9 @@
       });
     }
 
-    // ¿Ha contestado ya el anfitrión? Es la frontera entre «no me ha oído» y
-    // «me ha oído pero nuestras redes no se ven», que son dos averías
-    // distintas y con soluciones distintas.
+    // Has the host answered yet? It is the boundary between «they didn't hear
+    // me» and «they heard me but our networks can't see each other», which are
+    // two different faults with different solutions.
     function hayRespuesta() {
       return [...pares.values()].some(p => p.pc && p.pc.remoteDescription);
     }
@@ -827,7 +832,7 @@
     async function cierra() {
       if (cerrada) return;
       cerrada = true;
-      // Colgar a propósito no puede disparar el reintento automático.
+      // Hanging up on purpose must not trigger the automatic retry.
       if (reintentoT) { clearTimeout(reintentoT); reintentoT = null; }
       envia({ t: 'adios' }, null);
       pares.forEach(p => { try { p.canal && p.canal.close(); } catch (e) {} try { p.pc && p.pc.close(); } catch (e) {} });
@@ -836,28 +841,29 @@
       desuscribir.forEach(f => { try { f(); } catch (e) {} });
       await limpiaMisSenales();
       if (esAnfitrion) {
-        // Primero los papeles, DESPUÉS la sala.
+        // The papers FIRST, THEN the room.
         //
-        // Firestore no borra en cascada: tirar el documento de la sala deja su
-        // subcolección de señales viva y huérfana para siempre — en la consola
-        // se reconocen porque el nombre sale en cursiva, documentos que no
-        // existen pero que siguen guardando cosas dentro. Y son justo las que
-        // pesan: cada señal lleva hasta 8 KB de descripción de red y una
-        // sesión genera decenas. La sala en sí son ciento cincuenta bytes.
+        // Firestore doesn't delete in cascade: dropping the room document
+        // leaves its signals subcollection alive and orphaned forever — in the
+        // console you recognize them because the name appears in italics,
+        // documents that don't exist but still hold things inside. And they are
+        // precisely the ones that weigh: each signal carries up to 8 KB of
+        // network description and a session generates dozens. The room itself
+        // is a hundred and fifty bytes.
         //
-        // En esta topología de estrella toda señal es anfitrión↔invitado, así
-        // que entre `de:yo` y `para:yo` está TODO lo que hay en la sala: el
-        // anfitrión puede dejarla vacía él solo.
+        // In this star topology every signal is host↔guest, so between `de:yo`
+        // and `para:yo` is EVERYTHING in the room: the host can leave it empty
+        // by themselves.
         await barreSenales();
         try { await db.collection('salas').doc(codigo).delete(); } catch (e) {}
-        // Recogida y guardada: ya no hay nada que recoger de esta la próxima vez.
+        // Picked up and stored: next time there is nothing left to pick up from this one.
         olvidaSala(codigo);
       }
       cb.onEstado && cb.onEstado('cerrada', null);
     }
 
-    // Vacía la subcolección de la sala. En lotes, porque `batch` admite 500
-    // operaciones y una sesión larga con varios reintentos puede pasar de ahí.
+    // Empties the room's subcollection. In batches, because `batch` allows 500
+    // operations and a long session with several retries can go over that.
     async function barreSenales() {
       try {
         const q = await senales.get();
@@ -870,8 +876,8 @@
         }
         if (n % 400 !== 0) await lote.commit();
       } catch (e) {
-        // Si alguna no se deja borrar, la política de caducidad del servidor
-        // acabará con ella de todas formas.
+        // If any can't be deleted, the server's expiry policy will get rid of it
+        // anyway.
       }
     }
 
@@ -880,57 +886,60 @@
       escuchaSenales, arrancaComoInvitado, anota, lista, tiraLoViejo,
       limpiaMisSenales, hayRespuesta,
       envia, enviaA, cierra,
-      // Papeles (solo hacen algo en el equipo del anfitrión)
+      // Papers (they only do anything on the host's machine)
       ponRol, ponRolNuevos, expulsa,
       rolNuevos: () => rolNuevos,
       rolDe,
       miRol: () => rolDe(miUid),
       cuantos: () => pares.size,
-      // Para poder decir qué está pasando cuando alguien reporta que "no le
-      // llega nada": dice si el canal con cada persona está realmente abierto.
+      // So we can say what is happening when someone reports that "nothing
+      // reaches them": it says whether the channel with each person is really open.
       diagnostico: () => [...pares.entries()].map(([uid, p]) => ({
         uid,
         canal: p.canal ? p.canal.readyState : 'sin canal',
         conexion: p.pc ? p.pc.connectionState : 'sin conexión',
-        // `connectionState` no existe en navegadores de móvil algo viejos, y
-        // sin él un fallo de red no se detecta nunca: se agotaba el reloj.
+        // `connectionState` doesn't exist in somewhat old mobile browsers, and
+        // without it a network failure is never detected: the clock ran out.
         hielo: p.pc ? p.pc.iceConnectionState : 'sin conexión',
       })),
     };
   }
 
-  // ── ¿Deja el navegador hablar con Firebase? ──
+  // ── Does the browser let you talk to Firebase? ──
   //
-  // Los bloqueadores de anuncios (el de Opera y Brave de serie, uBlock, y los
-  // filtros de muchos routers) cortan firestore.googleapis.com por venir de un
-  // dominio de Google. La aplicación entera funciona igual, pero las sesiones
-  // en vivo no: es por ahí por donde los dos equipos se dicen dónde están.
+  // Ad blockers (the ones built into Opera and Brave, uBlock, and the filters
+  // of many routers) cut off firestore.googleapis.com because it comes from a
+  // Google domain. The whole application works the same, but live sessions
+  // don't: that is the route by which the two machines tell each other where
+  // they are.
   //
-  // Sin esta comprobación el síntoma era desesperante — "conectando…" durante
-  // veinticinco segundos y un fallo sin explicación — y no hay forma de que a
-  // nadie se le ocurra que la culpa es de su bloqueador.
+  // Without this check the symptom was maddening — "connecting…" for
+  // twenty-five seconds and a failure with no explanation — and there is no
+  // way for anyone to guess that the blocker is to blame.
   async function compruebaPaso(db) {
     try {
-      // Un nombre corriente: Firestore RESERVA los identificadores que empiezan
-      // y acaban con doble guion bajo, y rechaza la consulta con
-      // "invalid-argument" — que aquí se leía como "hay un bloqueador" y
-      // acusaba al navegador de algo que no estaba haciendo.
+      // An ordinary name: Firestore RESERVES identifiers that start and end with
+      // a double underscore, and rejects the query with "invalid-argument" —
+      // which here was read as "there is a blocker" and accused the browser of
+      // something it wasn't doing.
       await db.collection('salas').doc('PRUEBADEPASO').get();
       return true;
     } catch (e) {
-      // Solo cuenta como bloqueo lo que huele a red cortada. Un permiso
-      // denegado o un argumento inválido son otra cosa y no deben confundirse.
+      // Only what smells like a cut network counts as blocking. A denied
+      // permission or an invalid argument are something else and must not be
+      // confused with it.
       return !(e && (e.code === 'unavailable' || e.code === 'internal' ||
                      String(e.message || '').includes('network')));
     }
   }
 
-  // Rastro de lo que va pasando al conectar.
+  // Trace of what happens while connecting.
   //
-  // En un teléfono no hay devtools que abrir, así que cuando la página viene
-  // del servidor de pruebas esto sale por la consola del PC (ver el buzón
-  // /__log en dev-server.js y `window.odiRemoteLog` en touch.js). Es la
-  // diferencia entre saber en qué paso se atasca y volver a "no funciona".
+  // On a phone there are no devtools to open, so when the page comes from the
+  // test server this goes out through the PC's console (see the /__log
+  // mailbox in dev-server.js and `window.odiRemoteLog` in touch.js). It is
+  // the difference between knowing which step it gets stuck on and going back
+  // to "it doesn't work".
   function apunta(texto) {
     try {
       console.log('[SALA] ' + texto);
@@ -946,11 +955,11 @@
     } catch (e) { return 'sin diagnóstico'; }
   }
 
-  // Espera a que algo pase, con fecha de caducidad y con una salida rápida
-  // para cuando ya se sabe que no va a pasar.
+  // Waits for something to happen, with an expiry time and a quick way out
+  // for when it is already known that it won't happen.
   //
-  // Devuelve 'ok', 'roto' (la condición de fallo se cumplió) o 'tarde'. Nunca
-  // lanza: quien llama decide qué significa cada final.
+  // Returns 'ok', 'roto' (the failure condition was met) or 'tarde'. It never
+  // throws: the caller decides what each outcome means.
   function espera({ condicion, falla, limite, paso }) {
     return new Promise((termina) => {
       const desde = Date.now();
@@ -966,22 +975,23 @@
     });
   }
 
-  // ── API pública ──
-  // ── Las salas que dejé abiertas la última vez ──
+  // ── Public API ──
+  // ── The rooms I left open last time ──
   //
-  // Al cerrar la sesión como es debido, el anfitrión vacía sus señales y borra
-  // la sala. El problema es la otra forma de terminar: cerrar el portátil de
-  // golpe, quedarse sin batería, que se caiga el programa. Ahí no se ejecuta
-  // nada y la sala se queda para siempre.
+  // When the session is closed properly, the host empties their signals and
+  // deletes the room. The problem is the other way of ending: shutting the
+  // laptop abruptly, running out of battery, the program crashing. Nothing is
+  // executed then and the room stays forever.
   //
-  // No se puede barrer buscando: pedir la LISTA de salas está prohibido a
-  // propósito, porque poder enumerarlas convertiría el código de seis letras en
-  // algo que no es una llave. Pero no hace falta buscar — sí sé cuáles son las
-  // MÍAS, si me las apunto. Así que se guardan aquí al abrirlas y, la próxima
-  // vez que esta persona abra una sesión, se recogen los platos de la anterior.
+  // It can't be swept by searching: asking for the LIST of rooms is forbidden
+  // on purpose, because being able to enumerate them would turn the
+  // six-letter code into something that isn't a key. But there is no need to
+  // search — I do know which ones are MINE, if I write them down. So they are
+  // saved here when opened and, the next time this person opens a session,
+  // the previous one's dishes are cleared away.
   //
-  // Es lo mismo que hace una política de caducidad en el servidor, pero sin
-  // tener que ir a configurar nada a ninguna consola.
+  // It is the same thing a server-side expiry policy does, but without having
+  // to go configure anything in any console.
   const MIS_SALAS = 'odinote.salas_abiertas';
 
   function apuntaSala(codigo) {
@@ -1014,9 +1024,10 @@
         }
         await db.collection('salas').doc(codigo).delete();
       } catch (e) {
-        // Puede fallar legítimamente: si aquella sesión fue anónima, hoy el
-        // identificador es otro y las reglas ya no me dejan tocarla. Se olvida
-        // igual — insistir cada vez que se abre una sala sería peor.
+        // It can legitimately fail: if that session was anonymous, today's
+        // identifier is a different one and the rules no longer let me touch
+        // it. It is forgotten anyway — insisting every time a room is opened
+        // would be worse.
       }
     }
     try { localStorage.removeItem(MIS_SALAS); } catch (e) {}
@@ -1025,17 +1036,17 @@
   async function abreSala({ nombre, rol, callbacks }) {
     if (!disponible()) throw new Error('sin-soporte');
     const db = window.firebase.firestore();
-    // La sesión PRIMERO: las reglas exigen estar identificado para leer nada,
-    // así que comprobar el paso antes de eso daba "bloqueador" siempre, incluso
-    // sin bloqueador ninguno.
+    // The session FIRST: the rules require being identified to read anything,
+    // so checking the route before that always gave "blocker", even with no
+    // blocker at all.
     const miUid = await identifica();
-    // Y ahora sí: un bloqueador de anuncios corta Firebase y las sesiones no
-    // pueden ni empezar. Se detecta sin hacer esperar a nadie 25 segundos.
+    // And now for real: an ad blocker cuts Firebase and sessions can't even
+    // start. It is detected without making anyone wait 25 seconds.
     if (!(await compruebaPaso(db))) throw new Error('bloqueador');
 
-    // Antes de abrir la de hoy, se recogen las que quedaron de otras veces.
-    // Va sin `await` a propósito: es limpieza de fondo y nadie tiene que
-    // esperarla para empezar a trabajar.
+    // Before opening today's, the ones left over from other times are picked up.
+    // It has no `await` on purpose: it is background cleanup and nobody has to
+    // wait for it to start working.
     recogeLoDeAyer(db, miUid);
 
     const codigo = nuevoCodigo(6);
@@ -1055,9 +1066,9 @@
     });
     if (rol) sesion.ponRolNuevos(rol);
     sesion.anota(miUid, { nombre: nombre || 'Anfitrión', anfitrion: true });
-    // Mesa limpia: papeles de intentos anteriores fuera antes de escuchar.
-    // Los dos sentidos, porque las reglas solo dejan borrar lo propio y lo que
-    // más daño hace es justamente lo que uno mismo dejó escrito.
+    // Clean slate: papers from previous attempts out before listening.
+    // Both directions, because the rules only allow deleting your own, and
+    // what does the most harm is precisely what you yourself left written.
     await sesion.tiraLoViejo();
     await sesion.limpiaMisSenales();
     sesion.escuchaSenales();
@@ -1068,12 +1079,12 @@
   async function entraSala({ codigo, nombre, callbacks }) {
     if (!disponible()) throw new Error('sin-soporte');
     const db = window.firebase.firestore();
-    // La sesión PRIMERO: las reglas exigen estar identificado para leer nada,
-    // así que comprobar el paso antes de eso daba "bloqueador" siempre, incluso
-    // sin bloqueador ninguno.
+    // The session FIRST: the rules require being identified to read anything,
+    // so checking the route before that always gave "blocker", even with no
+    // blocker at all.
     const miUid = await identifica();
-    // Y ahora sí: un bloqueador de anuncios corta Firebase y las sesiones no
-    // pueden ni empezar. Se detecta sin hacer esperar a nadie 25 segundos.
+    // And now for real: an ad blocker cuts Firebase and sessions can't even
+    // start. It is detected without making anyone wait 25 seconds.
     if (!(await compruebaPaso(db))) throw new Error('bloqueador');
     const limpio = String(codigo || '').trim().toUpperCase();
 
@@ -1088,13 +1099,13 @@
       callbacks,
     });
     sesion.anota(miUid, { nombre: nombre || 'Invitado' });
-    // Mesa limpia: papeles de intentos anteriores fuera antes de escuchar.
+    // Clean slate: papers from previous attempts out before listening.
     //
-    // `limpiaMisSenales` es la importante de las dos. Borra las ofertas que
-    // este mismo aparato dejó en intentos anteriores, y son ELLAS las que
-    // envenenaban el siguiente: el anfitrión podía atender la vieja, contestar
-    // a una conexión que ya no existía, y dejar a este lado esperando una
-    // respuesta que nunca iba a ser para él.
+    // `limpiaMisSenales` is the important one of the two. It deletes the
+    // offers this very device left in previous attempts, and it is THEY that
+    // poisoned the next one: the host could handle the old one, answer a
+    // connection that no longer existed, and leave this side waiting for an
+    // answer that was never going to be for it.
     await sesion.limpiaMisSenales();
     await sesion.tiraLoViejo();
     sesion.escuchaSenales();
@@ -1106,18 +1117,19 @@
     await sesion.arrancaComoInvitado(uidAnfitrion);
     apunta('oferta escrita, esperando respuesta');
 
-    // No se dice "conectado" hasta que el canal esté abierto de verdad, y la
-    // espera va en DOS tramos con relojes cortos.
+    // It isn't said to be "connected" until the channel is truly open, and the
+    // wait goes in TWO stretches with short clocks.
     //
-    // Antes era uno solo de veinticinco segundos para todo. Daba igual que el
-    // anfitrión no hubiera contestado nunca o que hubiera contestado y las dos
-    // redes no se vieran: el mensaje era el mismo, no decía nada útil, y en un
-    // móvil veinticinco segundos mirando "conectando…" no se distinguen de un
-    // programa colgado. Ahora cada tramo tiene su reloj, su aviso en pantalla
-    // y su explicación cuando se acaba.
+    // Before, it was a single twenty-five-second wait for everything. It made
+    // no difference whether the host had never answered or had answered and the
+    // two networks couldn't see each other: the message was the same, said
+    // nothing useful, and on a phone twenty-five seconds of staring at
+    // "connecting…" are indistinguishable from a hung program. Now each stretch
+    // has its own clock, its own on-screen notice and its own explanation when
+    // it runs out.
 
-    // Tramo 1: que el anfitrión conteste. Si tiene la sala abierta esto son
-    // dos segundos; ocho es de sobra incluso yendo por el repaso periódico.
+    // Stretch 1: the host answers. If they have the room open this takes two
+    // seconds; eight is plenty even going through the periodic sweep.
     avisa('esperando');
     if (await espera({ condicion: () => sesion.hayRespuesta(), limite: 8000 }) !== 'ok') {
       apunta('el anfitrión no contestó en 8s — ' + resume(sesion));
@@ -1126,10 +1138,10 @@
     }
     apunta('respuesta recibida, enlazando redes');
 
-    // Tramo 2: que las dos redes se encuentren. Aquí sí puede fallar de verdad
-    // (routers que no dejan pasar, wifis de invitados que aíslan a sus
-    // aparatos), y en cuanto el navegador lo da por perdido se corta: no hay
-    // por qué esperar al reloj si la respuesta ya se sabe.
+    // Stretch 2: the two networks find each other. This one can truly fail
+    // (routers that don't let traffic through, guest wifis that isolate their
+    // devices), and as soon as the browser gives it up for lost it is cut
+    // off: there is no reason to wait for the clock if the answer is already known.
     avisa('enlazando');
     const enlace = await espera({
       condicion: () => sesion.diagnostico().some(p => p.canal === 'open'),
@@ -1148,7 +1160,7 @@
   const OdiRealtime = {
     disponible, abreSala, entraSala, nuevoCodigo,
     ROLES, COLORES, SERVIDORES_HIELO,
-    // Sueltas y comprobables desde `scripts/test-sala.js`.
+    // Standalone and testable from `scripts/test-sala.js`.
     puedeEditar, ordenaYFiltra, parteEnTrozos, juntaTrozos,
   };
   if (typeof window !== 'undefined') window.OdiRealtime = OdiRealtime;

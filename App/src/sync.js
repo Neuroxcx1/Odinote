@@ -1,25 +1,25 @@
 // =====================================================
-// Odinote — qué cambió en el lienzo (window.OdiSync)
+// Odinote — what changed on the canvas (window.OdiSync)
 //
-// Cuando dos personas trabajan a la vez no se puede mandar el proyecto entero
-// en cada cambio: son megas, y encima el último en enviar borraría el trabajo
-// del otro. Aquí se compara el estado anterior con el nuevo y sale la lista
-// mínima de operaciones — "esta nota se movió a x=340", "este nodo ya no
-// está" — que es lo que viaja por la red.
+// When two people work at the same time you can't send the whole project
+// on every change: it's megabytes, and on top of that whoever sends last
+// would wipe the other's work. Here the previous state is compared with the
+// new one and the minimal list of operations comes out — "this note moved to
+// x=340", "this node is gone" — which is what travels over the network.
 //
-// Además es lo que hace que dos ediciones simultáneas no se peleen: si tú
-// mueves una nota y yo cambio el color de OTRA, son operaciones distintas
-// sobre campos distintos y las dos sobreviven. Mandando el proyecto entero,
-// una de las dos se perdía siempre.
+// It's also what keeps two simultaneous edits from fighting: if you move a
+// note and I change the color of ANOTHER one, they are different operations
+// on different fields and both survive. Sending the whole project, one of
+// the two was always lost.
 //
-// Sin React ni DOM: se prueba entero desde Node (scripts/test-sync.js).
+// No React or DOM: it is tested entirely from Node (scripts/test-sync.js).
 // =====================================================
 (function () {
   'use strict';
 
-  // Campos que NO viajan: son del momento y del equipo de cada uno. Mandar
-  // `_dragging` haría parpadear el nodo en la pantalla del otro, y `_new`
-  // le dispararía la animación de recién creado a destiempo.
+  // Fields that do NOT travel: they belong to the moment and to each machine.
+  // Sending `_dragging` would make the node flicker on the other's screen, and
+  // `_new` would trigger the just-created animation at the wrong time.
   const CAMPOS_LOCALES = ['_dragging', '_new', '_editing', '_startDrawing',
                           '_triggerImagePick', '_triggerFilePick', 'srcLocal'];
 
@@ -34,14 +34,14 @@
     return JSON.stringify(a) === JSON.stringify(b);
   }
 
-  // Quita los campos locales de un nodo antes de mandarlo.
+  // Strips a node's local fields before sending it.
   function limpia(nodo) {
     const out = {};
     Object.keys(nodo).forEach(k => { if (!esLocal(k)) out[k] = nodo[k]; });
     return out;
   }
 
-  // ── Diferencias entre dos versiones de un mismo nodo ──
+  // ── Differences between two versions of the same node ──
   function camposCambiados(antes, ahora) {
     const cambios = {};
     let hay = false;
@@ -49,8 +49,8 @@
       if (esLocal(k)) return;
       if (!igual(antes[k], ahora[k])) { cambios[k] = ahora[k]; hay = true; }
     });
-    // Un campo que desaparece también es un cambio: se manda como null para
-    // que el otro lado lo borre en vez de quedarse con el valor viejo.
+    // A field that disappears is also a change: it is sent as null so the
+    // other side deletes it instead of keeping the old value.
     Object.keys(antes).forEach(k => {
       if (esLocal(k)) return;
       if (!(k in ahora)) { cambios[k] = null; hay = true; }
@@ -64,32 +64,32 @@
     return m;
   }
 
-  // ── El diff completo ──
+  // ── The full diff ──
   //
-  // Devuelve una lista de operaciones. Cada una dice sobre qué lienzo actúa,
-  // porque un proyecto son muchos (los tableros anidados).
+  // Returns a list of operations. Each says which canvas it acts on, because
+  // a project is many (the nested boards).
   function diff(antes, ahora) {
     const ops = [];
     const idsAntes = Object.keys(antes || {});
     const idsAhora = Object.keys(ahora || {});
 
-    // Lienzos nuevos (alguien creó un tablero)
+    // New canvases (someone created a board)
     idsAhora.forEach(cid => {
       if (antes && antes[cid]) return;
       ops.push({ o: 'lienzo+', c: cid, lienzo: limpiaLienzo(ahora[cid]) });
     });
 
-    // Lienzos que ya no están
+    // Canvases that no longer exist
     idsAntes.forEach(cid => {
       if (ahora && ahora[cid]) return;
       ops.push({ o: 'lienzo-', c: cid });
     });
 
-    // Y dentro de los que siguen, qué cambió
+    // And within the ones that remain, what changed
     idsAhora.forEach(cid => {
       const a = antes && antes[cid];
       const b = ahora[cid];
-      if (!a || a === b) return;   // sin cambios (misma referencia)
+      if (!a || a === b) return;   // unchanged (same reference)
 
       if (!igual(a.title, b.title)) ops.push({ o: 'titulo', c: cid, title: b.title });
       if (!igual(a.bgColor, b.bgColor)) ops.push({ o: 'fondo', c: cid, bgColor: b.bgColor });
@@ -137,11 +137,11 @@
     };
   }
 
-  // ── Aplicar lo que llega del otro lado ──
+  // ── Applying what arrives from the other side ──
   //
-  // Devuelve SIEMPRE objetos nuevos para lo que cambia y reutiliza los que no,
-  // que es como React sabe qué tiene que volver a pintar. Copiarlo todo haría
-  // parpadear el lienzo entero en cada movimiento del otro.
+  // ALWAYS returns new objects for what changes and reuses the ones that
+  // don't, which is how React knows what to repaint. Copying everything
+  // would make the whole canvas flicker on every movement of the other.
   function aplicaCampos(nodo, campos) {
     const out = { ...nodo };
     Object.keys(campos).forEach(k => {
@@ -154,7 +154,7 @@
   function aplica(canvases, ops) {
     if (!ops || !ops.length) return canvases;
     const siguiente = { ...canvases };
-    // Se agrupa por lienzo para no copiar el mismo diez veces seguidas.
+    // Grouped by canvas so the same one isn't copied ten times in a row.
     const tocados = new Set();
 
     ops.forEach(op => {
@@ -165,7 +165,7 @@
       if (op.o === 'lienzo-') { delete siguiente[op.c]; return; }
 
       const l = siguiente[op.c];
-      if (!l) return;   // llega algo de un lienzo que aquí no existe: se ignora
+      if (!l) return;   // something arrives from a canvas that doesn't exist here: ignored
       if (!tocados.has(op.c)) {
         siguiente[op.c] = { ...l, items: [...(l.items || [])], connectors: [...(l.connectors || [])] };
         tocados.add(op.c);
@@ -201,9 +201,9 @@
     return siguiente;
   }
 
-  // ── Tamaño ──
-  // Un movimiento de nodo son ~80 bytes. Sirve para no intentar meter por el
-  // canal algo que no cabe de una vez.
+  // ── Size ──
+  // A node movement is ~80 bytes. Useful to avoid trying to push through the
+  // channel something that doesn't fit at once.
   function pesa(ops) {
     return JSON.stringify(ops).length;
   }

@@ -1,9 +1,9 @@
-// Pruebas del nodo to-do con texto enriquecido.  node scripts/test-todo.js
+// Tests for the to-do node with rich text.  node scripts/test-todo.js
 //
-// Las tareas se guardaban como texto plano y ahora se guardan con formato. Lo
-// que se comprueba aquí es la parte peligrosa: que al abrir una lista escrita
-// ANTES no se pierda ni se deforme lo que había. Una tarea que dijera
-// "arreglar x < y" no puede acabar interpretada como marcado.
+// Tasks used to be saved as plain text and are now saved with formatting. What
+// is checked here is the dangerous part: that opening a list written BEFORE
+// loses nothing and distorts nothing. A task that said
+// "arreglar x < y" must not end up interpreted as markup.
 const path = require('path');
 const fs = require('fs');
 
@@ -15,8 +15,8 @@ const check = (nombre, ok, extra) => {
 
 const items = fs.readFileSync(path.join(__dirname, '..', 'src', 'items.jsx'), 'utf-8');
 
-// Se saca la función de verdad del código, en vez de copiarla aquí: si algún
-// día alguien la cambia, esta prueba habla de la que se está usando.
+// The real function is extracted from the code instead of copied here: if
+// someday someone changes it, this test speaks for the one actually in use.
 const m = items.match(/const ETIQUETAS_DE_FILA = (\/.*\/i);[\s\S]*?function htmlDeFila\(txt\) \{([\s\S]*?)\n\}/);
 check('se encuentra htmlDeFila en items.jsx', !!m);
 if (!m) { console.log('\n1 FALLOS'); process.exit(1); }
@@ -24,7 +24,7 @@ if (!m) { console.log('\n1 FALLOS'); process.exit(1); }
 const htmlDeFila = new Function('txt',
   'const ETIQUETAS_DE_FILA = ' + m[1] + ';' + m[2]);
 
-// ── Texto plano de siempre: se escapa, no se interpreta ──
+// ── Plain text as always: it is escaped, not interpreted ──
 check('una tarea normal se queda igual',
   htmlDeFila('comprar pan') === 'comprar pan');
 check('un "<" en la tarea NO se come el resto de la línea',
@@ -37,7 +37,7 @@ check('un "&" no se convierte en otro carácter',
 check('algo que parece una etiqueta pero no lo es',
   htmlDeFila('usar <clave> aquí') === 'usar &lt;clave&gt; aquí');
 
-// ── Texto que YA lleva formato: se respeta tal cual ──
+// ── Text that ALREADY has formatting: respected as is ──
 [['<b>urgente</b> llamar', 'negrita'],
  ['ver <i>luego</i>', 'cursiva'],
  ['linea<br>otra', 'salto de linea'],
@@ -47,12 +47,12 @@ check('algo que parece una etiqueta pero no lo es',
   check(`el formato ya guardado se respeta: ${que}`, htmlDeFila(html) === html);
 });
 
-// ── Entradas raras ──
+// ── Odd inputs ──
 check('vacío y nulo no rompen',
   htmlDeFila('') === '' && htmlDeFila(null) === '' && htmlDeFila(undefined) === '');
 check('un número no revienta', htmlDeFila(42) === '42');
 
-// ── El texto sigue siendo legible para el buscador y los enlaces ──
+// ── The text is still readable for the search and the links ──
 const S = require(path.join(__dirname, '..', 'src', 'search.js'));
 const L = require(path.join(__dirname, '..', 'src', 'links.js'));
 const todo = { id: 't1', type: 'todo', items: [

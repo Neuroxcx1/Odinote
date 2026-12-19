@@ -1,21 +1,21 @@
 // =====================================================
-// Oddinote — saber si hay una versión nueva (window.OdiActualiza)
+// Oddinote — knowing whether there is a new version (window.OdiActualiza)
 //
-// El usuario quiere que «la más mínima actualización que suba a GitHub, aunque
-// esté en la misma versión», avise para actualizar. Comparando solo el número
-// de versión, una sustitución (otra build de la misma 1.2.1) no avisaba nunca.
+// The goal is that «even the smallest update uploaded to GitHub, even if
+// on the same version», prompts to update. Comparing only the version
+// number, a replacement (another build of the same 1.2.1) never prompted.
 //
-// Por eso cada publicación lleva escondido en sus notas el número de build:
+// That is why each release carries the build number hidden in its notes:
 //     <!-- odinote-build: 237 -->
-// (un comentario de HTML: GitHub no lo enseña). Hay versión nueva si la de
-// GitHub es mayor, o si es la misma y su build es mayor que la nuestra
-// (window.ODINOTE_BUILD = '1.2.2-237'). Sin React ni DOM, para probarlo desde
+// (an HTML comment: GitHub doesn't show it). There is a new version if GitHub's
+// is greater, or if it is the same and its build is greater than ours
+// (window.ODINOTE_BUILD = '1.2.2-237'). No React or DOM, so it can be tested from
 // Node (scripts/test-actualizacion-logica.js).
 // =====================================================
 (function () {
   const MARCA = /<!--\s*odinote-build:\s*(\d+)\s*-->/i;
 
-  // '1.2.2-237' → 237. Sin número, 0: así cualquier publicación con marca gana.
+  // '1.2.2-237' → 237. With no number, 0: that way any release with a mark wins.
   function numeroBuild(build) {
     const m = String(build || '').match(/-(\d+)\s*$/);
     return m ? parseInt(m[1], 10) : 0;
@@ -27,7 +27,7 @@
     const m = String(notas || '').match(MARCA);
     return m ? parseInt(m[1], 10) : 0;
   }
-  // 1.2.10 > 1.2.9, y 1.0.8.1 > 1.0.8.
+  // 1.2.10 > 1.2.9, and 1.0.8.1 > 1.0.8.
   function versionMayor(a, b) {
     const pa = String(a || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
     const pb = String(b || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -38,7 +38,7 @@
     return false;
   }
 
-  // ¿Esta publicación es más nueva que lo que tenemos?
+  // Is this release newer than what we have?
   function hayNueva(buildLocal, publicacion) {
     if (!publicacion || publicacion.draft) return false;
     const remota = versionDe(publicacion.tag_name);
@@ -49,8 +49,8 @@
     return marcaBuild(publicacion.body) > numeroBuild(buildLocal);
   }
 
-  // El archivo que le toca a cada sistema. En Windows, el instalador
-  // (Oddinote-Setup-….exe); si no hay, cualquier .exe. En Android, el APK.
+  // The file each system needs. On Windows, the installer
+  // (Oddinote-Setup-….exe); if there is none, any .exe. On Android, the APK.
   function archivoPara(publicacion, sistema) {
     const lista = (publicacion && Array.isArray(publicacion.assets)) ? publicacion.assets : [];
     const busca = (re) => lista.find(a => a && re.test(a.name || ''));
@@ -63,23 +63,23 @@
       url: a.browser_download_url,
       nombre: a.name,
       tamano: a.size || 0,
-      // GitHub da la huella sha256 de cada archivo: con ella se comprueba que
-      // lo descargado es exactamente lo publicado antes de instalarlo.
+      // GitHub gives each file's sha256 fingerprint: with it we check that
+      // what was downloaded is exactly what was published before installing it.
       sha256: /^sha256:[0-9a-f]{64}$/i.test(d) ? d.slice(7).toLowerCase() : null,
     };
   }
 
-  // De la lista de publicaciones, la más reciente que no es borrador y trae
-  // algo para este sistema.
+  // From the list of releases, the most recent one that isn't a draft and brings
+  // something for this system.
   function eligePublicacion(publicaciones, sistema) {
     if (!Array.isArray(publicaciones)) return null;
     const vale = (r) => r && !r.draft && !r.prerelease && archivoPara(r, sistema);
     return publicaciones.find(vale) || null;
   }
 
-  // Poner (o cambiar) la marca de build en unas notas: la usa
-  // scripts/publica.js, para que ninguna publicación ni sustitución salga sin
-  // ella (sin marca, una mini actualización de la misma versión no avisa).
+  // Set (or change) the build marker in release notes: used by
+  // scripts/publica.js so that no release or replacement goes out without it
+  // (without the marker, a mini update of the same version doesn't notify).
   function ponMarca(notas, build) {
     const n = numeroBuild(build) || parseInt(build, 10) || 0;
     if (!n) throw new Error('build sin número: ' + build);

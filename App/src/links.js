@@ -1,19 +1,19 @@
 // =====================================================
-// Odinote — enlaces entre nodos y backlinks (window.OdiLinks)
+// Odinote — links between nodes and backlinks (window.OdiLinks)
 //
-// Un enlace apunta de un texto a OTRO NODO cualquiera del mismo proyecto o de
-// otro. No hace falta inventar un tipo "definición": el significado de una
-// palabra es, sencillamente, el nodo al que apunta.
+// A link points from a piece of text to ANY OTHER NODE in the same project or
+// another. There is no need to invent a "definition" type: the meaning of a
+// word is, quite simply, the node it points to.
 //
-// Se guarda dentro del propio HTML del texto enriquecido, como una etiqueta
-// <a> con atributos data-. Así viaja solo en exportaciones, copias y en la
-// sincronización con Drive, sin tocar el formato de los proyectos.
+// It is stored inside the rich text's own HTML, as an <a> tag with data-
+// attributes. This way it travels by itself in exports, copies and Drive
+// sync, without touching the project format.
 //
-// El backlink no se guarda: se calcula recorriendo quién apunta a un nodo.
-// Guardarlo por duplicado significaría mantener dos verdades sincronizadas, y
-// al borrar un nodo quedarían referencias fantasma.
+// The backlink is not stored: it is computed by walking through who points to
+// a node. Storing it as well would mean keeping two truths in sync, and when
+// deleting a node phantom references would remain.
 //
-// Sin dependencias de React ni del DOM, para poder probarlo desde Node.
+// No dependencies on React or the DOM, so it can be tested from Node.
 // =====================================================
 (function () {
 
@@ -26,15 +26,15 @@
       .replace(/"/g, '&quot;');
   }
 
-  // HTML de un enlace. La clase permite darle estilo y detectar el clic.
+  // HTML of a link. The class allows styling it and detecting the click.
   function makeLinkHtml({ itemId, canvasId, text }) {
     return '<a class="odi-link" ' + NODE_ATTR + '="' + escapeHtml(itemId) + '" ' +
       CANVAS_ATTR + '="' + escapeHtml(canvasId || '') + '">' + escapeHtml(text) + '</a>';
   }
 
-  // Enlaces que contiene un texto. Se usa expresión regular a propósito: este
-  // marcado lo generamos nosotros, y así el módulo funciona igual en Node
-  // (para las pruebas) que en el navegador.
+  // Links a text contains. A regular expression is used on purpose: we generate
+  // this markup ourselves, and this way the module works the same in Node (for
+  // tests) as in the browser.
   function extractLinks(html) {
     if (!html || typeof html !== 'string') return [];
     const out = [];
@@ -51,9 +51,9 @@
     return out;
   }
 
-  // Todos los campos de texto de un nodo donde puede haber enlaces. Las notas
-  // guardan en `content`, los documentos en `body`, los comentarios en `text`,
-  // y cualquiera puede llevar leyenda.
+  // All of a node's text fields where there can be links. Notes store in
+  // `content`, documents in `body`, comments in `text`, and any of them can
+  // carry a caption.
   function textFieldsOf(item) {
     if (!item) return [];
     const fields = [];
@@ -71,18 +71,17 @@
     return fields;
   }
 
-  // ¿A qué nodos apunta este nodo?
+  // Which nodes does this node point to?
   function linksOf(item) {
     const out = [];
     textFieldsOf(item).forEach(t => extractLinks(t).forEach(l => out.push(l)));
-    // Sin repetidos: la misma nota puede enlazar dos veces al mismo sitio
+    // No duplicates: the same note can link twice to the same place
     const seen = new Set();
     return out.filter(l => (seen.has(l.itemId) ? false : (seen.add(l.itemId), true)));
   }
 
-  // ¿Quién apunta a este nodo? Se recorren todos los proyectos porque un enlace
-  // puede cruzar de uno a otro, que es justo lo que el árbol de tableros no
-  // puede expresar.
+  // Who points to this node? All projects are walked because a link can cross
+  // from one to another, which is exactly what the board tree can't express.
   function backlinksFor({ projects, canvases, targetItemId, lang }) {
     if (!targetItemId) return [];
     const out = [];
@@ -128,24 +127,25 @@
     try { return require('./search.js'); } catch (e) { return null; }
   }
 
-  // Al borrar un nodo, los enlaces que apuntaban a él quedarían muertos.
-  // Se desactivan conservando el texto: se pierde el salto, no lo escrito.
+  // When deleting a node, the links that pointed to it would be left dead. They
+  // are deactivated while keeping the text: the jump is lost, not what was written.
   function stripLinksTo(html, itemId) {
     if (!html || typeof html !== 'string') return html;
     const re = new RegExp('<a[^>]*' + NODE_ATTR + '="' + itemId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"[^>]*>(.*?)<\\/a>', 'gi');
     return html.replace(re, '$1');
   }
 
-  // Repara un texto en el que un enlace quedó guardado ESCAPADO, y por tanto se
-  // ve como marcado crudo ("&lt;a class=&quot;odi-link&quot;…") en vez de como
-  // enlace. Pasó al cambiar cómo guardaba el título su contenido: una versión
-  // lo escribía como HTML y otra lo leía como texto plano, y el marcado acabó
-  // dentro del propio texto. Solo se toca si se reconoce un enlace de Odinote:
-  // así un usuario que escriba "&lt;a&gt;" a mano no ve cambiar lo que escribió.
+  // Repairs a text in which a link was stored ESCAPED, and therefore shows as
+  // raw markup ("&lt;a class=&quot;odi-link&quot;…") instead of as a link. It
+  // happened when the way the title stored its content changed: one version
+  // wrote it as HTML and another read it as plain text, and the markup ended up
+  // inside the text itself. It is only touched if an Odinote link is
+  // recognized: this way a user who types "&lt;a&gt;" by hand doesn't see what
+  // they wrote change.
   function repairEscapedMarkup(html) {
     if (!html || typeof html !== 'string') return html;
-    // Entre "&lt;a" y "odi-link" hay comillas escapadas (&quot;), así que la
-    // comprobación tiene que admitir cualquier cosa en medio, incluido "&".
+    // Between "&lt;a" and "odi-link" there are escaped quotes (&quot;), so the
+    // check has to allow anything in the middle, including "&".
     if (!/&lt;a[\s\S]{0,80}odi-link/.test(html)) return html;
     return html
       .replace(/&lt;/g, '<').replace(/&gt;/g, '>')

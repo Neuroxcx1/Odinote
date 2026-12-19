@@ -15,10 +15,10 @@ const firebaseConfig = {
   measurementId: "G-YT66TPQGQE"
 };
 
-// Colaboración en tiempo real por Firestore DESACTIVADA: la sincronización y las
-// invitaciones funcionan 100% por Google Drive, así que no hay base de datos de
-// Firebase que configurar ni que pueda generar cobros. Cambiar a true si algún
-// día se reactiva (requiere crear la base de datos con reglas de seguridad).
+// Real-time collaboration through Firestore DISABLED: sync and invitations
+// work 100% through Google Drive, so there's no Firebase database to
+// configure or that could generate charges. Change to true if it is ever
+// reactivated (requires creating the database with security rules).
 const ENABLE_FIRESTORE_SYNC = false;
 let firestoreDB = null;
 if (typeof firebase !== 'undefined') {
@@ -45,9 +45,9 @@ try {
   }
 } catch {}
 
-// Marcador de build: si la consola no muestra esta versión, el navegador está
-// sirviendo JS cacheado (subir ?v= en index.html invalida la caché)
-window.ODINOTE_BUILD = '1.2.4-266';
+// Build marker: if the console doesn't show this version, the browser is
+// serving cached JS (bumping ?v= in index.html invalidates the cache)
+window.ODINOTE_BUILD = '1.2.4-267';
 console.log('[ODINOTE] Código cargado: ' + window.ODINOTE_BUILD);
 
 // Global shortcuts configuration
@@ -57,9 +57,9 @@ window.shortcuts = {
   duplicate: { key: 'd', ctrl: true, shift: false, alt: false, label: 'Ctrl + D' },
   selectAll: { key: 'a', ctrl: true, shift: false, alt: false, label: 'Ctrl + A' },
   search: { key: '/', ctrl: false, shift: false, alt: false, label: '/' },
-  // Comentar líneas dentro de un bloque de código. El Ctrl+/ de toda la vida
-  // exige Shift+7 en un teclado español, así que aquí manda Ctrl+7, que se
-  // pulsa de un tirón. Es configurable, y el Ctrl+/ inglés se sigue admitiendo.
+  // Comment lines inside a code block. The classic Ctrl+/ requires Shift+7 on
+  // a Spanish keyboard, so Ctrl+7 rules here, which is pressed in one go. It
+  // is configurable, and the English Ctrl+/ is still accepted.
   commentCode: { key: '7', ctrl: true, shift: false, alt: false, label: 'Ctrl + 7' },
 };
 
@@ -89,18 +89,19 @@ function getDB() {
   });
 }
 
-// Campos del MOMENTO que no deben guardarse nunca.
+// MOMENT fields that must never be saved.
 //
-// Son avisos de "esto está pasando ahora": que se abra el selector de
-// archivos, que este nodo se está arrastrando, que aquel se está editando.
-// Si se guardan, al abrir el proyecto la aplicación se cree que siguen
-// pasando — y eso es lo que hacía que **cada vez que abrías un proyecto
-// saliera el selector de archivos de Windows**: el nodo de archivo guardaba
-// `_triggerFilePick: true` y al cargarlo se disparaba otra vez, sin que
-// nadie hubiera pedido nada.
+// They are notices of "this is happening right now": that the file picker is
+// opening, that this node is being dragged, that one is being edited. If
+// they are saved, when the project is opened the application believes they
+// are still happening — and that is what made **the Windows file picker
+// appear every time you opened a project**: the file node saved
+// `_triggerFilePick: true` and on loading it fired again, with nobody
+// having asked for anything.
 //
-// La regla es la misma que ya usa la sincronización (App/src/sync.js): todo
-// lo que empieza por guion bajo es del momento y no viaja ni se guarda.
+// The rule is the same one sync already uses (App/src/sync.js): anything
+// starting with an underscore is of the moment and neither travels nor is
+// saved.
 function sinCamposDelMomento(estado) {
   if (!estado || !estado.canvases) return estado;
   let huboCambio = false;
@@ -154,10 +155,9 @@ function loadStateFromDB() {
 // Clean loaded canvases from ghost nodes (like the deleted title-1 node)
 function cleanCanvases(canvases) {
   if (!canvases) return canvases;
-  // Lo primero, quitar los campos del momento: los proyectos guardados ANTES
-  // de este arreglo ya los llevan dentro, y sin esto seguirían sacando el
-  // selector de archivos al abrirlos por muy bien que se guarde de ahora en
-  // adelante.
+  // First, remove the moment fields: projects saved BEFORE this fix already
+  // carry them, and without this they would keep opening the file picker
+  // however well things are saved from now on.
   const limpio = sinCamposDelMomento({ canvases }).canvases;
   const next = { ...limpio };
   for (const [cid, canvas] of Object.entries(next)) {
@@ -190,16 +190,17 @@ function cleanCanvases(canvases) {
   return next;
 }
 
-// Lo prestado no se queda.
+// What is borrowed doesn't stay.
 //
-// Al entrar en la sesión de alguien, su proyecto se copia entero aquí para
-// poder verlo — y hasta ahora se quedaba: en el menú para siempre y en el
-// disco, con las notas y las imágenes de otra persona. Al abrir Odinote al día
-// siguiente seguía ahí, muerto, sin forma de volver a entrar.
+// When joining someone's session, their project is copied here in full so it
+// can be viewed — and until now it stayed: in the menu forever and on disk,
+// with another person's notes and images. When Odinote was opened the next
+// day it was still there, dead, with no way to re-enter.
 //
-// Al terminar la sesión se limpia en caliente; esto es la red de seguridad
-// para cuando el programa se cierra de golpe en mitad de una. Si vuelves a
-// necesitarlo, pides el código otra vez: es de quien lo abrió, no tuyo.
+// When the session ends it is cleaned up on the spot; this is the safety net
+// for when the program is closed abruptly in the middle of one. If you need
+// it again, you ask for the code again: it belongs to whoever opened it, not
+// to you.
 function olvidaPrestados(state) {
   if (!state || !Array.isArray(state.projects)) return state;
   const prestados = state.projects.filter(p => p && p.invitado);
@@ -219,7 +220,7 @@ function olvidaPrestados(state) {
   Object.keys(canvases).forEach(id => { if (!fuera.has(id)) limpios[id] = canvases[id]; });
 
   const proyectos = state.projects.filter(p => !(p && p.invitado));
-  // Y si se cerró estando dentro del prestado, no se puede volver a abrir ahí.
+  // And if it was closed while inside the borrowed one, it can't be reopened there.
   const vista = (state.view && fuera.has(state.view.projectId)) ? { name: 'home' } : state.view;
   return { ...state, projects: proyectos, canvases: limpios, view: vista };
 }
@@ -259,23 +260,22 @@ function migrateTemplates(state) {
   return state;
 }
 
-// ── Cuál de las publicaciones de GitHub le toca al escritorio ──
+// ── Which GitHub release is the desktop's ──
 //
-// Antes se cogía la primera de la lista y punto. Eso valía mientras todas las
-// publicaciones fueran del programa de Windows; desde que hay una versión para
-// Android, en esa misma lista salen publicaciones que no son para este
-// programa, y coger la primera rompe las dos direcciones:
+// Before, the first one in the list was taken, period. That worked as long as
+// all the releases were for the Windows program; since there is an Android
+// version, that same list has releases that aren't for this program, and
+// taking the first breaks both directions:
 //
-//   · si la del móvil es la más reciente y su etiqueta no se lee como un número
-//     mayor, el escritorio dice "estás al día" y TAPA una versión de Windows
-//     que sí era nueva;
-//   · y si se leyera como mayor, le ofrecería a alguien de Windows descargar un
-//     archivo que su ordenador no puede instalar.
+//   · if the mobile one is the newest and its tag isn't read as a greater
+//     number, the desktop says "you're up to date" and HIDES a Windows version
+//     that really was new;
+//   · and if it were read as greater, it would offer someone on Windows a
+//     download of a file their computer can't install.
 //
-// Así que una publicación cuenta para el escritorio si trae algún archivo que
-// no sea un APK. Se mira lo que lleva dentro y no cómo se llama la etiqueta,
-// porque los nombres de las etiquetas los pone una persona a mano y acabarán
-// siendo de diez formas distintas.
+// So a release counts for the desktop if it carries any file that isn't an
+// APK. What it contains is checked, not what the tag is called, because tag
+// names are set by hand by a person and will end up in ten different forms.
 function eligePublicacionDeEscritorio(publicaciones) {
   if (!Array.isArray(publicaciones)) return null;
   const paraEscritorio = (r) =>
@@ -284,10 +284,11 @@ function eligePublicacionDeEscritorio(publicaciones) {
   return estables.find(paraEscritorio) || publicaciones.find(paraEscritorio) || null;
 }
 
-// Si el lienzo o el inicio fallan al pintarse, React quita TODO lo de debajo y
-// la ventana se queda en blanco, sin un botón para salir (el bot de pruebas lo
-// consiguió con un deshacer). Esto deja un aviso con salida. Lo guardado no se
-// toca: el guardado va por su lado y ya tiene lo último que se escribió.
+// If the canvas or the home screen fail to render, React removes EVERYTHING
+// below and the window is left blank, without a button to get out (the test
+// bot managed it with an undo). This leaves a notice with a way out. What is
+// saved isn't touched: saving goes its own way and already has the latest
+// thing written.
 class VistaSegura extends React.Component {
   constructor(props) { super(props); this.state = { fallo: null }; }
   static getDerivedStateFromError(e) { return { fallo: e || true }; }
@@ -313,18 +314,18 @@ class VistaSegura extends React.Component {
 function App() {
   const [loading, setLoading]   = useStateApp(true);
 
-  // ── El enlace para ver (src/vista.js) ──
-  // Quien llega con #ver=… no entra en su Oddinote: ve el proyecto de otra
-  // persona, en solo lectura, en un lienzo aparte que no se mezcla con lo suyo
-  // ni se guarda en ningún sitio. Se sigue en vivo: si el dueño cambia algo,
-  // aquí se ve al rato sin recargar.
+  // ── The view link (src/vista.js) ──
+  // Whoever arrives with #ver=… doesn't enter their own Oddinote: they see
+  // someone else's project, read-only, on a separate canvas that doesn't mix
+  // with their own stuff or get saved anywhere. It is followed live: if the
+  // owner changes something, it shows up here shortly without reloading.
   // { id, estado: 'cargando' | 'lista' | 'no-existe' | 'sin-conexion', datos }
   const [vista, setVista] = useStateApp(() => {
     const id = window.OdiVista && window.OdiVista.leeEnlace(location.href);
     return id ? { id, estado: 'cargando' } : null;
   });
   useEffectApp(() => {
-    // Un enlace pegado en la barra con la app ya abierta solo cambia el #.
+    // A link pasted in the address bar with the app already open only changes the #.
     const alCambiar = () => {
       const id = window.OdiVista && window.OdiVista.leeEnlace(location.href);
       setVista(v => (id ? (v && v.id === id ? v : { id, estado: 'cargando' }) : null));
@@ -339,8 +340,8 @@ function App() {
       const datos = window.OdiVista.paraPintar(doc);
       setVista(v => (v && v.id === vistaId ? (datos ? { id: vistaId, estado: 'lista', datos } : { id: vistaId, estado: 'no-existe' }) : v));
     }, (motivo) => {
-      // Si ya se estaba viendo y se corta la conexión, se sigue viendo lo que
-      // había: solo se avisa si no llegó nunca nada.
+      // If it was already being viewed and the connection drops, what was there
+      // stays on screen: a notice only appears if nothing ever arrived.
       setVista(v => (v && v.id === vistaId && v.estado !== 'lista' ? { id: vistaId, estado: motivo } : (v && v.id === vistaId && motivo === 'no-existe' ? { id: vistaId, estado: 'no-existe' } : v)));
     });
     return () => { try { deja && deja(); } catch (e) {} };
@@ -359,9 +360,9 @@ function App() {
   }, [vista && vista.estado, vista && vista.datos]);
 
   const [view, setView]         = useStateApp({ kind: 'home' });
-  // La primera vez, sin nada guardado: el idioma del sistema si es uno de los
-  // once (antes siempre inglés, también en un teléfono en español). Lo guardado
-  // lo pone después la carga de los datos (migrated.lang).
+  // The first time, with nothing saved: the system language if it is one of
+  // the eleven (before, always English, even on a Spanish phone). What was
+  // saved is set afterwards when the data loads (migrated.lang).
   const [lang, setLang]         = useStateApp(() => {
     try {
       const nav = String((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase().slice(0, 2);
@@ -374,14 +375,14 @@ function App() {
   const [vaultPath, setVaultPath] = useStateApp(null);
   const [updateAvailable, setUpdateAvailable] = useStateApp(false);
   const [checkingUpdates, setCheckingUpdates] = useStateApp(false);
-  // Modal de actualización: { state:'available'|'uptodate'|'downloading'|'error', version, notes, assetUrl, assetName, progress }
+  // Update modal: { state:'available'|'uptodate'|'downloading'|'error', version, notes, assetUrl, assetName, progress }
   const [updateModal, setUpdateModal] = useStateApp(null);
   const [updateProgress, setUpdateProgress] = useStateApp(0);
   const [contextMenu, setContextMenu] = useStateApp(null);
   const [settingsOpen, setSettingsOpen] = useStateApp(false);
-  // Dónde va la barra de nodos (Ajustes → Barra de nodos). Se guarda en este
-  // equipo, no en los proyectos: es cosa de la pantalla de cada uno. La
-  // aplica ya index.html antes de pintar; aquí solo se cambia.
+  // Where the node bar goes (Settings → Node bar). It is saved on this machine,
+  // not in the projects: it's about each person's screen. index.html already
+  // applies it before painting; here it is only changed.
   const [barraNodos, setBarraNodosEstado] = useStateApp(() => {
     try { const v = localStorage.getItem('odinote.barra_nodos'); return ['left', 'right', 'bottom'].includes(v) ? v : 'top'; } catch (e) { return 'top'; }
   });
@@ -392,8 +393,8 @@ function App() {
     else document.documentElement.setAttribute('data-barra', sitio);
     window.playAudioTone && window.playAudioTone('click');
   };
-  // La escala de toda la aplicación (Ajustes → Tamaño de la interfaz). Aquí
-  // para que la ventana de Ajustes se pinte compensada desde el primer cuadro.
+  // The scale of the whole application (Settings → Interface size). Here so
+  // the Settings window is painted compensated from the first frame.
   const [escalaUI, setEscalaUI] = useStateApp(1);
   const [arrastrandoEscala, setArrastrandoEscala] = useStateApp(false);
   React.useEffect(() => {
@@ -401,18 +402,18 @@ function App() {
     if (v && v.leeEscala) v.leeEscala().then(f => { if (f) setEscalaUI(f); }).catch(() => {});
   }, []);
   const [showTouchDiag, setShowTouchDiag] = useStateApp(false);
-  // Explicación del atajo señalado. Va en un elemento aparte con posición fija
-  // porque la lista de atajos está dentro de un contenedor con scroll, y ahí
-  // un globo colgado de la fila lo recortaba el propio contenedor: se veía el
-  // cursor de ayuda pero nunca el texto.
+  // Explanation of the highlighted shortcut. It goes in a separate fixed-position
+  // element because the shortcut list is inside a scrolling container, and
+  // there a tooltip hanging off the row was clipped by the container itself:
+  // you saw the help cursor but never the text.
   const [shortcutTip, setShortcutTip] = useStateApp(null);
   const showTip = (e, texto) => {
     if (!texto) return;
     const r = e.currentTarget.getBoundingClientRect();
     setShortcutTip({ texto, top: r.bottom + 8, left: r.left, width: r.width });
   };
-  // Buscador global. jumpTarget lleva al lienzo el destino elegido: la cadena
-  // de tableros por la que bajar y el nodo que hay que resaltar al llegar.
+  // Global search. jumpTarget takes the chosen destination to the canvas: the
+  // chain of boards to descend through and the node to highlight on arrival.
   const [searchOpen, setSearchOpen] = useStateApp(false);
   const [searchMode, setSearchMode] = useStateApp('goto'); // 'goto' | 'link'
   const [jumpTarget, setJumpTarget] = useStateApp(null);
@@ -422,10 +423,10 @@ function App() {
     const savedProfile = localStorage.getItem('odinote.google_profile');
     return savedProfile ? JSON.parse(savedProfile) : null;
   });
-  // Si esta cuenta ha invitado a un café. Arranca con lo que se supo la última
-  // vez (ver `patrocinio.js`) para que la corona salga ya pintada en el primer
-  // fotograma: consultarlo desde cero en cada arranque la haría aparecer medio
-  // segundo tarde, y ese parpadeo se ve mas que la corona.
+  // Whether this account has bought a coffee. It starts with what was known
+  // last time (see `patrocinio.js`) so the crown shows already painted on the
+  // first frame: querying from scratch on every startup would make it appear
+  // half a second late, and that flicker is more noticeable than the crown.
   const [esPatrocinador, setEsPatrocinador] = useStateApp(() => {
     try { return !!(window.Patrocinio && window.Patrocinio.activo()); } catch (err) { return false; }
   });
@@ -434,8 +435,8 @@ function App() {
   const [loginError, setLoginError] = useStateApp(null);
   const [waitingForWebLogin, setWaitingForWebLogin] = useStateApp(false);
   const [localGuestOpen, setLocalGuestOpen] = useStateApp(false);
-  // Al abrir otra vez la ventana de la cuenta, el error del intento anterior
-  // ya no pinta nada: se veía como si acabara de fallar.
+  // When the account window is opened again, the previous attempt's error no
+  // longer paints anything: it looked as if it had just failed.
   useEffectApp(() => { if (userModalOpen && !waitingForWebLogin) setLoginError(null); }, [userModalOpen]);
   const [localGuestName, setLocalGuestName] = useStateApp('');
   const [localGuestAvatar, setLocalGuestAvatar] = useStateApp('🦊');
@@ -444,16 +445,16 @@ function App() {
   const [toast, setToast] = useStateApp(null);
   const [isSyncingDrive, setIsSyncingDrive] = useStateApp(false);
   const lastGoogleDriveSyncTimeRef = React.useRef(0);
-  // El último fallo de una subida a Drive ({ paso, status, reason }): la subida
-  // devuelve null, y con esto el aviso puede decir por qué (OdiDriveFallos).
+  // The last failure of a Drive upload ({ paso, status, reason }): the upload
+  // returns null, and with this the notice can say why (OdiDriveFallos).
   const falloDriveRef = React.useRef(null);
-  // true mientras el último cambio de canvases vino de una importación de Drive
-  // (para no marcarlo como edición local y evitar guerras de re-subida)
+  // true while the last change to canvases came from a Drive import (so it
+  // isn't flagged as a local edit, avoiding re-upload wars)
   const driveImportRef = React.useRef(false);
   const lastSeenCanvasesRef = React.useRef(null);
 
-  // Marcas de tiempo por proyecto para decidir la dirección de la sincronización:
-  // drive_synced_at = versión de Drive que ya tenemos · local_edited_at = última edición local
+  // Per-project timestamps to decide the sync direction:
+  // drive_synced_at = Drive version we already have · local_edited_at = last local edit
   const getDriveSyncedAt = (pid) => parseInt(localStorage.getItem(`odinote.drive_synced_at_${pid}`) || '0', 10);
   const setDriveSyncedAtLS = (pid, ts) => localStorage.setItem(`odinote.drive_synced_at_${pid}`, String(ts));
   const getLocalEditedAt = (pid) => parseInt(localStorage.getItem(`odinote.local_edited_at_${pid}`) || '0', 10);
@@ -465,15 +466,16 @@ function App() {
   };
   window.showToast = showToast;
 
-  // ── Los avisos del calendario ──
-  // Cada medio minuto se mira si algún evento de algún calendario tiene un aviso
-  // que toca, en los lienzos de todos los proyectos (no solo el que está
-  // abierto: un aviso que solo sonara con su calendario a la vista no avisaría
-  // de nada). Suena, sale el aviso de la aplicación y, si el sistema deja, el
-  // del sistema. Lo ya avisado se apunta en este equipo para no repetirlo al
-  // volver a mirar, y se olvida a los tres días. Un aviso que se pasó con la
-  // aplicación cerrada salta al abrirla si fue hace menos de cinco minutos; los
-  // más viejos ya no sirven de nada.
+  // ── Calendar reminders ──
+  // Every half minute it checks whether any event in any calendar has a
+  // reminder that is due, across the canvases of all projects (not just the
+  // open one: a reminder that only rang with its calendar in view would warn
+  // of nothing). It rings, the application's notice appears and, if the
+  // system allows, the system's too. Whatever was already announced is noted
+  // on this machine to avoid repeating it when checking again, and is
+  // forgotten after three days. A reminder that went off while the application
+  // was closed fires on opening if it was less than five minutes ago; older
+  // ones are no use anymore.
   const lienzosParaAvisosRef = React.useRef(canvases);
   lienzosParaAvisosRef.current = canvases;
   useEffectApp(() => {
@@ -488,7 +490,7 @@ function App() {
         if (dados[a.id]) continue;
         dados[a.id] = ahora.getTime();
         cambio = true;
-        // Con un título { es, en } salía «⏰ [object Object]»: ver textoEvento.
+        // With a { es, en } title it showed «⏰ [object Object]»: see textoEvento.
         const titulo = window.CalLogica.textoEvento(a.ev, window.currentLang) || window.t('Evento', 'Event');
         const cuando = window.CalLogica.esDeDiaEntero(a.ev)
           ? window.t('Hoy', 'Today')
@@ -510,27 +512,28 @@ function App() {
     return () => clearInterval(t);
   }, []);
 
-  // La corona cuelga de la cuenta: sin sesión de Google no hay a quién darle
-  // los cosméticos, ni forma de comprobar una donación. Así que sin sesión el
-  // botón no lleva a la ventana de la corona —donde solo se podría mirar— sino
-  // a la de entrar, que es el paso que de verdad falta.
+  // The crown hangs off the account: without a Google session there's nobody
+  // to give the cosmetics to, nor a way to verify a donation. So without a
+  // session the button doesn't lead to the crown window —where you could only
+  // look— but to the sign-in one, which is the step that is really missing.
   const abreLaCorona = () => {
     if (!userProfile) { setUserModalOpen(true); return; }
     setCoronaOpen(true);
   };
 
-  // ── La corona de quien ha invitado a un café ──
+  // ── The crown of whoever has bought a coffee ──
   //
-  // Se espera a `onAuthStateChanged` en vez de consultar directamente porque
-  // al arrancar la sesión de Firebase tarda un instante en restaurarse, y una
-  // consulta lanzada antes de eso va sin correo y vuelve con un "no" que
-  // apagaría la corona de alguien que sí ha pagado.
+  // It waits for `onAuthStateChanged` instead of querying directly because on
+  // startup the Firebase session takes a moment to be restored, and a query
+  // launched before that goes out without an email and comes back with a "no"
+  // that would switch off the crown of someone who did pay.
   useEffectApp(() => {
     if (!window.Patrocinio) return;
 
     if (!userProfile) {
-      // Al cerrar sesión la corona se va con la cuenta, no se queda en el
-      // equipo: si no, el siguiente que entrase en este ordenador la heredaría.
+      // On sign-out the crown leaves with the account, it doesn't stay on the
+      // machine: otherwise the next person to sign in on this computer would
+      // inherit it.
       setEsPatrocinador(false);
       window.Patrocinio.olvida();
       return;
@@ -556,16 +559,16 @@ function App() {
     return () => { vivo = false; suelta(); };
   }, [userProfile && userProfile.email]);
 
-  // El cursor dorado se aplica desde la hoja de estilos colgando de este
-  // atributo, para no tener que repetir la regla en cada componente.
+  // The golden cursor is applied from the stylesheet hanging off this
+  // attribute, so the rule doesn't have to be repeated in every component.
   useEffectApp(() => {
     try { document.body.dataset.patrocinador = esPatrocinador ? '1' : '0'; } catch (err) {}
   }, [esPatrocinador]);
 
-  // Y encima de ese dorado, el cursor que cada quien se haya montado en la
-  // ventana de la corona. Se aplica al arrancar y cada vez que cambia si es
-  // patrocinador; si deja de serlo se quita, sin borrar lo que tenia guardado
-  // — si vuelve a apoyar, se encuentra su cursor donde lo dejo.
+  // And on top of that gold, the cursor each person has set up in the crown
+  // window. It is applied at startup and whenever it changes if they are a
+  // sponsor; if they stop being one it is removed, without erasing what they
+  // had saved — if they support again, they find their cursor where they left it.
   useEffectApp(() => {
     if (!window.CursorOdinote) return;
     window.CursorOdinote.aplica(esPatrocinador ? window.CursorOdinote.lee() : null);
@@ -578,7 +581,7 @@ function App() {
     }
   }, [toast]);
 
-  // Definicion de metodos globales de Dialog para evitar alerts sincronos molestos en Electron
+  // Definition of global Dialog methods to avoid annoying synchronous alerts in Electron
   React.useEffect(() => {
     window.customAlert = (msg) => {
       return new Promise((resolve) => {
@@ -593,7 +596,7 @@ function App() {
       });
     };
 
-    // Sobreescribir el alert nativo por defecto para evitar bloqueos
+    // Override the default native alert to avoid blocking
     window.alert = window.customAlert;
 
     window.customConfirm = (msg) => {
@@ -613,21 +616,21 @@ function App() {
       });
     };
 
-    // Escucha del inicio de sesion con Google completado en la ventana nativa
+    // Listen for the completed Google sign-in in the native window
     if (window.electronAPI && window.electronAPI.onGoogleSigninCompleted) {
       const unsubscribe = window.electronAPI.onGoogleSigninCompleted((profile) => {
         if (window._odiEsperaLogin) { clearTimeout(window._odiEsperaLogin); window._odiEsperaLogin = null; }
-        // Identificarse también ante Firebase, no solo ante Drive.
+        // Identify to Firebase as well, not just to Drive.
         //
-        // El escritorio tiene su propio flujo de Google y terminaba con un
-        // permiso para Drive y nada más: ante Firebase seguía siendo un
-        // desconocido —una sesión anónima, sin correo—. Con el carnet firmado
-        // que ahora pide main.js se cierra ese hueco, que es lo que permite a
-        // las reglas del servidor comprobar si a esta persona la invitaron al
-        // proyecto. La web ya lo tenía por entrar con Firebase directamente.
+        // The desktop has its own Google flow and used to end with a Drive
+        // permission and nothing more: to Firebase it was still a stranger
+        // —an anonymous session, with no email. With the signed ID token that
+        // main.js now requests, that gap is closed, which is what lets the
+        // server rules check whether this person was invited to the project.
+        // The web already had it by signing in to Firebase directly.
         identificaEnFirebase(profile.idToken);
-        // El carnet no se guarda en el disco: caduca en una hora y no hace
-        // falta para nada más.
+        // The token isn't saved to disk: it expires in an hour and isn't needed
+        // for anything else.
         const { idToken, ...paraGuardar } = profile;
         setUserProfile(paraGuardar);
         localStorage.setItem('odinote.google_profile', JSON.stringify(paraGuardar));
@@ -640,17 +643,17 @@ function App() {
     }
   }, []);
 
-  // Cambiar la sesión anónima de Firebase por la de verdad, usando el carnet
-  // firmado que devuelve Google. Si algo falla no se rompe nada: Drive y las
-  // sesiones en vivo por código siguen igual, y lo único que se queda fuera es
-  // el modo instantáneo, que necesita saber quién eres para dejarte escribir.
+  // Swap Firebase's anonymous session for the real one, using the signed ID
+  // token Google returns. If something fails nothing breaks: Drive and the
+  // live code sessions stay the same, and the only thing left out is the
+  // instant mode, which needs to know who you are to let you write.
   const identificaEnFirebase = async (idToken) => {
     if (!idToken || typeof firebase === 'undefined' || !firebase.auth) return false;
     try {
       const credencial = firebase.auth.GoogleAuthProvider.credential(idToken);
       await firebase.auth().signInWithCredential(credencial);
-      // Queda escrito en el registro: sin esto, cuando falla la corona o el
-      // modo instantáneo no hay forma de saber si el problema fue aquí.
+      // It is written to the log: without this, when the crown or instant mode
+      // fails there's no way to know whether the problem was here.
       console.log('[FIREBASE] identificado como', (firebase.auth().currentUser || {}).email || '(sin correo)');
       return true;
     } catch (err) {
@@ -659,9 +662,9 @@ function App() {
     }
   };
 
-  // Comprueba que el token de Drive siga vivo (expira ~1 hora después del login).
-  // Devuelve { ok, status, reason } para distinguir token caducado (401) de
-  // API de Drive deshabilitada en Google Cloud (403) — causas y remedios distintos.
+  // Checks that the Drive token is still alive (it expires ~1 hour after login).
+  // Returns { ok, status, reason } to tell an expired token (401) apart from
+  // the Drive API being disabled in Google Cloud (403) — different causes and remedies.
   const validateDriveToken = async (accessToken) => {
     try {
       const res = await fetch('https://www.googleapis.com/drive/v3/about?fields=user', {
@@ -679,8 +682,8 @@ function App() {
     }
   };
 
-  // Aviso (máx. 1 vez por minuto) de que Drive está bloqueado por configuración,
-  // no por el token: reiniciar sesión aquí NO arregla nada, así que no la tocamos
+  // Notice (max. once per minute) that Drive is blocked by configuration,
+  // not by the token: restarting the session here fixes NOTHING, so we leave it alone
   const notifyDriveBlocked = (check) => {
     const now = Date.now();
     if (now - (window._odiLastDriveBlockToast || 0) < 60000) return;
@@ -688,7 +691,7 @@ function App() {
     const reason = (check && check.reason) || '';
     const apiDisabled = reason.includes('disabled') || reason.includes('has not been used');
     if (window.OdiDriveFallos && window.OdiDriveFallos.esFaltaDePermiso(check)) {
-      // El caso de quien entra por primera vez: ver window.OdiDriveFallos.
+      // The case of someone signing in for the first time: see window.OdiDriveFallos.
       showToast(window.OdiDriveFallos.explica(check), 'error');
     } else if (apiDisabled) {
       showToast(window.t(
@@ -705,23 +708,24 @@ function App() {
     }
   };
 
-  // "Este proyecto está publicado en Drive" y "puedo hablar con Drive ahora
-  // mismo" son dos cosas distintas, y antes se guardaban en la misma variable:
-  // cuando el token caducaba (le pasa a la hora) se ponía isPublic:false a todo,
-  // y eso se guardaba en disco. Al renovar la sesión no se recuperaba, porque la
-  // importación se salta los proyectos sin cambios remotos — así que un proyecto
-  // publicado hace semanas se quedaba marcado "Offline" para siempre aunque
-  // siguiera perfectamente sincronizado en Drive.
+  // "This project is published on Drive" and "I can talk to Drive right now"
+  // are two different things, and they used to be stored in the same variable:
+  // when the token expired (it does so after an hour) everything got
+  // isPublic:false, and that was saved to disk. Renewing the session didn't
+  // recover it, because the import skips projects with no remote changes — so
+  // a project published weeks ago stayed marked "Offline" forever even though
+  // it was perfectly synced on Drive.
   //
-  // Ahora isPublic solo lo cambia el usuario al publicar o retirar un proyecto,
-  // y que Drive esté alcanzable es este estado aparte, que no se persiste.
+  // Now isPublic is only changed by the user when publishing or withdrawing a
+  // project, and Drive being reachable is this separate state, which isn't persisted.
   const [driveReachable, setDriveReachable] = useStateApp(true);
 
-  // Nada más entrar con Google: ¿dio permiso para Drive? Google pide la cuenta
-  // y Drive a la vez, y Drive es una casilla que hay que MARCAR; quien no la
-  // marca entra igual y todo lo de Drive le falla después sin explicación (le
-  // pasó a un compañero del mantenedor en la web). Se pregunta a Drive y, si
-  // dice que no hay permiso, se avisa ya. Ver window.OdiDriveFallos.
+  // Right after signing in with Google: did they grant Drive permission? Google
+  // asks for the account and Drive at once, and Drive is a checkbox that has to
+  // be TICKED; whoever doesn't tick it signs in anyway and everything Drive
+  // fails afterwards with no explanation (it happened to one of the maintainer's
+  // teammates on the web). Drive is asked and, if it says there's no
+  // permission, a notice is shown right away. See window.OdiDriveFallos.
   const avisaSiFaltaDrive = (accessToken) => {
     const F = window.OdiDriveFallos;
     if (!F || !accessToken) return;
@@ -733,22 +737,22 @@ function App() {
     });
   };
 
-  // Flujo de autenticación con Google, compartido entre el primer login y la
-  // renovación del token de Drive (que caduca ~1 hora). En la renovación no se
-  // fuerza el selector de cuenta, así el popup se resuelve casi solo.
-  // Cada intento de entrar desde el teléfono lleva su número: si se cancela o
-  // se empieza otro, lo que conteste el teléfono para el viejo se tira. Antes,
-  // pulsar «Cancelar» solo cambiaba la pantalla, y si luego llegaba la sesión
-  // se iniciaba igual.
+  // Google authentication flow, shared between the first login and the renewal
+  // of the Drive token (which expires ~1 hour). On renewal the account picker
+  // isn't forced, so the popup resolves almost on its own.
+  // Each attempt to sign in from the phone carries its own number: if it is
+  // canceled or another one starts, whatever the phone answers for the old one
+  // is discarded. Before, pressing «Cancelar» only changed the screen, and if
+  // the session arrived afterwards it started anyway.
   const intentoMovilRef = React.useRef(0);
 
   const startGoogleAuthFlow = (isRenewal) => {
     setLoginError(null);
     if (window.electronAPI && window.electronAPI.startGoogleLogin) {
       setWaitingForWebLogin(true);
-      // Si Google falla en SU página (sin volver aquí), nadie nos avisa nunca y
-      // la ventana se quedaba en "esperando" hasta que la cerraras. A los dos
-      // minutos se corta y se dice qué mirar, en vez de dejarte colgado.
+      // If Google fails on ITS page (without coming back here), nobody ever tells
+      // us and the window stayed on "waiting" until you closed it. After two
+      // minutes it is cut off and says what to check, instead of leaving you hanging.
       if (window._odiEsperaLogin) clearTimeout(window._odiEsperaLogin);
       window._odiEsperaLogin = setTimeout(() => {
         setWaitingForWebLogin(false);
@@ -767,17 +771,17 @@ function App() {
           ));
         });
     } else if (window.ODINOTE_PLATFORM === 'android') {
-      // ── Entrar con Google desde el APK ──
+      // ── Sign in with Google from the APK ──
       //
-      // Google BLOQUEA su ventana de inicio de sesión dentro del navegador
-      // incrustado de una app (comprobado en el teléfono: Firebase contestaba
-      // auth/internal-error). Así que lo hace el teléfono por su cuenta, en su
-      // navegador y con el mismo flujo que el escritorio: src/google-movil.js.
+      // Google BLOCKS its sign-in window inside an app's embedded browser
+      // (verified on the phone: Firebase answered auth/internal-error). So the
+      // phone does it on its own, in its browser and with the same flow as the
+      // desktop: src/google-movil.js.
       const movil = window.odiGoogleMovil;
       if (!movil || !movil.disponible()) {
         setLoginError(window.t(
-          // Solo pasa con un APK antiguo, sin el plugin. Las sesiones en vivo no
-          // piden cuenta: decir lo contrario aquí contradecía al resto de ventanas.
+          // Only happens with an old APK, without the plugin. Live sessions don't ask
+          // for an account: saying otherwise here contradicted the other windows.
           'Esta versión de la aplicación del móvil no trae el inicio de sesión con Google: instala la última. Todo lo demás sí va, tus notas se guardan en el teléfono y las sesiones en vivo funcionan sin cuenta, con su código.',
           'This version of the phone app cannot sign in with Google: install the latest one. Everything else works, your notes are saved on the phone, and live sessions work without an account, with their code.'
         ));
@@ -789,7 +793,7 @@ function App() {
         .then(async (r) => {
           if (intento !== intentoMovilRef.current) return;
           identificaEnFirebase(r.idToken);
-          // El nombre y la foto, como hace main.js en el escritorio.
+          // The name and the photo, as main.js does on the desktop.
           let perfil = {};
           try {
             const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + r.accessToken } });
@@ -823,15 +827,15 @@ function App() {
             escucha: window.t('El teléfono no dejó a Oddinote esperar la vuelta de Google. Vuelve a intentarlo; si se repite, reinicia el teléfono.', 'The phone did not let Oddinote wait for Google to come back. Try again; if it keeps happening, restart the phone.'),
             navegador: window.t('No se pudo abrir el navegador del teléfono.', 'Could not open the phone browser.'),
           };
-          // El detalle técnico va detrás, entre paréntesis: con «Sin conexión
-          // con Google» a secas no había forma de saber qué falló en un
-          // teléfono que no está aquí (sin DNS, internet cortado a la app,
-          // un certificado…), y con él basta una captura.
+          // The technical detail goes after it, in parentheses: with just «Sin
+          // conexión con Google» there was no way to know what failed on a phone
+          // that isn't here (no DNS, internet cut off for the app, a
+          // certificate…), and with it a screenshot is enough.
           const detalle = (codigo === 'red' || codigo === 'escucha') && err && typeof err.message === 'string' && err.message
             ? ' (' + err.message + ')' : '';
           setLoginError((textos[codigo] ? textos[codigo] + detalle : null)
             || (/^google:access_denied/.test(codigo) ? window.t('No diste permiso en Google.', 'You did not grant permission in Google.') : null)
-            // Un rechazo sin mensaje salía como «[object Object]».
+            // A rejection without a message came out as «[object Object]».
             || (err && typeof err.message === 'string' && err.message)
             || window.t('No se pudo entrar con Google.', 'Could not sign in with Google.'));
         });
@@ -859,11 +863,11 @@ function App() {
         })
         .catch((err) => {
           console.error('Auth web error:', err);
-          // Firebase habla en inglés y en jerga. El caso que más se ve —abrir
-          // Odinote por la dirección de red de otro equipo, para probar desde
-          // el celular— soltaba un párrafo sobre "OAuth operations" y
-          // "authorized domains" que asusta y no dice lo único que importa:
-          // que las sesiones en vivo NO dependen de esto.
+          // Firebase speaks English and jargon. The most common case —opening Odinote
+          // through another machine's network address, to test from the
+          // phone— threw a paragraph about "OAuth operations" and "authorized
+          // domains" that scares and doesn't say the only thing that matters:
+          // that live sessions do NOT depend on this.
           const traducciones = {
             'auth/unauthorized-domain': window.t(
               'Iniciar sesión con Google no funciona desde esta dirección (' + location.hostname + '), porque Google solo lo permite desde los dominios oficiales. Las sesiones en vivo NO usan esto: puedes unirte con un código sin cuenta. Google solo hace falta para Google Drive.',
@@ -887,15 +891,15 @@ function App() {
     }
   };
 
-  // ── Renovar el acceso a Drive sin molestar ──
+  // ── Renew Drive access without bothering anyone ──
   //
-  // En el escritorio hay guardado en el propio equipo un token de refresco, así
-  // que cuando el permiso de una hora caduca se pide otro y no se entera nadie.
-  // Solo si eso falla —porque el usuario revocó el acceso, o porque nunca llegó
-  // a guardarse— se le pide que vuelva a conectarse.
-  // Quien guarda el token de refresco: el escritorio (main.js, por
-  // window.electronAPI) o el teléfono (src/google-movil.js). Los dos tienen
-  // la misma forma, así que lo de abajo no distingue.
+  // On the desktop a refresh token is stored on the machine itself, so when
+  // the one-hour permission expires another is requested and nobody notices.
+  // Only if that fails —because the user revoked access, or because it never
+  // got saved— are they asked to connect again.
+  // Whoever stores the refresh token: the desktop (main.js, through
+  // window.electronAPI) or the phone (src/google-movil.js). Both have the
+  // same shape, so the code below doesn't tell them apart.
   const apiGoogle = () => {
     const e = window.electronAPI;
     if (e && e.googleRefreshAccess) return e;
@@ -908,9 +912,9 @@ function App() {
     try {
       const r = await api.googleRefreshAccess();
       if (!r || !r.ok || !r.accessToken) return null;
-      // El refresco trae tambien un carnet firmado. Se aprovecha: el
-      // escritorio solo se identificaba ante Firebase al iniciar sesion, y
-      // ese carnet caduca en una hora y no se guarda en disco.
+      // The refresh also brings a signed ID token. It is used: the desktop only
+      // identified itself to Firebase at sign-in, and that token expires in an
+      // hour and isn't saved to disk.
       if (r.idToken) identificaEnFirebase(r.idToken);
       setUserProfile(prev => {
         const next = { ...(prev || {}), accessToken: r.accessToken };
@@ -923,17 +927,17 @@ function App() {
     }
   };
 
-  // ── Recuperar la sesión de Firebase al arrancar (escritorio y teléfono) ──
+  // ── Recover the Firebase session at startup (desktop and phone) ──
   //
-  // Este era el agujero: el perfil de Google se guarda en el disco, así que
-  // al reabrir la aplicación parecía que seguías dentro. Ante Firebase no.
-  // Allí no había nadie —o peor, una sesión anónima de haberte unido alguna
-  // vez a una sala—, y todo lo que necesita saber quién eres se caía sin
-  // decir por qué: la corona, la reclamación, el modo instantáneo.
+  // This was the hole: the Google profile is saved on disk, so when the
+  // application was reopened it looked as if you were still signed in. Not to
+  // Firebase. There was nobody there —or worse, an anonymous session from
+  // having joined a room once—, and everything that needs to know who you are
+  // fell over without saying why: the crown, the claim, instant mode.
   //
-  // Se espera un poco antes de mirar porque Firebase restaura su propia
-  // sesión al arrancar y tarda un instante; preguntar antes daría un falso
-  // negativo y pediría un carnet que no hacía falta.
+  // It waits a bit before checking because Firebase restores its own session
+  // at startup and takes a moment; asking earlier would give a false negative
+  // and request a token that wasn't needed.
   useEffectApp(() => {
     if (!userProfile) return;
     const api = apiGoogle();
@@ -944,7 +948,7 @@ function App() {
       try {
         if (typeof firebase === 'undefined' || !firebase.auth) return;
         const actual = firebase.auth().currentUser;
-        if (actual && !actual.isAnonymous) return;   // ya identificado
+        if (actual && !actual.isAnonymous) return;   // already identified
         console.log('[FIREBASE] al arrancar no hay sesión de Google; pidiendo carnet nuevo…');
         const r = await api.googleRefreshAccess();
         if (!vivo) return;
@@ -953,8 +957,8 @@ function App() {
           return;
         }
         if (!r.idToken) {
-          // Google solo devuelve carnet en el refresco si el permiso guardado
-          // se pidió con `openid`. Uno anterior a ese cambio no lo trae.
+          // Google only returns an ID token on refresh if the saved permission was
+          // requested with `openid`. One from before that change doesn't have it.
           console.warn('[FIREBASE] el refresco no trajo carnet: hay que volver a iniciar sesión una vez.');
           return;
         }
@@ -965,9 +969,9 @@ function App() {
     return () => { vivo = false; clearTimeout(espera); };
   }, [userProfile && userProfile.email]);
 
-  // El token murió: primero se intenta renovar solo; si no se puede, se limpia
-  // del perfil sin interrumpir con ventanas. El botón ↻ muestra un punto rojo y
-  // un solo clic vuelve a conectar.
+  // The token died: first it tries to renew on its own; if that can't be done,
+  // it is cleared from the profile without interrupting with windows. The ↻
+  // button shows a red dot and a single click reconnects.
   const invalidateDriveSession = async () => {
     const nuevo = await renuevaAccesoDrive();
     if (nuevo) {
@@ -983,9 +987,9 @@ function App() {
     showToast(window.t('El acceso a Drive venció: presiona el botón ↻ para renovarlo con un clic.', 'Drive access expired: press the ↻ button to renew it with one click.'), 'error');
   };
 
-  // Renovar ANTES de que caduque, no después. El permiso dura una hora; a los 50
-  // minutos se pide otro. Así el usuario no llega a ver ni un fallo: sin esto,
-  // la primera petición de cada hora fallaba y había que reintentarla.
+  // Renew BEFORE it expires, not after. The permission lasts an hour; at 50
+  // minutes another is requested. That way the user never sees a failure:
+  // without this, the first request of every hour failed and had to be retried.
   useEffectApp(() => {
     if (!userProfile || !userProfile.accessToken) return;
     const api = apiGoogle();
@@ -994,10 +998,10 @@ function App() {
     return () => clearInterval(t);
   }, [userProfile && userProfile.accessToken]);
 
-  // Al arrancar SIN perfil en la página pero con la llave de Google en el
-  // disco: se recupera la sesión entera (main.js, google-recupera-sesion).
-  // Pasaba al arrancar en otro puerto (otro origen, otro localStorage): la
-  // sesión parecía cerrada aunque la llave seguía guardada.
+  // On startup WITHOUT a profile on the page but with the Google key on disk:
+  // the whole session is recovered (main.js, google-recupera-sesion). It
+  // happened when starting on another port (another origin, another
+  // localStorage): the session looked closed even though the key was still saved.
   useEffectApp(() => {
     const api = window.electronAPI;
     if (userProfile || !api || !api.googleRecuperaSesion) return;
@@ -1018,23 +1022,24 @@ function App() {
   // eslint-disable-next-line
   }, []);
 
-  // Al arrancar, si hay un token de refresco guardado se recupera la sesión sola
-  // aunque el permiso guardado en el navegador esté muerto.
+  // On startup, if a refresh token is saved the session is recovered on its own
+  // even if the permission saved in the browser is dead.
   useEffectApp(() => {
     const api = apiGoogle();
     if (!api || !api.googleHasRefresh) return;
     const perfil = userProfile;
-    if (!perfil || perfil.accessToken) return;   // ya hay permiso, o no hay sesión
+    if (!perfil || perfil.accessToken) return;   // there is already permission, or no session
     (async () => {
       const r = await api.googleHasRefresh();
       if (r && r.ok) await renuevaAccesoDrive();
     })();
-    // Solo al arrancar y cuando el perfil pasa a quedarse sin permiso
+    // Only at startup and when the profile is left without permission
   }, [userProfile && userProfile.email, userProfile && userProfile.accessToken]);
 
-  // Al arrancar o tras iniciar sesión: validar token e importar los proyectos guardados en Drive.
-  // Si Drive no funciona (token muerto, API deshabilitada o sin red), los puestos de trabajo
-  // pasan a offline: mostrar "online" sin sincronización real sería mentir.
+  // On startup or after signing in: validate the token and import the projects
+  // saved in Drive. If Drive doesn't work (dead token, API disabled or no
+  // network), the workspaces go offline: showing "online" without real sync
+  // would be lying.
   useEffectApp(() => {
     if (!userProfile || !userProfile.accessToken) return;
     let cancelled = false;
@@ -1053,15 +1058,15 @@ function App() {
         window._odiDriveBlocked = true;
         notifyDriveBlocked(check);
       }
-      // Drive no responde: se marca la CONEXIÓN como caída, no los proyectos.
-      // Siguen publicados; simplemente ahora mismo no se puede sincronizar.
+      // Drive doesn't respond: the CONNECTION is marked as down, not the projects.
+      // They remain published; it's just that right now they can't be synced.
       setDriveReachable(false);
     })();
     return () => { cancelled = true; };
   }, [userProfile && userProfile.accessToken]);
 
-  // Re-importar desde Drive cuando la ventana recupera el foco (máx. 1 vez por minuto),
-  // para que lo publicado desde el otro dispositivo (web <-> .exe) aparezca solo
+  // Re-import from Drive when the window regains focus (max. once per minute),
+  // so whatever was published from the other device (web <-> .exe) shows up on its own
   useEffectApp(() => {
     const onFocus = () => {
       if (!userProfile || !userProfile.accessToken) return;
@@ -1074,12 +1079,12 @@ function App() {
     return () => window.removeEventListener('focus', onFocus);
   }, [userProfile]);
 
-  // Sin sesión iniciada no puede haber nada online: todos los puestos de trabajo
-  // pasan a offline y se quedan así hasta que el usuario los vuelva a publicar
+  // Without a signed-in session nothing can be online: all workspaces go
+  // offline and stay that way until the user publishes them again
   useEffectApp(() => {
     if (loading) return;
-    // Sin sesión no se puede sincronizar, pero los proyectos publicados siguen
-    // publicados: al volver a entrar deben reaparecer como tales.
+    // Without a session you can't sync, but published projects remain
+    // published: when signing in again they must reappear as such.
     if (!userProfile) setDriveReachable(false);
   }, [userProfile, loading]);
 
@@ -1088,34 +1093,34 @@ function App() {
   const [joiningModalOpen, setJoiningModalOpen] = useStateApp(false);
   const [inviteEmail, setInviteEmail] = useStateApp('');
 
-  // ── Sesión en vivo ──
-  // El mando lo tiene Canvas (window.__odiVivo), porque el lienzo es quien
-  // sabe qué ha cambiado. Aquí solo está la ventana con el código.
+  // ── Live session ──
+  // The controls belong to Canvas (window.__odiVivo), because the canvas is
+  // what knows what has changed. Only the window with the code is here.
   const [salaCodigo, setSalaCodigo] = useStateApp(null);
   const [salaOcupada, setSalaOcupada] = useStateApp(false);
   const [salaError, setSalaError] = useStateApp(null);
-  // Quién hay dentro, y si esta máquina es la que abrió la sala (solo el
-  // anfitrión reparte papeles y puede echar a alguien).
+  // Who is inside, and whether this machine is the one that opened the room
+  // (only the host hands out roles and can kick someone out).
   const [salaGente, setSalaGente] = useStateApp([]);
   const [salaAnfitrion, setSalaAnfitrion] = useStateApp(false);
-  // Papel con el que entrará el próximo. Se elige ANTES de dar el código:
-  // es el único momento en que uno sabe a quién se lo va a dar.
+  // Role the next person will join with. It is chosen BEFORE giving the code:
+  // it's the only moment when you know who you're giving it to.
   const [salaRolNuevos, setSalaRolNuevos] = useStateApp('editor');
-  // En qué punto va el intento de entrar. Sin esto la única señal de vida
-  // durante la espera era un botón gris, que en un móvil no se distingue de
-  // una aplicación colgada.
+  // How far the attempt to join has got. Without this the only sign of life
+  // during the wait was a gray button, which on a phone can't be told apart
+  // from a frozen application.
   const [salaPaso, setSalaPaso] = useStateApp(null);
 
-  // La lista de la sala vive en el lienzo. Mientras la ventana está abierta se
-  // pregunta una vez por segundo: es lo que hace que al entrar alguien aparezca
-  // solo, y que al cambiarle el papel se vea reflejado.
+  // The room's list lives in the canvas. While the window is open it is
+  // polled once per second: that is what makes someone show up on their own
+  // when they join, and a role change be reflected.
   useEffectApp(() => {
     if (!sharingModalOpen || !salaCodigo) return;
     const lee = () => {
       const v = window.__odiVivo;
-      // Sin sala, la lista vacía de antes: con setSalaGente([]) cada segundo
-      // era una lista NUEVA y la aplicación entera se volvía a pintar una vez
-      // por segundo, para siempre, aunque nadie compartiera nada.
+      // Without a room, the same empty list as before: with setSalaGente([]) each
+      // second was a NEW list and the whole application was repainted once per
+      // second, forever, even though nobody was sharing anything.
       if (!v || !v.activa()) { setSalaGente(prev => (prev.length ? [] : prev)); return; }
       setSalaGente(v.participantes() || []);
       setSalaAnfitrion(!!v.soyAnfitrion());
@@ -1125,12 +1130,12 @@ function App() {
     return () => clearInterval(t);
   }, [sharingModalOpen, salaCodigo]);
 
-  // Copiar texto, también donde no hay portapapeles moderno.
+  // Copy text, even where there is no modern clipboard.
   //
-  // `navigator.clipboard` no existe si la página no viene por https, y el
-  // servidor de pruebas del móvil va por http: ahí el botón de copiar el
-  // código reventaba sin decir nada. El truco viejo del textarea invisible
-  // funciona en todas partes y es exactamente para esto.
+  // `navigator.clipboard` doesn't exist if the page doesn't come over https,
+  // and the phone's test server goes over http: there the copy-code button
+  // blew up without saying anything. The old invisible-textarea trick works
+  // everywhere and is exactly for this.
   const copiaAlPortapapeles = (texto) => {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(texto).catch(() => {});
@@ -1149,12 +1154,12 @@ function App() {
     } catch (e) {}
   };
 
-  // Si la sesión se acaba por su cuenta, esta ventana tiene que enterarse.
+  // If the session ends on its own, this window has to find out.
   //
-  // Pasa de dos formas: al anfitrión le da a "terminar", o a uno le expulsan.
-  // En los dos casos quien corta es el lienzo, y sin esto el botón de compartir
-  // seguía enseñando un código muerto y ofreciendo salir de una sala en la que
-  // ya no había nadie.
+  // It happens in two ways: the host hits "end", or someone is kicked out. In
+  // both cases the one cutting it is the canvas, and without this the share
+  // button kept showing a dead code and offering to leave a room where nobody
+  // was left.
   useEffectApp(() => {
     if (!salaCodigo) return;
     const t = setInterval(() => {
@@ -1167,7 +1172,7 @@ function App() {
     return () => clearInterval(t);
   }, [salaCodigo]);
 
-  // El anfitrión cambia el papel de alguien que ya está dentro.
+  // The host changes the role of someone who is already inside.
   const cambiaRolEnSala = (uid, rol) => {
     if (!window.__odiVivo || !window.__odiVivo.ponRol(uid, rol)) return;
     setSalaGente(window.__odiVivo.participantes() || []);
@@ -1186,8 +1191,8 @@ function App() {
       });
     });
   };
-  // Copiar el código no merece una ventana que haya que cerrar: el propio
-  // botón dice que lo hizo y se le olvida solo.
+  // Copying the code doesn't deserve a window that has to be closed: the
+  // button itself says it was done and forgets on its own.
   const [codigoCopiado, setCodigoCopiado] = useStateApp(false);
   const codigoEntradaRef = React.useRef(null);
 
@@ -1196,9 +1201,9 @@ function App() {
       showToast(window.t('Abre un proyecto antes de empezar una sesión.', 'Open a project before starting a session.'), 'error');
       return;
     }
-    // Compartir exige Drive, sin excepciones: si el proyecto no está subido,
-    // quien entre vería la estructura y ni una sola imagen. La ventana ya lo
-    // impide, pero el candado tiene que estar también aquí.
+    // Sharing requires Drive, no exceptions: if the project isn't uploaded,
+    // whoever joins would see the structure and not a single image. The window
+    // already prevents it, but the lock has to be here too.
     const suyo = projects.find(p => p.id === activeSharingProjectId);
     if (!suyo || !suyo.isPublic || !userProfile || !userProfile.accessToken) {
       setSalaError(window.t(
@@ -1235,12 +1240,12 @@ function App() {
     }
   };
 
-  // Unirse desde el menú principal, donde todavía no hay ningún lienzo abierto.
+  // Join from the main menu, where there is no open canvas yet.
   //
-  // El mando de la sesión vive dentro del lienzo, así que antes hay que abrir
-  // uno. Pedirle a la persona que "abra un proyecto primero" para poder entrar
-  // al de otro no tiene ningún sentido: se abre solo. Se prefiere el último
-  // que estuviera usando, y si no tiene ninguno se le crea uno para la ocasión.
+  // The session controls live inside the canvas, so one has to be opened
+  // first. Asking the person to "open a project first" in order to enter
+  // someone else's makes no sense: it opens on its own. The last one they were
+  // using is preferred, and if they have none, one is created for the occasion.
   const abreLienzoParaUnirse = async () => {
     if (window.__odiVivo) return true;
     const candidato = projects.find(p => !p.deleted);
@@ -1257,8 +1262,8 @@ function App() {
       createProject(nuevo);
       openProject(nuevo.id);
     }
-    // Esperar a que el lienzo se monte de verdad (los .jsx los traduce Babel
-    // en el navegador y tarda un poco en un equipo lento).
+    // Wait for the canvas to be truly mounted (the .jsx files are translated by
+    // Babel in the browser and it takes a while on a slow machine).
     for (let i = 0; i < 40; i++) {
       await new Promise(r => setTimeout(r, 150));
       if (window.__odiVivo) return true;
@@ -1297,17 +1302,17 @@ function App() {
         'sala-no-existe': window.t('Ese código no corresponde a ninguna sesión abierta.', 'That code does not match any open session.'),
         'es-tu-propia-sala': window.t('Ese es tu propio código: dáselo a la otra persona.', 'That is your own code: give it to the other person.'),
         'sin-soporte': window.t('Este navegador no admite las sesiones en vivo.', 'This browser does not support live sessions.'),
-        // El bloqueador de anuncios corta firestore.googleapis.com por venir de
-        // un dominio de Google, y sin ese paso los dos equipos no pueden ni
-        // decirse dónde están. Es la causa más común y la más difícil de
-        // adivinar por tu cuenta.
+        // The ad blocker cuts firestore.googleapis.com because it comes from a
+        // Google domain, and without that step the two machines can't even tell
+        // each other where they are. It's the most common cause and the hardest
+        // to guess on your own.
         'bloqueador': window.t(
           'Tu navegador está bloqueando la conexión con Firebase, y es por ahí por donde los dos equipos se encuentran. Suele ser el bloqueador de anuncios (Opera y Brave lo traen de serie): desactívalo para este sitio y vuelve a intentarlo.',
           'Your browser is blocking the connection to Firebase, which is how the two machines find each other. It is usually the ad blocker (Opera and Brave ship one): turn it off for this site and try again.'
         ),
-        // Los dos fallos de abajo eran antes el MISMO mensaje, y por eso no
-        // servía para nada: uno es "no me ha oído" y el otro "me ha oído pero
-        // no nos vemos". Se arreglan de formas distintas.
+        // The two failures below used to be the SAME message, and so it was
+        // useless: one is "it didn't hear me" and the other "it heard me but we
+        // can't see each other". They are fixed in different ways.
         'sin-respuesta': window.t(
           'El anfitrión no contestó. Comprueba con él que la ventana de compartir sigue abierta con ESE código: al terminar la sesión y empezar otra, el código cambia.',
           'The host did not answer. Check with them that the share window is still open with THAT code: ending a session and starting another changes the code.'
@@ -1334,16 +1339,16 @@ function App() {
   };
   const [inviteBusy, setInviteBusy] = useStateApp(false);
 
-  // ── El enlace para ver, del lado del dueño ──
-  // Lo crea y lo quita la cuenta de Google con la que se entró (es la dueña en
-  // el servidor: con otra no se podría cambiar ni quitar). Mientras exista, lo
-  // que se cambia en el proyecto se vuelve a subir cada medio minuto como
-  // mucho, solo si cambió algo: el plan gratuito de Firestore tiene un tope
-  // diario de escrituras entre todo el mundo.
+  // ── The view link, on the owner's side ──
+  // It is created and removed by the Google account that was used to sign in
+  // (it is the owner on the server: with another one it couldn't be changed or
+  // removed). While it exists, whatever changes in the project is uploaded
+  // again at most every half minute, only if something changed: Firestore's
+  // free plan has a daily write cap shared among everyone.
   const [vistaOcupada, setVistaOcupada] = useStateApp(false);
   const [vistaCopiada, setVistaCopiada] = useStateApp(false);
   const [vistaError, setVistaError] = useStateApp(null);
-  const subidaVistaRef = React.useRef({});   // proyecto -> { firma, cuando }
+  const subidaVistaRef = React.useRef({});   // project -> { firma, cuando }
   const cuentaFirebase = () => {
     try { const u = firebase.auth().currentUser; return u && !u.isAnonymous ? u : null; } catch (e) { return null; }
   };
@@ -1400,7 +1405,7 @@ function App() {
       try {
         await V.quita(project.enlaceVista);
       } catch (err) {
-        // Ya no estaba en el servidor: para el caso, está quitado.
+        // It was no longer on the server: for our purposes, it's removed.
         if (!/not-found/.test((err && (err.code || err.message)) || '')) { setVistaError(explicaFalloVista(err)); setVistaOcupada(false); return; }
       }
       delete subidaVistaRef.current[project.id];
@@ -1414,8 +1419,8 @@ function App() {
       window.playAudioTone && window.playAudioTone('click');
     });
   };
-  // Al día: cada medio minuto, del proyecto abierto si tiene enlace, y una
-  // vez más al salir de él.
+  // Up to date: every half minute, for the open project if it has a link, and
+  // once more when leaving it.
   const lienzosParaVistaRef = React.useRef(canvases);
   lienzosParaVistaRef.current = canvases;
   const proyectosParaVistaRef = React.useRef(projects);
@@ -1428,9 +1433,9 @@ function App() {
     if (loading || !enlaceAbierto || !window.OdiVista) return;
     const pid = view.projectId;
     const V = window.OdiVista;
-    // Nunca puede tumbar la app: corre también al SALIR del proyecto (abajo,
-    // en la limpieza del efecto), y un error ahí dejaba la pantalla en negro
-    // sin poder salir.
+    // It must never bring the app down: it also runs when LEAVING the project
+    // (below, in the effect cleanup), and an error there left the screen black
+    // with no way out.
     const mira = () => { try { miraSinProteger(); } catch (err) { console.warn('[VISTA] no se pudo poner al día:', err && (err.code || err.message)); delete subidaVistaRef.current[pid]; } };
     const miraSinProteger = () => {
       const p = proyectosParaVistaRef.current.find(x => x.id === pid);
@@ -1460,11 +1465,11 @@ function App() {
   const [shState, setShState] = useStateApp(window.shortcuts || {});
   const [listeningKey, setListeningKey] = useStateApp(null); // 'undo' | 'redo' | etc.
 
-  // Escape cierra la ventana que esté delante (Ajustes, la cuenta, compartir,
-  // unirse, la corona, un aviso). Antes no lo hacía ninguna: había que buscar
-  // la X o el botón del final. Va en captura y se queda el Escape para que el
-  // lienzo no lo use además para soltar la selección por debajo de la ventana.
-  // Si hay un panel de color abierto, el Escape es suyo (devuelve el color).
+  // Escape closes the window in front (Settings, the account, share, join,
+  // the crown, a notice). Before, none did: you had to look for the X or the
+  // button at the end. It runs in capture and keeps the Escape so the canvas
+  // doesn't also use it to drop the selection beneath the window. If a color
+  // panel is open, the Escape is theirs (it returns the color).
   useEffectApp(() => {
     const alPulsar = (e) => {
       if (e.key !== 'Escape' || e.defaultPrevented || listeningKey) return;
@@ -1548,22 +1553,22 @@ function App() {
   }, [volume]);
 
   const ignoreNextPersistRef = React.useRef(false);
-  // Desde cuándo hay un guardado pendiente (ver el guardado automático).
+  // Since when there has been a pending save (see autosave).
   const guardadoPendienteDesdeRef = React.useRef(0);
   const isIncomingRemoteChangeRef = React.useRef(false);
-  // Modo instantáneo. `acordado` es la última foto que quedó en común con el
-  // servidor, la haya mandado yo o la haya recibido: comparando contra ella se
-  // sabe si hay algo nuevo que subir, y un cambio que llega del otro lado no
-  // rebota de vuelta hacia él para siempre.
+  // Instant mode. `acordado` is the last snapshot left in common with the
+  // server, whether I sent it or received it: comparing against it tells
+  // whether there is anything new to upload, and a change that arrives from the
+  // other side doesn't bounce back to it forever.
   const acordadoNubeRef = React.useRef(null);
   const ultimaSubidaNubeRef = React.useRef(0);
 
-  // La versión vive solo en package.json: scripts/marca-build.js la copia a
-  // ODINOTE_BUILD ("1.2.0-212") en cada build. Escrita aquí a mano se
-  // descuadraba, y entonces la campana de actualización no se apagaba nunca.
+  // The version lives only in package.json: scripts/marca-build.js copies it to
+  // ODINOTE_BUILD ("1.2.0-212") on every build. Written here by hand it fell
+  // out of sync, and then the update bell never turned off.
   const CURRENT_VERSION = String(window.ODINOTE_BUILD || '').split('-')[0];
 
-  // Compara versiones semánticas "a.b.c": devuelve true si `latest` > `current`
+  // Compares semantic versions "a.b.c": returns true if `latest` > `current`
   const isNewerVersion = (latest, current) => {
     const lp = latest.split('.').map(Number);
     const cp = current.split('.').map(Number);
@@ -1575,21 +1580,21 @@ function App() {
     return false;
   };
 
-  // ── Las actualizaciones (src/actualizacion-logica.js y main.js) ──
+  // ── Updates (src/actualizacion-logica.js and main.js) ──
   //
-  // Cada publicación lleva escondido su número de build: así también avisa una
-  // sustitución de la misma versión (lo pidió el usuario). En Windows, con
-  // «Actualizar automáticamente» en Ajustes (encendido de fábrica) y la copia
-  // instalada con el instalador, se descarga sola y se instala al cerrar,
-  // con un aviso pequeño para reiniciar ya. Si no, la ventana de siempre. En
-  // Android no se puede instalar sin Google Play: se avisa y se abre la
-  // descarga del APK. La web no se actualiza: siempre es la última.
+  // Each release carries its build number hidden inside: that way even a
+  // replacement of the same version notifies (requested by users). On Windows,
+  // with «Actualizar automáticamente» on in Settings (on by default) and the
+  // copy installed with the installer, it downloads on its own and installs on
+  // close, with a small notice to restart right away. Otherwise, the usual
+  // window. On Android you can't install without Google Play: it notifies and
+  // opens the APK download. The web doesn't update: it is always the latest.
   const sistemaActualiza = () => window.ODINOTE_PLATFORM === 'android' ? 'android'
     : (window.electronAPI ? (window.odiEsMac ? 'mac' : 'windows') : null);
   const actualizaSola = () => { try { return localStorage.getItem('odinote.actualiza_sola') !== '0'; } catch (e) { return true; } };
   const [actualizacionLista, setActualizacionLista] = useStateApp(null);
   const descargandoSolaRef = React.useRef(false);
-  const listaYaRef = React.useRef(false);   // el intervalo vería un estado viejo
+  const listaYaRef = React.useRef(false);   // the interval would see an old state
 
   const checkUpdates = async (manual = false) => {
     if (checkingUpdates) return;
@@ -1599,11 +1604,11 @@ function App() {
     if (manual) setCheckingUpdates(true);
     try {
       const info = (window.electronAPI && window.electronAPI.actualiza) ? await window.electronAPI.actualiza.info() : { instalada: false, prueba: false };
-      // En Linux no hay instalador que ejecutar: se ofrece el AppImage y se
-      // descarga como en el teléfono. (sistemaActualiza no lo distingue: solo
-      // sabe que es el programa.)
+      // On Linux there is no installer to run: the AppImage is offered and
+      // downloaded as on the phone. (sistemaActualiza doesn't tell it apart: it
+      // only knows it is the program.)
       if (info.so === 'linux') sistema = 'linux';
-      // La pre-release no da la lata sola: solo si se pregunta a mano.
+      // The pre-release doesn't nag on its own: only if asked manually.
       if (info.prueba && !manual) return;
       const res = await fetch('https://api.github.com/repos/Neuroxcx1/Odinote/releases');
       if (!res.ok) { if (manual) setUpdateModal({ state: 'error' }); return; }
@@ -1620,7 +1625,7 @@ function App() {
       const archivo = sistema === 'mac' ? null : A.archivoPara(pub, queArchivo);
       setUpdateAvailable(true);
       const notas = (pub.body || '').replace(A.MARCA, '').trim().slice(0, 600);
-      // Windows instalado y con la opción encendida: en segundo plano.
+      // Installed Windows with the option on: in the background.
       if (!manual && sistema === 'windows' && actualizaSola() && info.instalada && archivo && window.electronAPI.actualiza) {
         if (descargandoSolaRef.current || listaYaRef.current) return;
         descargandoSolaRef.current = true;
@@ -1638,7 +1643,7 @@ function App() {
         assetUrl: archivo ? archivo.url : null,
         assetName: archivo ? archivo.nombre : null,
         sha256: archivo ? archivo.sha256 : null,
-        // Android y Linux: se descarga el archivo y lo abre la persona.
+        // Android and Linux: the file is downloaded and the person opens it.
         android: sistema === 'android' || sistema === 'linux',
       });
     } catch (err) {
@@ -1648,11 +1653,11 @@ function App() {
       if (manual) setCheckingUpdates(false);
     }
   };
-  // Para el botón «Buscar ahora» de Ajustes, que vive en otro archivo.
+  // For the «Buscar ahora» button in Settings, which lives in another file.
   window.odiBuscaActualizacion = () => checkUpdates(true);
 
-  // Al arrancar y luego cada tres horas: quien deja Oddinote abierto días
-  // seguidos también se entera.
+  // On startup and then every three hours: whoever leaves Oddinote open for
+  // days in a row finds out too.
   useEffectApp(() => {
     if (!sistemaActualiza()) return;
     checkUpdates(false);
@@ -1660,8 +1665,8 @@ function App() {
     return () => clearInterval(t);
   }, []);
 
-  // «Actualizar ahora» de la ventana: descarga con su barra y lo instala ya
-  // (en Android, abre la descarga del APK).
+  // The window's «Actualizar ahora»: downloads with its bar and installs right
+  // away (on Android, it opens the APK download).
   const runAutoUpdate = async () => {
     if (!updateModal) return;
     if (updateModal.android && updateModal.assetUrl) {
@@ -1679,11 +1684,11 @@ function App() {
     if (!r || !r.ok) { setUpdateModal(m => ({ ...m, state: 'error' })); return; }
     const q = await window.electronAPI.actualiza.instala(r.ruta, true);
     if (!q || !q.ok) setUpdateModal(m => ({ ...m, state: 'error' }));
-    // Si ok, main.js lanza el instalador y cierra la aplicación.
+    // If ok, main.js launches the installer and closes the application.
   };
 
   const handleUpdateClick = () => {
-    if (updateModal) return; // ya abierto
+    if (updateModal) return; // already open
     checkUpdates(true);
   };
 
@@ -1749,18 +1754,18 @@ function App() {
   useEffectApp(() => {
     if (window.electronAPI && window.electronAPI.onShowContextMenu) {
       const unsub = window.electronAPI.onShowContextMenu((data) => {
-        // La selección hay que guardarla AHORA: al abrirse el menú el foco se
-        // va del editor y el rango se pierde, y sin él no se podría envolver el
-        // texto elegido en un enlace.
+        // The selection has to be saved NOW: when the menu opens, focus leaves the
+        // editor and the range is lost, and without it the chosen text couldn't
+        // be wrapped in a link.
         try {
           const sel = window.getSelection();
           savedSelectionRef.current = (sel && sel.rangeCount && !sel.isCollapsed)
             ? { range: sel.getRangeAt(0).cloneRange(), editor: sel.anchorNode && sel.anchorNode.parentElement }
             : null;
         } catch (e) { savedSelectionRef.current = null; }
-        // Las sugerencias de Hunspell, reordenadas (src/corrector.js: «lienso»
-        // daba liento antes que lienzo), y el error de gramática que haya
-        // debajo del clic (src/escritura.js).
+        // Hunspell's suggestions, reordered (src/corrector.js: «lienso» used to give
+        // liento before lienzo), and the grammar error under the click, if any
+        // (src/escritura.js).
         let datos = data;
         try {
           if (datos && datos.misspelledWord && window.odiOrdenaSugerencias) {
@@ -1897,21 +1902,21 @@ function App() {
   useEffectApp(() => {
     document.body.setAttribute('data-theme', theme);
     document.body.setAttribute('data-lang', lang);
-    // Para el corrector, la voz del sistema y los buscadores: decía siempre en.
+    // For the spellchecker, the system voice and search engines: it always said en.
     document.documentElement.lang = lang;
-    // El árabe se lee de derecha a izquierda: la interfaz entera se pone en
-    // espejo (las barras, los menús y el orden de los botones). El lienzo no:
-    // sus nodos van donde los dejas. Y el texto de cada nodo sigue su propia
-    // dirección (ver unicode-bidi en styles.css).
+    // Arabic is read right to left: the whole interface is mirrored (the bars,
+    // the menus and the order of the buttons). The canvas isn't: its nodes go
+    // where you leave them. And each node's text follows its own direction (see
+    // unicode-bidi in styles.css).
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     window.currentLang = lang;
-    // Persistir el tema para que el splash del próximo arranque combine sin destello
+    // Persist the theme so the next startup's splash blends in without a flash
     try { localStorage.setItem('odinote.theme', theme); } catch (e) {}
-    // Y para que el fondo de la ventana nativa de Electron también combine
+    // And so the native Electron window's background blends in too
     if (window.electronAPI && window.electronAPI.setWindowTheme) {
       window.electronAPI.setWindowTheme(theme);
     }
-    // La barra de título es otra página: sus botones se nombran desde aquí.
+    // The title bar is another page: its buttons are named from here.
     if (window.electronAPI && window.electronAPI.textosBarra) {
       window.electronAPI.textosBarra({
         minimizar: window.t('Minimizar', 'Minimize'), maximizar: window.t('Maximizar', 'Maximize'),
@@ -1920,23 +1925,23 @@ function App() {
     }
   }, [theme, lang]);
 
-  // Quitar la pantalla de carga una vez que la app montó y renderizó
+  // Remove the loading screen once the app has mounted and rendered
   useEffectApp(() => {
     window.__hideSplash && window.__hideSplash();
   }, []);
 
-  // ── La carpeta de cada proyecto dentro de la bóveda ──
+  // ── Each project's folder inside the vault ──
   //
-  // Se calcula del nombre del proyecto (ver boveda.js), y sin pasarle el idioma
-  // a propósito: si dependiera del idioma de la interfaz, cambiar la aplicación
-  // a inglés renombraría las carpetas de todo el mundo.
+  // It is computed from the project name (see boveda.js), deliberately
+  // without passing the language: if it depended on the interface language,
+  // switching the application to English would rename everyone's folders.
   const carpetasProyecto = React.useMemo(
     () => (window.Boveda ? window.Boveda.carpetasDeProyectos(projects) : {}),
     [projects]
   );
 
-  // Y cuál es la del proyecto abierto, para que sus imágenes se busquen dentro
-  // de ella. Va en window porque lo pregunta cada nodo al pintarse.
+  // And which one is the open project's, so its images are looked up inside
+  // it. It goes on window because every node asks for it when painting.
   React.useEffect(() => {
     window.odiCarpetaProyecto = (view && view.projectId && carpetasProyecto[view.projectId]) || null;
   }, [view && view.projectId, carpetasProyecto]);
@@ -1950,8 +1955,8 @@ function App() {
     const nextCanvases = JSON.parse(JSON.stringify(currentCanvases));
     const saves = [];
 
-    // De qué proyecto es cada lienzo, para que su imagen caiga en la carpeta
-    // correcta. Un tablero anidado cuenta como del proyecto que lo contiene.
+    // Which project each canvas belongs to, so its image lands in the right
+    // folder. A nested board counts as belonging to the project that contains it.
     const carpetaPorCanvas = {};
     try {
       const reparte = window.OdiDrive && window.OdiDrive.collectProjectCanvases;
@@ -1981,10 +1986,10 @@ function App() {
             try {
               const carpeta = carpetaPorCanvas[cid] || null;
               const relativePath = await window.electronAPI.saveMedia(activeVaultPath, rawName, item.src, carpeta);
-              // Se guarda RELATIVO ('media/foto.png'), no absoluto. Así la bóveda
-              // se puede mover de disco y un proyecto se puede renombrar —su
-              // carpeta se mueve entera— sin reescribir una sola nota. Quien lo
-              // pinta le pone delante la carpeta del proyecto.
+              // It is saved RELATIVE ('media/foto.png'), not absolute. That way the vault
+              // can be moved to another disk and a project can be renamed —its
+              // folder moves whole— without rewriting a single note. Whoever
+              // paints it puts the project's folder in front.
               const absolutePath = relativePath.replace(/\\/g, '/');
               
               item.src = absolutePath;
@@ -2008,9 +2013,9 @@ function App() {
             }
           })());
         }
-        // Las tarjetas de una columna con imagen (o audio, o archivo): igual que
-        // un nodo suelto. Antes se quedaban como data: dentro del json. La
-        // clave es columna::tarjeta, la misma que usan Drive y la caché.
+        // The cards of a column with an image (or audio, or file): same as a loose
+        // node. Before, they stayed as data: inside the json. The key is
+        // columna::tarjeta, the same one Drive and the cache use.
         (Array.isArray(item.children) ? item.children : []).forEach(hijo => {
           if (!hijo || typeof hijo.src !== 'string' || !hijo.src.startsWith('data:')) return;
           const clave = `${item.id}::${hijo.id}`;
@@ -2044,9 +2049,9 @@ function App() {
             }
           })());
         });
-        // Las fotos de una galería van dentro del nodo, cada una con su id: se
-        // guardan una a una igual que la de un nodo de imagen, para que el
-        // proyecto no lleve megas de fotos metidos en su json.
+        // The photos of a gallery go inside the node, each with its id: they are
+        // saved one by one just like an image node's, so the project doesn't
+        // carry megabytes of photos stuffed in its json.
         (Array.isArray(item.fotos) ? item.fotos : []).forEach(foto => {
           if (!foto || typeof foto.src !== 'string' || !foto.src.startsWith('data:')) return;
           const clave = `${item.id}::${foto.id}`;
@@ -2089,18 +2094,18 @@ function App() {
     return nextCanvases;
   };
 
-  // Nombre legible del proyecto: en el estado es un objeto { es, en }
+  // Readable project name: in the state it is an { es, en } object
   const projectNameString = (name) => {
     if (!name) return 'Proyecto';
     if (typeof name === 'string') return name;
     return name.es || name.en || Object.values(name)[0] || 'Proyecto';
   };
 
-  // Recolecta solo los canvases del proyecto (raíz + boards anidados),
-  // para no subir a Drive los datos de TODOS los demás proyectos
+  // Collects only the project's canvases (root + nested boards), so the data
+  // of ALL the other projects isn't uploaded to Drive
   const collectProjectCanvases = window.OdiDrive.collectProjectCanvases;
 
-  // Sube el estado del proyecto a Drive. Devuelve el id de la carpeta del proyecto o null si falló.
+  // Uploads the project's state to Drive. Returns the project folder's id, or null if it failed.
   const uploadToGoogleDriveReal = async (project, canvasesData, accessToken) => {
     if (!accessToken || !project) return null;
     const projectId = project.id;
@@ -2109,8 +2114,8 @@ function App() {
     setIsSyncingDrive(true);
     falloDriveRef.current = null;
     const F = window.OdiDriveFallos;
-    // Apunta el fallo de un paso y devuelve null, para poder escribir
-    // `if (!res.ok) return apunta(...)` donde antes había un `return null` mudo.
+    // Notes down a step's failure and returns null, so we can write
+    // `if (!res.ok) return apunta(...)` where there used to be a silent `return null`.
     const apunta = async (paso, res) => {
       if (F && res) falloDriveRef.current = await F.deRespuesta(paso, res);
       return null;
@@ -2132,7 +2137,7 @@ function App() {
         return res;
       };
 
-      // 1. Obtener o crear la carpeta "Odinote"
+      // 1. Get or create the "Odinote" folder
       pasoActual = window.t('buscar la carpeta Odinote', 'finding the Odinote folder');
       const searchRootUrl = `https://www.googleapis.com/drive/v3/files?q=name='Odinote' and mimeType='application/vnd.google-apps.folder' and trashed=false&fields=files(id)`;
       const searchRootRes = await driveGet(searchRootUrl);
@@ -2159,8 +2164,8 @@ function App() {
 
       if (!rootFolderId) return null;
 
-      // 2. Obtener o crear la carpeta del proyecto dentro de "Odinote".
-      // Primero probamos el id guardado (sobrevive a renombres del proyecto).
+      // 2. Get or create the project's folder inside "Odinote".
+      // We try the saved id first (it survives project renames).
       let projFolderId = '';
       const storedFolderId = localStorage.getItem(`odinote.gdrive_folder_${projectId}`);
       if (storedFolderId) {
@@ -2199,10 +2204,10 @@ function App() {
 
       if (!projFolderId) return null;
 
-      // Guardar el ID de la carpeta del proyecto en localStorage para las subidas de imagenes
+      // Save the project folder's ID in localStorage for image uploads
       localStorage.setItem(`odinote.gdrive_folder_${projectId}`, projFolderId);
 
-      // 3. Buscar si ya existe "canvas_state.json" en esa carpeta
+      // 3. Look for an existing "canvas_state.json" in that folder
       pasoActual = window.t('buscar el archivo del proyecto', 'finding the project file');
       const searchFileUrl = `https://www.googleapis.com/drive/v3/files?q=name='canvas_state.json' and '${projFolderId}' in parents and trashed=false&fields=files(id)`;
       const fileSearchRes = await driveGet(searchFileUrl);
@@ -2269,8 +2274,8 @@ function App() {
         });
         if (!createRes.ok) return apunta(window.t('crear el archivo del proyecto', 'creating the project file'), createRes);
       }
-      // Registrar qué versión quedó en Drive: es la referencia para saber si hay
-      // cambios locales pendientes o si lo remoto trae algo más nuevo
+      // Record which version ended up on Drive: it's the reference for knowing
+      // whether there are pending local changes or the remote has something newer
       setDriveSyncedAtLS(projectId, Date.parse(syncedAtISO));
       return projFolderId;
     } catch (err) {
@@ -2278,26 +2283,26 @@ function App() {
       if (F) falloDriveRef.current = F.deExcepcion(pasoActual, err);
       return null;
     } finally {
-      // Al registro (el del escritorio lo recoge): sin esto, de un fallo en
-      // casa de otro no quedaba ni rastro.
+      // To the log (the desktop one picks it up): without this, a failure at
+      // someone else's place left no trace at all.
       if (falloDriveRef.current) console.warn('[DRIVE] La subida falló:', JSON.stringify(falloDriveRef.current));
       setTimeout(() => setIsSyncingDrive(false), 800);
     }
   };
 
-  // (La subida de medios vive ahora en window.OdiDrive.syncProjectMedia — src/drive.js —
-  // con subida reanudable sin límite de tamaño y cubierta por tests.)
+  // (Media upload now lives in window.OdiDrive.syncProjectMedia — src/drive.js —
+  // with resumable upload with no size limit and covered by tests.)
 
-  // Aplica al estado las URLs de Drive que reemplazan a los medios locales.
-  // Devuelve true si hubo algo que aplicar. Usado por el autosave y el botón ↻.
+  // Applies to the state the Drive URLs that replace the local media.
+  // Returns true if there was anything to apply. Used by autosave and the ↻ button.
   const applyMediaReplacements = (replaced) => {
     if (!replaced || Object.keys(replaced).length === 0) return false;
-    // La copia de la bóveda se queda como srcLocal: en este equipo sigue
-    // cargando sin internet, y en otro esa ruta no existe y se usa la de la
-    // nube. Antes solo lo hacían las fotos de la galería: una imagen, un
-    // archivo o una tarjeta de columna olvidaban su archivo, y la caché local
-    // bajaba otro igual al 'media' común (dos copias de cada una en el disco,
-    // y «Abrir la carpeta» llevaba a la carpeta de Oddinote).
+    // The vault copy stays as srcLocal: on this machine it keeps loading
+    // without internet, and on another that path doesn't exist and the cloud
+    // one is used. Before, only gallery photos did this: an image, a file or a
+    // column card forgot its file, and the local cache downloaded an identical
+    // one into the shared 'media' (two copies of each on disk, and «Abrir la
+    // carpeta» led to Oddinote's folder).
     const conCopiaLocal = (n, url) => {
       const local = typeof n.src === 'string' && (n.src.startsWith('media/') || n.src.startsWith('file:///')) ? n.src : n.srcLocal;
       return local ? { ...n, src: url, srcLocal: local } : { ...n, src: url };
@@ -2330,7 +2335,7 @@ function App() {
       });
       return next;
     });
-    // El próximo autosave debe subir el JSON con las URLs nuevas sin esperar el throttle
+    // The next autosave must upload the JSON with the new URLs without waiting for the throttle
     lastGoogleDriveSyncTimeRef.current = 0;
     return true;
   };
@@ -2340,12 +2345,11 @@ function App() {
     try {
       const headers = { 'Authorization': `Bearer ${accessToken}` };
 
-      // 1. Buscar TODOS los canvas_state.json accesibles con UNA sola búsqueda.
-      // Esto cubre tanto los proyectos de la carpeta Odinote propia como los
-      // proyectos que otros usuarios COMPARTIERON contigo: las carpetas
-      // compartidas no viven dentro de tu carpeta Odinote, así que la búsqueda
-      // anterior (raíz → subcarpetas) jamás las encontraba y las invitaciones
-      // no servían de nada.
+      // 1. Look for ALL the accessible canvas_state.json with a SINGLE search.
+      // This covers both the projects in your own Odinote folder and the
+      // projects other users SHARED with you: shared folders don't live inside
+      // your Odinote folder, so the previous search (root → subfolders) never
+      // found them and invitations were useless.
       const searchUrl = `https://www.googleapis.com/drive/v3/files?q=name='canvas_state.json' and trashed=false&fields=files(id,parents)&pageSize=100`;
       const searchRes = await fetch(searchUrl, { headers });
       if (searchRes.status === 401) { invalidateDriveSession(); return; }
@@ -2377,13 +2381,13 @@ function App() {
 
           if (folderId) localStorage.setItem(`odinote.gdrive_folder_${pid}`, folderId);
 
-          // Nada nuevo en Drive desde la última sincronización: no tocar lo local
+          // Nothing new on Drive since the last sync: don't touch the local data
           if (remoteTs && remoteTs <= lastSynced) {
             console.log(`[DRIVE] Import ${pid}: sin cambios remotos (remoto ${remoteTs} <= visto ${lastSynced})`);
             continue;
           }
-          // Hay ediciones locales posteriores a lo que trae Drive: lo local manda
-          // (se subirá en el próximo guardado o con el botón de sincronizar)
+          // There are local edits later than what Drive has: local wins
+          // (it will be uploaded on the next save or with the sync button)
           if (localEdited > lastSynced && localEdited >= remoteTs) {
             console.log(`[DRIVE] Import ${pid}: lo local es más nuevo (local ${localEdited} >= remoto ${remoteTs}), no se pisa`);
             continue;
@@ -2417,7 +2421,7 @@ function App() {
           importedProjects.forEach(ip => {
             const idx = next.findIndex(p => p.id === ip.id);
             if (idx !== -1) {
-              // Conservamos lo local que Drive no conoce (favorito, papelera)
+              // We keep the local data Drive doesn't know about (favorite, trash)
               next[idx] = { ...next[idx], ...ip, starred: next[idx].starred, deleted: next[idx].deleted };
             } else {
               next.push({ ...ip, starred: false });
@@ -2427,9 +2431,9 @@ function App() {
         });
 
         driveImportRef.current = true;
-        // srcLocal no viaja a Drive (es de este equipo): sin conservarlo, cada
-        // proyecto que llegaba de Drive volvía a bajar todas sus imágenes.
-        // Se queda el de aquí si el nodo sigue apuntando a lo mismo.
+        // srcLocal doesn't travel to Drive (it belongs to this machine): without
+        // keeping it, every project that arrived from Drive downloaded all its
+        // images again. The local one stays if the node still points to the same thing.
         const conservaCopias = (antes, nuevo) => {
           if (!antes || !nuevo || !Array.isArray(nuevo.items)) return nuevo;
           const viejos = new Map((antes.items || []).map(i => [i.id, i]));
@@ -2471,24 +2475,24 @@ function App() {
       ignoreNextPersistRef.current = false;
       return;
     }
-    // Ahora mismo nadie enciende esta bandera: la encendía el escuchador de
-    // Firestore que se quitó por peligroso. Se queda puesta a propósito, porque
-    // es justo el freno que necesitará lo que venga a sustituirlo — un cambio
-    // que llega de fuera no debe rebotar de vuelta como si fuera tuyo.
+    // Right now nobody turns this flag on: it was turned on by the Firestore
+    // listener that was removed for being dangerous. It is left in place on
+    // purpose, because it is exactly the brake whatever replaces it will need —
+    // a change that arrives from outside must not bounce back as if it were yours.
     if (isIncomingRemoteChangeRef.current) {
       isIncomingRemoteChangeRef.current = false;
       return;
     }
-    // Se espera un momento de calma (400 ms), pero no para siempre: quien no
-    // para de editar tampoco puede pasar más de 2 s sin que se guarde. Antes
-    // cada cambio volvía a poner el reloj a cero y una ráfaga larga no llegaba
-    // al disco hasta que se paraba (lo encontró un bot de pruebas).
+    // It waits for a calm moment (400 ms), but not forever: whoever keeps
+    // editing nonstop can't go more than 2 s without a save either. Before,
+    // every change reset the clock to zero and a long burst didn't reach the
+    // disk until it stopped (found by a test bot).
     if (!guardadoPendienteDesdeRef.current) guardadoPendienteDesdeRef.current = Date.now();
     const esperaGuardado = Math.max(0, Math.min(400, 2000 - (Date.now() - guardadoPendienteDesdeRef.current)));
     const id = setTimeout(async () => {
       guardadoPendienteDesdeRef.current = 0;
-      // 0. Marca de edición local: solo cuando los canvases realmente cambiaron
-      // y el cambio no vino de una importación de Drive
+      // 0. Local edit marker: only when the canvases really changed
+      // and the change didn't come from a Drive import
       if (lastSeenCanvasesRef.current === null) {
         lastSeenCanvasesRef.current = canvases;
       } else if (canvases !== lastSeenCanvasesRef.current) {
@@ -2498,8 +2502,8 @@ function App() {
         if (!wasImport && view.projectId) markLocalEditedAt(view.projectId);
       }
 
-      // 1. Guardado Local (IndexedDB / Vault) — aislado para que un fallo aquí
-      // no impida que la sincronización con Drive (sección 3) se ejecute
+      // 1. Local save (IndexedDB / Vault) — isolated so a failure here doesn't
+      // prevent the Drive sync (section 3) from running
       try {
         if (vaultPath && window.electronAPI) {
           const cleanCanvases = await saveBase64MediaLocally(canvases, vaultPath);
@@ -2511,31 +2515,30 @@ function App() {
         console.error('[SAVE] Local save failed:', err);
       }
 
-      // 2. Aquí subía el proyecto a Firestore (colección `workspaces`).
+      // 2. Here the project used to be uploaded to Firestore (`workspaces` collection).
       //
-      // QUITADO, y no por limpieza: hacía dos cosas graves.
+      // REMOVED, and not for tidiness: it did two serious things.
       //
-      // Mandaba `canvases` ENTERO —todos tus proyectos, también los privados—
-      // metido en un documento con el nombre de UNO solo, el que estuvieras
-      // compartiendo. Cualquiera invitado a ese proyecto podía leer el resto
-      // de tu trabajo. Compartir un tablero no puede significar entregar todo
-      // lo demás.
+      // It sent `canvases` WHOLE —all your projects, private ones too—
+      // stuffed into a document named after just ONE, the one you were
+      // sharing. Anyone invited to that project could read the rest of your
+      // work. Sharing a board can't mean handing over everything else.
       //
-      // Y su pareja, el escuchador que había más abajo, hacía lo simétrico al
-      // recibirlo: `setCanvases(data.canvases)`, o sea sustituir el estado
-      // entero por lo que trajera el documento. Eso borra del disco todos los
-      // proyectos que no vinieran dentro.
+      // And its partner, the listener further below, did the symmetric thing
+      // on receiving it: `setCanvases(data.canvases)`, that is, replacing the
+      // whole state with whatever the document carried. That wipes from disk
+      // every project that didn't come inside.
       //
-      // Hoy las reglas de firestore.rules no dejan escribir fuera de `salas`,
-      // así que esto fallaba en silencio; pero unas reglas viejas publicadas
-      // en el servidor bastaban para armarlo. No se deja una cosa así apoyada
-      // en que la puerta de al lado siga cerrada.
+      // Today firestore.rules doesn't allow writing outside `salas`, so this
+      // failed silently; but old rules published on the server were enough to
+      // arm it. Something like this isn't left leaning on the door next to it
+      // staying closed.
       //
-      // Lo que viene a sustituirlo se diseña al revés: un documento POR
-      // proyecto con solo los lienzos de ese proyecto, y al recibir se fusiona
-      // con OdiSync (nodo a nodo, como las sesiones en vivo) en lugar de pisar.
+      // What comes to replace it is designed the other way around: one
+      // document PER project with only that project's canvases, and on receiving
+      // it is merged with OdiSync (node by node, like live sessions) instead of overwritten.
       //
-      // 2 bis. Modo instantáneo (apagado de fábrica, se enciende por proyecto).
+      // 2 bis. Instant mode (off by default, turned on per project).
       if (firestoreDB && window.OdiNube && view.projectId) {
         const activeProj = projects.find(p => p.id === view.projectId);
         const yo = firebase.auth().currentUser;
@@ -2543,8 +2546,9 @@ function App() {
           const ahora = Date.now();
           const lienzos = window.OdiNube.soloDelProyecto(canvases, view.projectId);
           if (!window.OdiNube.cabe(lienzos)) {
-            // Pasarse del mega no da un aviso suave: da un error que tira la
-            // subida entera. Mejor decirlo una vez y seguir guardando en Drive.
+            // Going over a megabyte doesn't give a soft warning: it gives an error
+            // that throws away the whole upload. Better to say it once and keep
+            // saving to Drive.
             const ultimo = window._odiAvisoTope || 0;
             if (ahora - ultimo > 300000) {
               window._odiAvisoTope = ahora;
@@ -2555,9 +2559,9 @@ function App() {
             }
           } else if (window.OdiNube.hayQueSubir(lienzos, acordadoNubeRef.current) &&
                      ahora - ultimaSubidaNubeRef.current > 2000) {
-            // Espaciado a dos segundos: el plan gratuito son 20.000 escrituras
-            // al día entre todo el mundo, y arrastrar un nodo genera cambios a
-            // sesenta por segundo. Sin este freno se agota la cuota en minutos.
+            // Spaced to two seconds: the free plan is 20,000 writes a day shared
+            // among everyone, and dragging a node generates changes at sixty per
+            // second. Without this brake the quota runs out in minutes.
             ultimaSubidaNubeRef.current = ahora;
             const acordado = lienzos;
             firestoreDB.collection('proyectos').doc(view.projectId).set({
@@ -2575,7 +2579,7 @@ function App() {
         }
       }
 
-      // 3. Sincronización real con Google Drive si está habilitado
+      // 3. Real sync with Google Drive if enabled
       if (userProfile && view.projectId) {
         const activeProj = projects.find(p => p.id === view.projectId);
         if (activeProj && !(activeProj.isPublic || activeProj.isRemote || activeProj.useGoogleDrive)) {
@@ -2586,8 +2590,8 @@ function App() {
             console.log('[DRIVE] Sin token de Drive: pulsa ↻ para renovarlo');
             const lastAlert = window.lastDriveScopeAlertTime || 0;
             const now = Date.now();
-            // Aviso espaciado (5 min) para no ser molesto: el punto rojo del botón ↻
-            // ya indica el estado de forma permanente y silenciosa
+            // Spaced notice (5 min) so it isn't annoying: the red dot on the ↻ button
+            // already shows the state permanently and silently
             if (now - lastAlert > 300000) {
               window.lastDriveScopeAlertTime = now;
               showToast(window.t('El acceso a Drive venció: presiona ↻ para renovarlo con un clic.', 'Drive access expired: press ↻ to renew it with one click.'), 'error');
@@ -2596,18 +2600,18 @@ function App() {
           }
           const now = Date.now();
 
-          // 3.0 Primera sincronización: crear las carpetas en Drive antes de subir medios
+          // 3.0 First sync: create the folders on Drive before uploading media
           if (!localStorage.getItem(`odinote.gdrive_folder_${view.projectId}`)) {
             lastGoogleDriveSyncTimeRef.current = now;
             const createdFolder = await uploadToGoogleDriveReal(activeProj, canvases, userProfile.accessToken);
             if (!createdFolder) return;
           }
 
-          // 3.1 Escaneo y subida de medios locales (base64 o archivos del Vault) a Drive.
-          // Toda la lógica vive en window.OdiDrive (src/drive.js), cubierta por tests
-          // con la API simulada. Usa subida reanudable: el multipart anterior tenía
-          // un límite de 5 MB y fallaba en silencio con imágenes grandes.
-          // Guardia contra escaneos simultáneos (subirían los mismos archivos dos veces)
+          // 3.1 Scan and upload of local media (base64 or Vault files) to Drive.
+          // All the logic lives in window.OdiDrive (src/drive.js), covered by
+          // tests with a simulated API. It uses resumable upload: the previous
+          // multipart had a 5 MB limit and failed silently with large images.
+          // Guard against simultaneous scans (they would upload the same files twice)
           if (window._odiMediaScanBusy) return;
           window._odiMediaScanBusy = true;
           try {
@@ -2634,8 +2638,8 @@ function App() {
             setTimeout(() => setIsSyncingDrive(false), 800);
           }
 
-          // 3.2 Sincronización del archivo JSON del proyecto a Google Drive,
-          // solo si hay ediciones locales que Drive aún no tiene
+          // 3.2 Sync of the project's JSON file to Google Drive,
+          // only if there are local edits Drive doesn't have yet
           if (getLocalEditedAt(view.projectId) > getDriveSyncedAt(view.projectId) &&
               now - lastGoogleDriveSyncTimeRef.current > 10000) {
             lastGoogleDriveSyncTimeRef.current = now;
@@ -2649,27 +2653,28 @@ function App() {
     return () => clearTimeout(id);
   }, [view, lang, theme, projects, canvases, loading, vaultPath]);
 
-  // Aquí escuchaba Firestore para traer los cambios del otro en tiempo real.
+  // Here Firestore used to be listened to in order to bring in the other
+  // person's changes in real time.
   //
-  // QUITADO junto con la escritura que lo alimentaba (ver el punto 2 del
-  // guardado, más arriba). La línea del delito era esta:
+  // REMOVED along with the write that fed it (see point 2 of the save,
+  // above). The smoking gun was this line:
   //
   //     if (data.canvases) setCanvases(cleanCanvases(data.canvases));
   //
-  // `setCanvases` sustituye el estado ENTERO, y el estado entero son todos tus
-  // proyectos. Aplicar ahí un documento que solo contiene los lienzos de UNO
-  // borra todos los demás — y cuatrocientos milisegundos después el guardado
-  // automático escribe ese estado vacío en el disco. Un solo mensaje del otro
-  // lado y se acabó.
+  // `setCanvases` replaces the WHOLE state, and the whole state is all your
+  // projects. Applying there a document that only contains the canvases of
+  // ONE wipes out all the others — and four hundred milliseconds later the
+  // autosave writes that empty state to disk. A single message from the other
+  // side and it was over.
   //
-  // No basta con colar un merge aquí: el problema es de forma. Lo que lo
-  // sustituya tiene que (1) subir solo los lienzos del proyecto compartido y
-  // (2) al recibir, calcular qué cambió respecto a la última versión vista y
-  // aplicar SOLO eso, con OdiSync, igual que las sesiones en vivo. Así dos
-  // personas tocando cosas distintas no se borran el trabajo, y lo que no
-  // viene en el documento sencillamente no se toca.
+  // Slipping a merge in here is not enough: the problem is one of shape.
+  // Whatever replaces it has to (1) upload only the shared project's canvases
+  // and (2) on receiving, work out what changed relative to the last version
+  // seen and apply ONLY that, with OdiSync, just like live sessions. That way
+  // two people touching different things don't erase each other's work, and
+  // whatever isn't in the document simply isn't touched.
   //
-  // Eso es exactamente lo que hace lo de abajo, con la fusión en src/nube.js.
+  // That is exactly what the code below does, with the merge in src/nube.js.
   useEffectApp(() => {
     if (!firestoreDB || !window.OdiNube || !view.projectId) return;
     const activeProj = projects.find(p => p.id === view.projectId);
@@ -2681,7 +2686,7 @@ function App() {
       if (!doc.exists) return;
       const data = doc.data();
       if (!data || !data.lienzos) return;
-      // Lo que acabo de mandar yo vuelve rebotado: no se aplica.
+      // What I just sent comes back bounced: it is not applied.
       if (data.porUid === yo.uid) { acordadoNubeRef.current = data.lienzos; return; }
 
       setCanvases(prev => {
@@ -2691,23 +2696,23 @@ function App() {
           remoto: data.lienzos,
           raiz: view.projectId,
         });
-        // Se apunta la foto del otro lado ANTES de nada: es contra ella contra
-        // la que se comparará la próxima, y también lo que evita que este
-        // mismo cambio salga ahora de vuelta hacia quien lo mandó.
+        // The other side's snapshot is noted down BEFORE anything else: the next
+        // one will be compared against it, and it also prevents this same change
+        // from now going back out to whoever sent it.
         acordadoNubeRef.current = data.lienzos;
         return r.cambio ? r.lienzos : prev;
       });
     }, (err) => {
-      // Lo más probable es que las reglas no estén publicadas todavía.
+      // Most likely the rules haven't been published yet.
       console.warn('[NUBE] no se pudo escuchar el proyecto:', err && err.message);
     });
 
     return () => off();
   }, [view.projectId, projects, userProfile]);
 
-  // Al cerrar la ventana del escritorio: guardar lo último y avisar (main.js
-  // espera este «listo» antes de cerrar). Lee el estado de una referencia
-  // para no reenganchar el oyente en cada cambio.
+  // When the desktop window closes: save the latest and notify (main.js waits
+  // for this «listo» before closing). It reads the state from a reference so
+  // the listener isn't re-attached on every change.
   const paraCerrarRef = React.useRef(null);
   paraCerrarRef.current = { view, lang, theme, projects, canvases, vaultPath, loading, carpetas: carpetasProyecto };
   useEffectApp(() => {
@@ -2717,8 +2722,8 @@ function App() {
       const e = paraCerrarRef.current || {};
       try {
         if (!e.loading && e.vaultPath) {
-          // El mapa de carpetas de AHORA, no el del primer render: con uno viejo
-          // los proyectos nuevos se quedaban sin carpeta.
+          // The folder map as of NOW, not the first render's: with an old one new
+          // projects were left without a folder.
           await api.writeVault(e.vaultPath, sinCamposDelMomento({ view: e.view, lang: e.lang, theme: e.theme, projects: e.projects, canvases: e.canvases, templatesVersion: 3 }), e.carpetas);
         } else if (!e.loading) {
           await saveStateToDB({ view: e.view, lang: e.lang, theme: e.theme, projects: e.projects, canvases: e.canvases, templatesVersion: 3 });
@@ -2771,8 +2776,8 @@ function App() {
         await window.electronAPI.writeVault(path, sinCamposDelMomento({ view, lang, theme, projects, canvases, templatesVersion: 3 }));
       }
     } catch (err) {
-      // Que no se quede elegida: con la bóveda puesta y la lectura fallida, el
-      // guardado automático escribía encima el estado vacío de la app.
+      // Don't leave it selected: with the vault set and the read failed, autosave
+      // wrote the app's empty state over it.
       if (window.electronAPI.setVaultPath) await window.electronAPI.setVaultPath(null);
       localStorage.removeItem('odinote.vault_path');
       setVaultPath(null);
@@ -2825,9 +2830,8 @@ function App() {
 
   const goHome = () => setView({ kind: 'home' });
 
-  // Ctrl/Cmd+K abre el buscador global desde cualquier pantalla, incluso
-  // escribiendo dentro de una nota: es el atajo estándar y se espera que
-  // funcione siempre.
+  // Ctrl/Cmd+K opens the global search from any screen, even while typing
+  // inside a note: it is the standard shortcut and is expected to always work.
   useEffectApp(() => {
     const onKey = (e) => {
       if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
@@ -2840,10 +2844,10 @@ function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // ───── Enlaces entre nodos: el disparador "[[" ─────
-  // Al escribir "[[" dentro de cualquier texto (nota, documento, comentario o
-  // leyenda) se abre el mismo buscador, pero para ELEGIR DESTINO en vez de
-  // navegar. Es el gesto de Obsidian, y reaprovecha el buscador entero.
+  // ───── Links between nodes: the "[[" trigger ─────
+  // Typing "[[" inside any text (note, document, comment or caption) opens
+  // the same search, but to PICK A DESTINATION instead of navigating. It is
+  // Obsidian's gesture, and it reuses the whole search.
   const linkAnchorRef = React.useRef(null);
   const savedSelectionRef = React.useRef(null);
   useEffectApp(() => {
@@ -2855,8 +2859,8 @@ function App() {
       const offset = sel.anchorOffset;
       if (offset < 2) return;
       if (sel.anchorNode.textContent.slice(offset - 2, offset) !== '[[') return;
-      // Se recuerda dónde estaba el cursor para poder sustituir los corchetes
-      // por el enlace cuando el usuario elija destino.
+      // It remembers where the cursor was so the brackets can be replaced by the
+      // link when the user picks a destination.
       linkAnchorRef.current = { kind: 'brackets', editor: el, node: sel.anchorNode, offset };
       setSearchMode('link');
       setSearchOpen(true);
@@ -2865,7 +2869,7 @@ function App() {
     return () => document.removeEventListener('input', onInput, true);
   }, []);
 
-  // Puerta para la barra de formato, que vive en otro componente.
+  // Door for the format bar, which lives in another component.
   useEffectApp(() => {
     window.odiStartLinkFromSelection = (range) => {
       const container = range.commonAncestorContainer;
@@ -2877,7 +2881,7 @@ function App() {
     return () => { window.odiStartLinkFromSelection = null; };
   }, []);
 
-  // Sustituye los "[[" por el enlace al nodo elegido.
+  // Replaces the "[[" with the link to the chosen node.
   const insertLinkTo = (hit) => {
     const anchor = linkAnchorRef.current;
     linkAnchorRef.current = null;
@@ -2887,8 +2891,8 @@ function App() {
     let range, editor, label;
 
     if (anchor.kind === 'selection') {
-      // Desde el menú contextual: se envuelve el texto ya seleccionado, así que
-      // el enlace conserva las palabras que el usuario escribió.
+      // From the context menu: the already-selected text is wrapped, so the link
+      // keeps the words the user typed.
       range = anchor.range;
       if (!range) return;
       editor = (range.commonAncestorContainer.nodeType === 1
@@ -2899,14 +2903,14 @@ function App() {
       label = range.toString();
       range.deleteContents();
     } else {
-      // Desde "[[": se quitan los corchetes y se pone el nombre del destino.
+      // From "[[": the brackets are removed and the destination's name is put in.
       const { node, offset } = anchor;
       editor = anchor.editor;
       if (!editor || !node || !node.isConnected) return;
       if (node.textContent.slice(offset - 2, offset) !== '[[') return;
-      // El nombre del nodo desde el principio, no el extracto con contexto:
-      // ese traía el texto de alrededor de la coincidencia y el enlace salía
-      // empezado por la mitad de una palabra.
+      // The node's name from the start, not the extract with context: that one
+      // carried the text around the match and the link came out starting in
+      // the middle of a word.
       label = (hit.label || hit.snippet || '').replace(/^…/, '').replace(/…$/, '').trim() || window.t('nodo', 'node');
       range = document.createRange();
       range.setStart(node, offset - 2);
@@ -2920,7 +2924,7 @@ function App() {
     );
     range.insertNode(frag);
 
-    // Cursor detrás del enlace, y avisar para que se guarde el cambio
+    // Cursor after the link, and notify so the change is saved
     const sel = window.getSelection();
     sel.removeAllRanges();
     const after = document.createRange();
@@ -2931,7 +2935,7 @@ function App() {
     editor.dispatchEvent(new Event('input', { bubbles: true }));
   };
 
-  // Pulsar un enlace lleva a su nodo, igual que un resultado del buscador.
+  // Clicking a link takes you to its node, just like a search result.
   useEffectApp(() => {
     const onClick = (e) => {
       const a = e.target && e.target.closest && e.target.closest('a.odi-link');
@@ -2941,7 +2945,7 @@ function App() {
       const itemId = a.getAttribute(window.OdiLinks.NODE_ATTR);
       const canvasId = a.getAttribute(window.OdiLinks.CANVAS_ATTR);
       if (!itemId) return;
-      // Se localiza el destino para saber su proyecto y por dónde bajar
+      // The destination is located to know its project and which way to descend
       const target = window.OdiSearch.locate({ projects, canvases, itemId, canvasId, lang });
       if (target) goToSearchHit(target);
       else showToast(window.t('Ese nodo ya no existe.', 'That node no longer exists.'), 'error');
@@ -2950,9 +2954,9 @@ function App() {
     return () => document.removeEventListener('click', onClick, true);
   }, [projects, canvases, lang]);
 
-  // Ir a un resultado: abrir su proyecto y pasarle al lienzo por dónde bajar.
-  // El nonce hace que dos saltos seguidos al MISMO nodo se distingan, para que
-  // el segundo también resalte en vez de quedarse mudo.
+  // Go to a result: open its project and tell the canvas which way to descend.
+  // The nonce lets two consecutive jumps to the SAME node be told apart, so
+  // the second one also highlights instead of staying silent.
   const goToSearchHit = (hit) => {
     if (!hit) return;
     setJumpTarget({ ...hit, nonce: Date.now() });
@@ -2992,14 +2996,14 @@ function App() {
     setProjects(p => p.map(x => x.id === projectId ? { ...x, deleted: false } : x));
   };
 
-  // ── Carpetas de la pantalla de inicio ──
+  // ── Home screen folders ──
   //
-  // Una carpeta no es un objeto que se guarde en ninguna parte: es el nombre
-  // que lleva escrito el propio proyecto. Por eso agrupar no toca ni la
-  // sincronización, ni Google Drive, ni dónde vive ningún archivo — el campo
-  // viaja dentro del proyecto como el nombre o el color de la portada.
-  // El color de una carpeta va igual: en cada proyecto de dentro
-  // (carpetaColor). Quien entra se lleva el de la carpeta; quien sale, ninguno.
+  // A folder isn't an object saved anywhere: it is the name written on the
+  // project itself. That's why grouping touches neither sync, nor Google
+  // Drive, nor where any file lives — the field travels inside the project
+  // like the name or the cover color.
+  // A folder's color works the same way: on each project inside
+  // (carpetaColor). Whoever goes in takes the folder's; whoever leaves, none.
   const colorDeLaCarpeta = (lista, nombre) => {
     if (!nombre) return null;
     const con = lista.find(x => String(x.carpeta || '').trim() === nombre && x.carpetaColor);
@@ -3013,8 +3017,8 @@ function App() {
     });
   };
 
-  // Varios de golpe, en un solo cambio de estado: llamando al de arriba en
-  // bucle se repintaba la pantalla entera una vez por proyecto.
+  // Several at once, in a single state change: calling the one above in a loop
+  // repainted the whole screen once per project.
   const setProjectFolderMany = (ids, carpeta) => {
     const limpio = String(carpeta || '').trim() || null;
     const cuales = new Set(ids || []);
@@ -3025,7 +3029,7 @@ function App() {
     });
   };
 
-  // Ponerle color a una carpeta es ponérselo a todos los proyectos de dentro.
+  // Giving a folder a color means giving it to every project inside.
   const colorFolder = (nombre, color) => {
     const de = String(nombre || '').trim();
     if (!de) return;
@@ -3038,7 +3042,7 @@ function App() {
     setProjects(p => p.map(x => (String(x.carpeta || '').trim() === de ? { ...x, carpeta: a } : x)));
   };
 
-  // Quitar la carpeta NO borra ni un proyecto: vuelven a quedar sueltos.
+  // Removing the folder does NOT delete a single project: they go back to being loose.
   const removeFolder = (nombre) => {
     const de = String(nombre || '').trim();
     if (!de) return;
@@ -3051,9 +3055,9 @@ function App() {
 
   const togglePublicProject = (projectId) => {
     if (!userProfile) {
-      // Cerrar la de compartir antes de pedir la sesión: las dos ventanas
-      // están al mismo nivel, así que la de iniciar sesión aparecía DETRÁS y
-      // parecía que el botón no hacía nada.
+      // Close the share one before asking for the session: the two windows are
+      // at the same level, so the sign-in one appeared BEHIND and it looked
+      // as if the button did nothing.
       setSharingModalOpen(false);
       setUserModalOpen(true);
       return;
@@ -3061,22 +3065,23 @@ function App() {
     const target = projects.find(x => x.id === projectId);
     if (!target) return;
 
-    // Poner offline siempre está permitido
+    // Going offline is always allowed
     if (target.isPublic) {
       setProjects(p => p.map(x => x.id === projectId ? { ...x, isPublic: false, shareToken: null } : x));
       return;
     }
 
-    // Poner online: primero se sube a Drive y SOLO si la subida fue real se marca
-    // como online. Un puesto "online" sin datos en la nube sería falso.
+    // Going online: first it is uploaded to Drive and ONLY if the upload was
+    // real is it marked as online. An "online" workspace with no data in the
+    // cloud would be false.
     if (!userProfile.accessToken) {
       showToast(window.t('Google Drive no está autorizado, el proyecto se queda offline. Cierra e inicia sesión de nuevo.', 'Google Drive is not authorized, the project stays offline. Sign out and sign in again.'), 'error');
       return;
     }
-    // Poner online ES guardarlo en tu Drive. Eran dos interruptores separados y
-    // eso no tenía sentido: sin Drive, un invitado ve la estructura pero no las
-    // imágenes ni los audios, porque esos archivos no salen de tu disco. Ahora
-    // es una sola decisión, con la advertencia delante y no escondida.
+    // Going online IS saving it to your Drive. They were two separate switches
+    // and that made no sense: without Drive, a guest sees the structure but not
+    // the images or audio, because those files don't leave your disk. Now it is
+    // a single decision, with the warning up front and not hidden.
     const aviso = window.t(
       'Al poner este proyecto online se guarda en TU Google Drive, en la carpeta "Odinote".\n\n' +
       '· Las imágenes y audios ocupan espacio de tus 15 GB gratuitos de Google.\n' +
@@ -3100,17 +3105,18 @@ function App() {
     showToast(window.t('Subiendo el proyecto a Google Drive...', 'Uploading the project to Google Drive...'));
     uploadToGoogleDriveReal({ ...target, isPublic: true, shareToken: nextToken }, canvases, userProfile.accessToken)
       .then(folderId => {
-        // Cuántos lo consiguen y cuántos no. Sin esto, que alguien no pueda
-        // poner su espacio online solo se sabe si se molesta en escribir a
-        // GitHub — y casi nadie lo hace.
+        // How many succeed and how many don't. Without this, that someone can't
+        // put their space online is only known if they bother to write to
+        // GitHub — and almost nobody does.
         window.odiTrack && window.odiTrack('poner_online', { resultado: folderId ? 'ok' : 'fallo' });
         if (folderId) {
-          // Online y Drive van juntos: es lo que se acaba de aceptar.
+          // Online and Drive go together: it is what was just accepted.
           setProjects(p => p.map(x => x.id === projectId ? { ...x, isPublic: true, useGoogleDrive: true, shareToken: nextToken } : x));
           showToast(window.t(`"${projectNameString(target.name)}" ya está online, guardado en tu Google Drive (carpeta Odinote).`, `"${projectNameString(target.name)}" is now online, saved to your Google Drive (Odinote folder).`));
         } else {
-          // Con el porqué (OdiDriveFallos): el aviso de siempre no dejaba saber
-          // si faltaba el permiso, caducó la sesión o no había conexión.
+          // With the why (OdiDriveFallos): the usual notice didn't let you tell
+          // whether the permission was missing, the session expired or there was
+          // no connection.
           const F = window.OdiDriveFallos;
           showToast(F ? F.explica(falloDriveRef.current)
             : window.t('No se pudo subir a Google Drive: el proyecto se queda offline.', 'Could not upload to Google Drive: the project stays offline.'), 'error');
@@ -3118,16 +3124,16 @@ function App() {
       });
   };
 
-  // Sincronización manual con Drive: sube el proyecto activo (si está online)
-  // y luego baja lo que haya nuevo en la nube. Es el botón de "refrescar".
+  // Manual sync with Drive: uploads the active project (if online) and then
+  // downloads whatever is new in the cloud. It is the "refresh" button.
   const manualDriveRefresh = async () => {
     if (!userProfile) {
       setUserModalOpen(true);
       return;
     }
     if (!userProfile.accessToken) {
-      // Renovación directa: pulsar ↻ sin token válido lanza el flujo de Google
-      // al instante (sin selector de cuenta), en vez de solo mostrar un aviso
+      // Direct renewal: pressing ↻ without a valid token launches the Google flow
+      // right away (without the account picker), instead of only showing a notice
       showToast(window.t('Renovando el acceso a Google Drive...', 'Renewing Google Drive access...'));
       startGoogleAuthFlow(true);
       return;
@@ -3135,12 +3141,12 @@ function App() {
     showToast(window.t('Sincronizando con Google Drive...', 'Syncing with Google Drive...'));
     setIsSyncingDrive(true);
     try {
-      // 1. Bajar primero lo que haya nuevo en Drive (la importación ya compara
-      // marcas de tiempo, así que nunca pisa ediciones locales más recientes)
+      // 1. Download first whatever is new on Drive (the import already compares
+      // timestamps, so it never overwrites more recent local edits)
       await syncProjectsFromGoogleDrive(userProfile.accessToken);
 
-      // 2. Si estamos dentro de un proyecto online, subir también sus medios
-      // locales (imágenes/audio) — es la sincronización completa garantizada
+      // 2. If we are inside an online project, also upload its local media
+      // (images/audio) — it is the guaranteed full sync
       let uploadedMedia = 0;
       let mediaReplaced = false;
       if (view.projectId) {
@@ -3177,9 +3183,10 @@ function App() {
         }
       }
 
-      // 3. Subir TODOS los proyectos online que tengan cambios locales pendientes.
-      // Si acabamos de reemplazar medios del proyecto actual, su JSON lo subirá el
-      // autosave con el estado ya actualizado (el `canvases` de aquí sería el viejo).
+      // 3. Upload ALL the online projects that have pending local changes.
+      // If we just replaced the current project's media, its JSON will be
+      // uploaded by autosave with the already-updated state (the `canvases`
+      // here would be the old one).
       const onlineProjects = projects.filter(p => (p.isPublic || p.useGoogleDrive) && !p.deleted);
       for (const p of onlineProjects) {
         if (p.id === view.projectId && mediaReplaced) continue;
@@ -3198,10 +3205,10 @@ function App() {
     }
   };
 
-  // Caché local de medios en el .exe: descarga a la bóveda (carpeta media/) los
-  // medios alojados en la nube, para que el proyecto abra completo sin internet.
-  // El src remoto se conserva (los demás dispositivos lo siguen usando); srcLocal
-  // es el espejo local que la app de escritorio muestra con prioridad.
+  // Local media cache in the .exe: downloads to the vault (media/ folder) the
+  // media hosted in the cloud, so the project opens complete without internet.
+  // The remote src is kept (the other devices still use it); srcLocal is the
+  // local mirror the desktop app shows with priority.
   useEffectApp(() => {
     if (!window.electronAPI || !window.electronAPI.downloadMediaToVault) return;
     if (!vaultPath || !view.projectId || loading) return;
@@ -3219,17 +3226,17 @@ function App() {
             (Array.isArray(item.fotos) ? item.fotos : []).forEach(f => jobs.push([`${item.id}::${f.id}`, f]));
             for (const [key, node] of jobs) {
               if (!node.src || !/^https?:\/\//.test(node.src)) continue;
-              // Con copia local ya no hay nada que traer… salvo que esa copia
-              // sea de otro tipo que el archivo. Las que se guardaron antes de
-              // arreglar la caché llevan `.png` aunque dentro haya un PDF, y
-              // esas hay que volver a bajarlas o el nodo se queda para siempre
-              // con una vista previa que no se puede pintar.
+              // With a local copy there is nothing left to fetch… unless that copy
+              // is of a different type than the file. Those saved before the
+              // cache was fixed carry `.png` even if there's a PDF inside, and
+              // those have to be downloaded again or the node is left forever
+              // with a preview that can't be painted.
               //
-              // Solo cuando se sabe de verdad de qué tipo es cada uno. Una
-              // imagen de Drive no lleva nombre ni extensión, fileKind('') dice
-              // 'other', y eso no casaba con el '.png' de su copia: la app
-              // volvía a bajar las setenta imágenes de un proyecto cada cuatro
-              // segundos, sin parar, mientras estaba abierto.
+              // Only when it is truly known what type each one is. A Drive
+              // image carries no name or extension, fileKind('') says 'other',
+              // and that didn't match the '.png' of its copy: the app
+              // downloaded the seventy images of a project again every four
+              // seconds, nonstop, while it was open.
               if (node.srcLocal) {
                 const extDe = (s) => { const m = String(s || '').match(/\.([a-z0-9]{1,5})$/i); return m ? m[1].toLowerCase() : ''; };
                 const extNodo = String(node.fileType || '').toLowerCase().replace(/[^a-z0-9]/g, '') || extDe(node.name);
@@ -3238,17 +3245,17 @@ function App() {
                 if (!kLocal || !kNodo || kLocal === 'other' || kNodo === 'other' || kLocal === kNodo) continue;
               }
               try {
-                // Se manda la extensión de verdad en el nombre. Sin ella, la
-                // copia local se guardaba SIEMPRE como .png —daba igual que
-                // fuera un PDF, un vídeo o un Word—, el servidor interno la
-                // servía como imagen y la vista previa salía en blanco.
+                // The real extension is sent in the name. Without it, the local copy was
+                // ALWAYS saved as .png —no matter whether it was a PDF, a video
+                // or a Word file—, the internal server served it as an image and
+                // the preview came out blank.
                 const extNodo = (node.fileType || (node.name ? String(node.name).split('.').pop() : '') || '')
                   .toLowerCase().replace(/[^a-z0-9]/g, '');
                 const nombreCache = extNodo ? `cloud_${node.id}.${extNodo}` : `cloud_${node.id}`;
                 const localPath = await window.electronAPI.downloadMediaToVault(vaultPath, node.src, nombreCache, carpeta);
                 if (localPath && localPath !== node.srcLocal) (cached[cid] = cached[cid] || {})[key] = localPath;
               } catch (err) {
-                // Sin internet o URL rota: se reintentará en el próximo ciclo
+                // No internet or broken URL: it will be retried on the next cycle
               }
             }
           }
@@ -3291,9 +3298,9 @@ function App() {
     return () => clearTimeout(t);
   }, [view.projectId, canvases, vaultPath, loading, carpetasProyecto]);
 
-  // La bóveda apartó a .retirados lo repetido y lo que no usa ninguna nota
-  // (Boveda.ordenaMedios, una vez por sesión): se dice, para que nadie se
-  // encuentre una carpeta nueva sin saber de dónde sale.
+  // The vault moved to .retirados whatever was duplicated and whatever no note
+  // uses (Boveda.ordenaMedios, once per session): it is announced, so nobody
+  // finds a new folder without knowing where it comes from.
   useEffectApp(() => {
     const api = window.electronAPI;
     if (!api || !api.alOrdenarBoveda) return;
@@ -3307,8 +3314,8 @@ function App() {
     });
   }, []);
 
-  // Invita a un colaborador compartiendo la carpeta del proyecto en Drive con su cuenta de Google.
-  // Google le envía el correo de invitación; no hay IDs inventados de por medio.
+  // Invites a collaborator by sharing the project folder on Drive with their Google account.
+  // Google sends them the invitation email; there are no made-up IDs involved.
   const inviteCollaboratorByGoogle = async (project, email) => {
     const clean = (email || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
@@ -3324,7 +3331,7 @@ function App() {
       return false;
     }
     try {
-      // Asegurar que el proyecto ya existe en Drive antes de compartir la carpeta
+      // Make sure the project already exists on Drive before sharing the folder
       let folderId = localStorage.getItem(`odinote.gdrive_folder_${project.id}`);
       if (!folderId) {
         folderId = await uploadToGoogleDriveReal(project, canvases, userProfile.accessToken);
@@ -3361,7 +3368,7 @@ function App() {
     }
   };
 
-  // Quita al colaborador de la lista y revoca su permiso en la carpeta de Drive
+  // Removes the collaborator from the list and revokes their permission on the Drive folder
   const removeCollaboratorByGoogle = async (project, col) => {
     setProjects(prev => prev.map(p => {
       if (p.id !== project.id) return p;
@@ -3443,10 +3450,10 @@ function App() {
             alert(window.t('Este archivo no parece ser un respaldo valido de Oddinote.', 'This file does not look like a valid Oddinote backup.'));
             return;
           }
-          // FUSIONAR, no reemplazar: un respaldo importado solía borrar TODOS los
-          // proyectos existentes. Ahora se añaden/actualizan por id, conservando
-          // todo lo que ya tenías. Los ids nuevos (p. ej. de una plantilla de
-          // ejemplo) simplemente se agregan a la lista.
+          // MERGE, don't replace: an imported backup used to delete ALL the existing
+          // projects. Now they are added/updated by id, keeping everything you
+          // already had. New ids (e.g. from a sample template) are simply added
+          // to the list.
           setProjects(prev => {
             const byId = new Map(prev.map(p => [p.id, p]));
             state.projects.forEach(p => byId.set(p.id, p));
@@ -3605,13 +3612,13 @@ function App() {
     activeView = <window.Canvas
       key={view.projectId}
       projectId={view.projectId}
-      /* El tablero concreto en el que estabas al cerrar, no solo el proyecto.
-         Antes solo se guardaba projectId, asi que al abrir siempre caias en el
-         lienzo raiz aunque hubieras cerrado tres tableros mas adentro. */
+      /* The specific board you were on when closing, not just the project.
+                  Before, only projectId was saved, so on opening you always landed on
+                  the root canvas even if you had closed three boards deeper. */
       initialTrail={view.trail}
       onTrailChange={(trail) => setView(v => {
-        // El rastro siempre empieza por el proyecto: si no coincide, viene de
-        // un Canvas que ya no es el visible y se descarta.
+        // The trail always starts with the project: if it doesn't match, it comes
+        // from a Canvas that is no longer the visible one and is discarded.
         if (v.kind !== 'canvas' || !trail || trail[0] !== v.projectId) return v;
         const igual = Array.isArray(v.trail) && v.trail.length === trail.length &&
           v.trail.every((x, i) => x === trail[i]);
@@ -3639,9 +3646,9 @@ function App() {
       onUserClick={() => setUserModalOpen(true)}
       projects={projects}
       setProjects={setProjects}
-      // El error se borra al abrir: un "ese código no existe" de hace media
-      // hora seguía ahí en rojo, debajo de unos botones que no tenían nada que
-      // ver, como si acabara de fallar algo.
+      // The error is cleared on opening: a "that code doesn't exist" from half an
+      // hour ago was still there in red, under some buttons that had nothing to
+      // do with it, as if something had just failed.
       onSharingClick={(pid) => { setActiveSharingProjectId(pid); setInviteEmail(''); setSalaError(null); setSharingModalOpen(true); }}
       onManualSync={manualDriveRefresh}
       needsDriveAuth={!!(userProfile && !userProfile.accessToken)}
@@ -3649,7 +3656,7 @@ function App() {
     />;
   }
 
-  // Quien llegó con un enlace para ver ve ESO, y no lo suyo, hasta que sale.
+  // Whoever arrived with a view link sees THAT, and not their own stuff, until they leave.
   if (vista) {
     if (vista.estado === 'lista') {
       activeView = <window.Canvas
@@ -3744,7 +3751,7 @@ function App() {
           onMouseDown={(e) => e.stopPropagation()}
         >
           <div className="custom-context-menu-wrapper">
-            {/* Gramática (subrayado azul, src/escritura.js). */}
+            {/* Grammar (blue underline, src/escritura.js). */}
             {contextMenu.gramatica && (
               <>
                 <div className="ctx-menu-header ctx-menu-gramatica">
@@ -3813,10 +3820,10 @@ function App() {
                   <span className="material-symbols-rounded">content_paste</span>
                   <span>{window.t('Pegar', 'Paste')}</span>
                 </button>
-                {/* Enlazar el texto seleccionado con otro nodo. Es el mismo
-                    enlace que se hace escribiendo "[[", pero a partir de algo
-                    ya escrito, que es como suele surgir: relees una frase y te
-                    das cuenta de que apunta a otra parte. */}
+                {/* Link the selected text to another node. It is the same link made by
+                                        typing "[[", but from something already written, which is how it
+                                        usually comes up: you reread a sentence and realize it points
+                                        somewhere else. */}
                 {contextMenu.selectionText && contextMenu.selectionText.trim() !== '' && (
                   <>
                     <div className="ctx-menu-divider" />
@@ -3855,11 +3862,11 @@ function App() {
           <div 
             className="doc-modal-window" 
             style={{ 
-              // En el teléfono 680 px no caben: la X de cerrar se quedaba fuera
-              // de la pantalla y solo se podía salir por el botón del final.
+              // On the phone 680 px don't fit: the close X was left off the screen and
+              // the only way out was the button at the end.
               width: 'min(680px, calc(100vw - 24px))',
               boxSizing: 'border-box',
-              // 90vh de una página ya ampliada se quedan cortos: se compensa como el zoom.
+              // 90vh of an already-scaled page falls short: it is compensated like the zoom.
               maxHeight: (90 * (escalaUI || 1)) + 'vh', 
               padding: '24px', 
               borderRadius: '16px', 
@@ -3869,9 +3876,9 @@ function App() {
               display: 'flex',
               flexDirection: 'column',
               gap: '16px',
-              // La ventana de Ajustes no crece ni encoge con la escala: se
-              // compensa, para que el fondo cambie y la barra no se escape del
-              // ratón mientras se arrastra (ver AjusteEscala en Ventana.jsx).
+              // The Settings window doesn't grow or shrink with the scale: it is
+              // compensated, so the background changes and the bar doesn't slip
+              // away from the mouse while dragging (see AjusteEscala in Ventana.jsx).
               zoom: escalaUI && escalaUI !== 1 ? 1 / escalaUI : undefined,
             }} 
             onClick={(e) => e.stopPropagation()}
@@ -3882,9 +3889,9 @@ function App() {
                 <span style={{ fontWeight: '700', fontSize: '18px' }}>
                   {window.t('Ajustes de Oddinote', 'Oddinote Settings')}
                 </span>
-                {/* En el móvil no hay consola: sin esto es imposible saber si el
-                    navegador está sirviendo el código nuevo o una copia vieja de
-                    su caché, y un fallo ya arreglado parece seguir ahí. */}
+                {/* On mobile there's no console: without this it's impossible to know
+                                        whether the browser is serving the new code or an old copy from
+                                        its cache, and an already-fixed bug seems to still be there. */}
                 <button
                   className="odi-build-tag"
                   title={window.t('Toca para ver el último gesto táctil', 'Tap to see the last touch gesture')}
@@ -3892,10 +3899,10 @@ function App() {
                 >
                   {CURRENT_VERSION} · {window.ODINOTE_BUILD} ·{' '}
                   {window.innerWidth}×{window.innerHeight} ·{' '}
-                  {/* Cómo se ve la aplicación a sí misma. Si aquí no pone
-                      "escritorio" dentro del programa instalado, es que el
-                      puente con Electron no llegó y las estadísticas de esa
-                      copia se están contando como si fuera la web. */}
+                  {/* How the application sees itself. If it doesn't say "escritorio"
+                                            here inside the installed program, the bridge with Electron
+                                            didn't arrive and that copy's statistics are being counted as
+                                            if it were the web. */}
                   {window.ODINOTE_PLATFORM || '?'} ·{' '}
                   {(window.odiIsTouch && window.odiIsTouch())
                     ? window.t('táctil', 'touch')
@@ -3911,10 +3918,10 @@ function App() {
               </button>
             </div>
 
-            {/* Qué pasó con el último gesto táctil. En un móvil no hay consola:
-                sin esto, ante un "no puedo arrastrar" no hay forma de saber si
-                el toque llegó siquiera, si el puente lo tomó, o si el navegador
-                se quedó el gesto antes que la app. */}
+            {/* What happened with the last touch gesture. On a phone there's no
+                                console: without this, faced with a "I can't drag", there's no way
+                                to know whether the touch even arrived, whether the bridge took it,
+                                or whether the browser kept the gesture before the app did. */}
             {showTouchDiag && (
               <div className="odi-touch-diag">
                 <div className="odi-touch-diag-title">
@@ -3931,8 +3938,8 @@ function App() {
             )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', overflowY: 'auto' }}>
-              {/* Tamaño de la interfaz: lo primero, porque quien lo necesita
-                  (una pantalla 4K) lo busca nada más abrir los ajustes. */}
+              {/* Interface size: first, because whoever needs it (a 4K screen) looks
+                                    for it as soon as they open the settings. */}
               {window.AjusteEscala && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div style={{ fontWeight: '600', fontSize: '14px', color: 'var(--wine, #7B2D26)', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -3949,8 +3956,8 @@ function App() {
                 </div>
               )}
 
-              {/* La barra de nodos, arriba, a un lado o abajo. En el teléfono no:
-                  allí la barra tiene su propio sitio. */}
+              {/* The node bar, on top, on a side or at the bottom. Not on the phone:
+                                    there the bar has its own place. */}
               {!(window.odiIsMobile && window.odiIsMobile()) && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div style={{ fontWeight: '600', fontSize: '14px', color: 'var(--wine, #7B2D26)', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -3986,8 +3993,8 @@ function App() {
                 </div>
               )}
 
-              {/* La cuadrícula del lienzo: el imán y su tamaño (discusión 12 de
-                  GitHub). Solo aquí: el usuario no la quiso junto al zoom. */}
+              {/* The canvas grid: snapping and its size (GitHub discussion 12). Only
+                                    here: it wasn't wanted next to the zoom. */}
               {window.PanelCuadricula && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div style={{ fontWeight: '600', fontSize: '14px', color: 'var(--wine, #7B2D26)', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -4004,7 +4011,7 @@ function App() {
                 </div>
               )}
 
-              {/* El corrector (Ventana.jsx, AjusteCorrector): solo escritorio. */}
+              {/* The spellchecker (Ventana.jsx, AjusteCorrector): desktop only. */}
               {window.AjusteCorrector && window.odiDiccionario && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div style={{ fontWeight: '600', fontSize: '14px', color: 'var(--wine, #7B2D26)', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -4015,7 +4022,7 @@ function App() {
                 </div>
               )}
 
-              {/* Las actualizaciones (Ventana.jsx, AjusteActualizaSola). */}
+              {/* Updates (Ventana.jsx, AjusteActualizaSola). */}
               {window.AjusteActualizaSola && (window.electronAPI || window.ODINOTE_PLATFORM === 'android') && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div style={{ fontWeight: '600', fontSize: '14px', color: 'var(--wine, #7B2D26)', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -4026,7 +4033,7 @@ function App() {
                 </div>
               )}
 
-              {/* El minimapa del lienzo (src/Minimapa.jsx). */}
+              {/* The canvas minimap (src/Minimapa.jsx). */}
               {window.AjusteMinimapa && !(window.odiIsMobile && window.odiIsMobile()) && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div style={{ fontWeight: '600', fontSize: '14px', color: 'var(--wine, #7B2D26)', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -4037,8 +4044,8 @@ function App() {
                 </div>
               )}
 
-              {/* Las estadísticas de uso: decir que se envían (Ventana.jsx,
-                  TextoEstadisticas). Sin interruptor, a propósito. */}
+              {/* Usage statistics: say that they are sent (Ventana.jsx,
+                                    TextoEstadisticas). No switch, on purpose. */}
               {window.TextoEstadisticas && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div style={{ fontWeight: '600', fontSize: '14px', color: 'var(--wine, #7B2D26)', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -4051,7 +4058,7 @@ function App() {
                 </div>
               )}
 
-              {/* Sección Corrector Ortográfico */}
+              {/* Spellchecker section */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <div style={{ fontWeight: '600', fontSize: '14px', color: 'var(--wine, #7B2D26)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>spellcheck</span>
@@ -4193,7 +4200,7 @@ function App() {
                 )}
               </div>
 
-              {/* Sección Gestor de Atajos de Teclado */}
+              {/* Keyboard Shortcut Manager section */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', borderTop: '1px solid var(--line-soft, #E5E1DD)', paddingTop: '14px', marginTop: '4px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div style={{ fontWeight: '600', fontSize: '14px', color: 'var(--wine, #7B2D26)', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -4275,7 +4282,7 @@ function App() {
                     })}
                   </div>
 
-                  {/* Atajos Estáticos */}
+                  {/* Static Shortcuts */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <div style={{ fontSize: '11px', fontWeight: '700', color: 'var(--wine, #7B2D26)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '2px' }}>
                       {window.t('Fijos de Sistema', 'System Fixed')}
@@ -4394,10 +4401,10 @@ function App() {
                 {!waitingForWebLogin ? (
                   <>
                     <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-soft, #595459)', lineHeight: '1.5' }}>
-                      {/* Ya no es cierto que haga falta cuenta para colaborar:
-                          las sesiones en vivo funcionan sin ninguna. Decir lo
-                          contrario espantaba a quien solo quería entrar con un
-                          código. Google hace falta únicamente para Drive. */}
+                      {/* It is no longer true that an account is needed to collaborate:
+                                                    live sessions work without one. Saying otherwise scared
+                                                    off whoever only wanted to join with a code. Google is
+                                                    needed only for Drive. */}
                       {window.t(
                         'Google solo hace falta para guardar tus lienzos en tu Google Drive y llevarlos entre computadores. Para trabajar en vivo con alguien no necesitas cuenta: basta con el código de la sesión.',
                         'Google is only needed to keep your canvases in your own Google Drive and carry them between machines. Working live with someone needs no account at all: the session code is enough.'
@@ -4441,17 +4448,17 @@ function App() {
                       <span>{window.t('Iniciar sesión con Google', 'Sign in with Google')}</span>
                     </button>
 
-                    {/* Aquí estaba también "Unirme a una sesión con un código".
-                        Se puso pensando en quien abre la aplicación desde el
-                        móvil, se encuentra con que Google no le deja pasar y lo
-                        único que quería era entrar al lienzo de alguien. Pero
-                        ese botón ya está fuera, en la barra de arriba, y ahí
-                        sigue estando en el móvil —solo pierde el rótulo y se
-                        queda el icono, ver .ms-join-top en styles.css—. Dos
-                        botones iguales, uno encima del otro, no dan dos
-                        caminos: dan la duda de si llevan al mismo sitio. El
-                        párrafo de arriba ya explica que para trabajar en vivo
-                        no hace falta cuenta. */}
+                    {/* "Join a session with a code" was also here. It was put in
+                                                thinking of whoever opens the application from the phone,
+                                                finds that Google won't let them through and all they
+                                                wanted was to enter someone's canvas. But that button is
+                                                already outside, in the top bar, and it is still there on
+                                                the phone —it only loses the label and keeps the icon, see
+                                                .ms-join-top in styles.css—. Two identical buttons, one on
+                                                top of the other, don't give two paths: they raise the
+                                                doubt of whether they lead to the same place. The
+                                                paragraph above already explains that no account is
+                                                needed to work live. */}
                   </>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', alignItems: 'center', textAlign: 'center', padding: '10px 0' }}>
@@ -4484,7 +4491,7 @@ function App() {
                         if (window.electronAPI && window.electronAPI.startGoogleLogin) {
                           window.electronAPI.startGoogleLogin();
                         } else if (window.ODINOTE_PLATFORM === 'android') {
-                          // En el teléfono, un intento nuevo: el viejo se abandona.
+                          // On the phone, a new attempt: the old one is abandoned.
                           startGoogleAuthFlow(false);
                         }
                       }}
@@ -4497,8 +4504,8 @@ function App() {
                       className="btn lift"
                       onClick={() => {
                         setWaitingForWebLogin(false);
-                        // En el teléfono se corta de verdad la espera (deja de
-                        // escuchar en 127.0.0.1) y lo que llegue luego se ignora.
+                        // On the phone the wait is really cut off (it stops listening on
+                        // 127.0.0.1) and whatever arrives later is ignored.
                         intentoMovilRef.current++;
                         if (window.ODINOTE_PLATFORM === 'android' && window.odiGoogleMovil) window.odiGoogleMovil.cancelar();
                         window.playAudioTone && window.playAudioTone('click');
@@ -4549,11 +4556,11 @@ function App() {
                   </div>
                 )}
 
-                {/* Aqui estaba tambien el panel de reclamar una donacion, y
-                    salia dos veces: una aqui y otra en la ventana de la
-                    corona. Dos formularios iguales en dos sitios distintos no
-                    dan mas oportunidades de encontrarlo, dan la duda de si son
-                    lo mismo. Se queda donde vive la corona. */}
+                {/* The panel to claim a donation was also here, and it showed up
+                                        twice: once here and once in the crown window. Two identical
+                                        forms in two different places don't give more chances of
+                                        finding it, they raise the doubt of whether they are the same
+                                        thing. It stays where the crown lives. */}
 
                 <div style={{ borderTop: '1px solid var(--line-soft, #E5E1DD)', paddingTop: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <button
@@ -4611,20 +4618,20 @@ function App() {
       {sharingModalOpen && (() => {
         const project = projects.find(p => p.id === activeSharingProjectId);
         if (!project) return null;
-        // Los tres escalones para poder compartir, en orden. No son opcionales
-        // y no se pueden saltar: sin Drive el proyecto no sale de este disco,
-        // así que "compartirlo" sería enseñarle a otro una carpeta vacía.
+        // The three steps to be able to share, in order. They aren't optional and
+        // can't be skipped: without Drive the project doesn't leave this disk,
+        // so "sharing it" would be showing someone else an empty folder.
         const conCuenta = !!userProfile;
         const conDrive = !!(userProfile && userProfile.accessToken);
         const enLinea = !!project.isPublic;
-        // 'Online' es una marca guardada en el proyecto, pero sin cuenta de
-        // Google detrás no significa NADA: no se puede subir, ni invitar, ni
-        // abrir una sesión. Mostrarla igual producía una ventana que se
-        // contradecía sola — arriba "1 · ONLINE EN TU DRIVE" y tres líneas más
-        // abajo "inicia sesión con tu cuenta de Google" sin marcar.
+        // 'Online' is a flag saved in the project, but without a Google account
+        // behind it it means NOTHING: you can't upload, invite, or open a
+        // session. Showing it anyway produced a window that contradicted
+        // itself — at the top "1 · ONLINE EN TU DRIVE" and three lines below
+        // "inicia sesión con tu cuenta de Google" unchecked.
         //
-        // Así que todo lo que dependa de la cuenta se mira contra esto, no
-        // contra la marca del proyecto.
+        // So everything that depends on the account is checked against this,
+        // not against the project's flag.
         const operativo = conCuenta && conDrive && enLinea;
         const puedeCompartir = operativo;
         return (
@@ -4643,26 +4650,26 @@ function App() {
                 </button>
               </div>
 
-              {/* Esta ventana contesta a DOS preguntas muy distintas, y antes
-                  las tenía revueltas: «quiero entrar donde me han invitado» y
-                  «quiero abrir esto mío a los demás».
+              {/* This window answers TWO very different questions, and before it
+                                    had them mixed up: «I want to enter where I've been invited» and
+                                    «I want to open something of mine to others».
 
-                  La primera no necesita nada de nada: ni cuenta de Google, ni
-                  Drive, ni tener nada guardado. La segunda necesita Drive
-                  obligatoriamente, porque es donde vive el proyecto en cuanto
-                  deja de ser solo tuyo: sin él, quien entre ve los recuadros
-                  pero no las imágenes ni los audios, que siguen en tu disco.
+                                    The first needs nothing at all: no Google account, no Drive, no
+                                    saved anything. The second requires Drive, because that is where
+                                    the project lives once it stops being only yours: without it,
+                                    whoever enters sees the boxes but not the images or audio, which
+                                    stay on your disk.
 
-                  Por eso ya no hay un interruptor de Drive aparte. Encenderlo
-                  y apagarlo por su cuenta dejaba estados que no significan
-                  nada —"online sin nube"— y era la forma más rápida de que
-                  compartir pareciera roto. Online y Drive son la misma
-                  decisión, tomada una sola vez y en un solo sitio. */}
+                                    That's why there is no separate Drive switch anymore. Turning it
+                                    on and off on its own left states that mean nothing —"online
+                                    without cloud"— and was the quickest way to make sharing look
+                                    broken. Online and Drive are the same decision, made once and in
+                                    one place. */}
 
-              {/* ── 1. Entrar donde me han invitado ──
-                  Desaparece del todo si ya estás dentro de una sesión. Dejarlo
-                  ahí apagado, diciendo "ya estás en una sesión", era una caja
-                  entera de la ventana ocupada en contarte algo que ya sabías. */}
+              {/* ── 1. Enter where I've been invited ──
+                                    It disappears entirely if you're already inside a session. Leaving
+                                    it there turned off, saying "you're already in a session", was a
+                                    whole box of the window busy telling you something you already knew. */}
               {!salaCodigo && (
                 <div style={{
                   border: '1.5px solid var(--line-soft, #D5D1CD)', borderRadius: '10px',
@@ -4694,12 +4701,12 @@ function App() {
                 </div>
               )}
 
-              {/* ── Guardar en Drive: una cosa por sí sola ──
-                  Antes esto era "el paso 1" de compartir, y no lo es: guardar
-                  tu proyecto en tu nube tiene valor aunque no se lo enseñes a
-                  nadie nunca. Que además sea IMPRESCINDIBLE para compartir es
-                  una consecuencia, no su motivo — y por eso se dice aquí, en
-                  una línea, en vez de convertirlo en un escalón numerado. */}
+              {/* ── Save to Drive: a thing on its own ──
+                                    Before, this was "step 1" of sharing, and it isn't: saving your
+                                    project in your cloud has value even if you never show it to
+                                    anyone. That it is also ESSENTIAL for sharing is a consequence,
+                                    not its reason — and that's why it is said here, in one line,
+                                    instead of turning it into a numbered step. */}
               <div style={{
                 border: '1.5px solid ' + (enLinea ? 'var(--brand-green, #90B968)' : 'var(--line-soft, #D5D1CD)'),
                 borderRadius: '10px', padding: '14px', marginBottom: '14px',
@@ -4775,8 +4782,8 @@ function App() {
                   </div>
                 )}
 
-                {/* Un proyecto guardado con una versión vieja podía quedarse sin
-                    la marca de Drive. Se arregla de un botón. */}
+                {/* A project saved with an old version could end up without the Drive
+                                        flag. It is fixed with one button. */}
                 {enLinea && !project.useGoogleDrive && (
                   <div style={{ marginTop: '10px', padding: '8px 10px', background: 'rgba(230, 84, 79, 0.06)', border: '1px solid var(--wine, #E6544F)', borderRadius: '7px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <span className="material-symbols-rounded" style={{ color: 'var(--wine, #E6544F)', fontSize: '17px' }}>sync_problem</span>
@@ -4802,23 +4809,22 @@ function App() {
                   </div>
                 )}
               </div>
-              {/* ── Compartir: UN interruptor, y con él la sesión viva ──
-                  Todo lo anterior fallaba por lo mismo: presentaba las piezas
-                  sueltas y dejaba al usuario adivinar cuáles se necesitan entre
-                  sí. Aquí hay una sola pregunta —¿lo comparto o no?— y en cuanto
-                  se dice que sí, el código EXISTE. No hay un segundo botón de
-                  "empezar sesión": compartir es tener la sesión abierta.
+              {/* ── Share: ONE switch, and with it the live session ──
+                                    Everything before failed for the same reason: it presented the
+                                    pieces separately and left the user to guess which ones are
+                                    needed together. Here there is a single question —do I share it
+                                    or not?— and as soon as it is answered yes, the code EXISTS. There
+                                    is no second "start session" button: sharing is having the session open.
 
-                  Y el papel de cada persona se decide donde está esa persona,
-                  con sus botones al lado, no eligiendo a ciegas antes de que
-                  llegue nadie. */}
+                                    And each person's role is decided where that person is, with their
+                                    buttons beside them, not by choosing blindly before anyone arrives. */}
               {operativo && (() => {
-                // «Sin anfitrión» no funcionó nunca: se añadió en agosto con
-                // Firestore apagado desde julio (ENABLE_FIRESTORE_SYNC), así
-                // que el interruptor se encendía, cerraba la sesión con código
-                // y no subía nada. Lo que prometía —verlo sin que estés— lo hace
-                // ahora el enlace para ver. Los proyectos que lo tengan puesto
-                // se tratan como si no.
+                // «Sin anfitrión» never worked: it was added in August with Firestore
+                // turned off since July (ENABLE_FIRESTORE_SYNC), so the switch
+                // turned on, closed the session with a code and uploaded nothing.
+                // What it promised —viewing it without you being there— is now
+                // done by the view link. Projects that have it set are treated
+                // as if they didn't.
                 const sinAnfitrion = false;
                 const compartiendo = !!salaCodigo || sinAnfitrion;
 
@@ -4838,7 +4844,7 @@ function App() {
                   borderRadius: '10px', padding: '14px',
                   background: compartiendo ? 'rgba(144, 185, 104, 0.08)' : 'var(--bg-card, #FFFFFF)',
                 }}>
-                  {/* El interruptor */}
+                  {/* The switch */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <span className="material-symbols-rounded" style={{ fontSize: 22, color: compartiendo ? 'var(--brand-green, #90B968)' : 'var(--text-soft)' }}>
                       {compartiendo ? 'group' : 'group_off'}
@@ -4871,7 +4877,7 @@ function App() {
 
                   {compartiendo && (
                     <>
-                      {/* ── El código, que existe desde el momento en que se comparte ── */}
+                      {/* ── The code, which exists from the moment sharing starts ── */}
                       {!sinAnfitrion && salaCodigo && (
                         <div style={{ marginTop: '14px' }}>
                           <div style={{ fontSize: '10.5px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-soft)', marginBottom: '7px' }}>
@@ -4905,7 +4911,7 @@ function App() {
                         </div>
                       )}
 
-                      {/* ── Quién hay dentro, con sus permisos al lado ── */}
+                      {/* ── Who is inside, with their permissions next to them ── */}
                       {!sinAnfitrion && salaCodigo && (
                         <div style={{ marginTop: '12px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '7px' }}>
@@ -4934,9 +4940,10 @@ function App() {
                                     </span>
                                   ) : salaAnfitrion ? (
                                     <>
-                                      {/* Aquí es donde se decide el permiso: al lado de la
-                                          persona a la que se le está dando, no a ciegas
-                                          antes de que llegue nadie. */}
+                                      {/* This is where the permission is
+                                          decided: next to the person it is
+                                          being given to, not blindly before
+                                          anyone has arrived. */}
                                       <div style={{ display: 'flex', borderRadius: '999px', overflow: 'hidden', border: '1.5px solid var(--line-soft, #D5D1CD)', flexShrink: 0 }}>
                                         {[
                                           { id: 'editor', icono: 'edit', texto: window.t('Editor', 'Editor') },
@@ -4974,7 +4981,7 @@ function App() {
                         </div>
                       )}
 
-                      {/* ── Y por último, el acceso permanente por cuenta de Google ── */}
+                      {/* ── And finally, permanent access by Google account ── */}
                       <div style={{ marginTop: '14px', paddingTop: '12px', borderTop: '1px solid var(--line-soft)' }}>
                         <div style={{ fontSize: '10.5px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-soft)', marginBottom: '7px' }}>
                           {window.t('Además, acceso permanente por Google', 'Also, permanent access by Google')}
@@ -5049,10 +5056,12 @@ function App() {
                 );
               })()}
 
-              {/* ── El enlace para ver ──
-                  Aparte de la sesión en vivo, porque no la necesita: es para que
-                  lo vea quien sea, cuando sea, sin cuenta ni código y aunque tú
-                  tengas Oddinote cerrado. Ver src/vista.js. */}
+              {/* ── The view-only link ──
+
+                  Separate from the live session, because it doesn't need
+                  one: it is for anyone to see, whenever they want, with no
+                  account or code, even if you have Oddinote closed. See
+                  src/vista.js. */}
               {operativo && window.OdiVista && (() => {
                 const id = project.enlaceVista;
                 const url = id ? window.OdiVista.enlace(id) : '';
@@ -5168,12 +5177,12 @@ function App() {
       {/* Canvas Joining Modal */}
       {joiningModalOpen && (() => {
         let tokenInputRef = React.createRef();
-        // Al pulsar "Unirse", el teclado del móvil fuera.
+        // When "Unirse" is pressed, the mobile keyboard goes away.
         //
-        // Ocupa media pantalla y tapa justo lo que hay que mirar mientras se
-        // espera: en qué paso va la conexión y, si sale mal, el error. Se
-        // quita quitándole el foco a la casilla; en el escritorio esto no se
-        // nota porque no hay teclado que quitar.
+        // It takes up half the screen and covers exactly what needs to be seen while
+        // waiting: which step the connection is at and, if it goes wrong, the error. It
+        // is dismissed by blurring the input; on desktop this goes unnoticed because
+        // there is no keyboard to dismiss.
         const intentaEntrar = () => {
           const casilla = tokenInputRef.current;
           const codigo = casilla && casilla.value.trim();
@@ -5198,19 +5207,19 @@ function App() {
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div>
-                  {/* Pedía el formato viejo (odi-tok-xxxx-xxxx), que ya no
-                      existe: los códigos de sesión son seis letras. Quien
-                      llegaba aquí con el código de un amigo no entendía qué
-                      escribir. */}
+                  {/* It asked for the old format (odi-tok-xxxx-xxxx), which
+                      no longer exists: session codes are six letters. Anyone
+                      arriving here with a friend's code didn't understand
+                      what to type. */}
                   <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: 'var(--text-soft, #595459)', marginBottom: '6px' }}>
                     {window.t('Código de la sesión (6 letras)', 'Session code (6 letters)')}
                   </label>
                   <input
                     ref={tokenInputRef}
                     type="text"
-                    // En el móvil no se enfoca sola: abrir la ventana y que
-                    // salte el teclado tapando el texto que explica de dónde
-                    // sale el código es justo lo contrario de ayudar.
+                    // On mobile it doesn't focus itself: opening the window and having the
+                    // keyboard pop up and cover the text that explains where the code comes
+                    // from is the opposite of helping.
                     autoFocus={!(window.odiIsMobile && window.odiIsMobile())}
                     maxLength={8}
                     inputMode="text"
@@ -5244,12 +5253,12 @@ function App() {
                   )}
                 </div>
 
-                {/* En qué punto va la espera.
-                    Antes aquí no había nada: se pulsaba "Unirse", el botón se
-                    ponía gris, y durante veinticinco segundos la pantalla no
-                    decía absolutamente nada. En un móvil eso no se distingue de
-                    una aplicación colgada, así que la gente cerraba y volvía a
-                    empezar — que además era lo peor que podía hacer. */}
+                {/* Where the wait currently stands. There used to be nothing
+                    here: "Unirse" was pressed, the button turned gray, and
+                    for twenty-five seconds the screen said absolutely
+                    nothing. On a phone that is indistinguishable from a hung
+                    app, so people closed it and started over — which was
+                    also the worst thing they could do. */}
                 {salaOcupada && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--text-soft)' }}>
                     <span className="material-symbols-rounded" style={{ fontSize: 17, animation: 'spin 1.5s linear infinite', color: 'var(--olive, #6A8546)' }}>progress_activity</span>
@@ -5279,10 +5288,9 @@ function App() {
                 <button
                   className="btn btn-primary"
                   disabled={salaOcupada}
-                  // Antes esto fabricaba un proyecto FALSO con tres notas de
-                  // mentira y decía "conectado con éxito": Firestore estaba
-                  // apagado y la rama de verdad nunca se ejecutaba. Ahora abre
-                  // una conexión real con el equipo del anfitrión.
+                  // This used to fabricate a FAKE project with three made-up notes and say
+                  // "connected successfully": Firestore was switched off and the real branch
+                  // never ran. Now it opens a real connection to the host's machine.
                   onClick={intentaEntrar}
                   style={{
                     padding: '8px 16px',
@@ -5304,7 +5312,7 @@ function App() {
         );
       })()}
 
-      {/* Custom Dialog / Alert / Confirm UI (No síncrono, no bloqueante, integrado en la UI) */}
+      {/* Custom Dialog / Alert / Confirm UI (Non-synchronous, non-blocking, integrated into the UI) */}
       {customDialog && (
         <div 
           className="doc-modal-overlay" 
@@ -5322,10 +5330,11 @@ function App() {
             backdropFilter: 'blur(2px)'
           }}
         >
-          {/* Clase propia y no `doc-modal`: esa es la del editor de documentos,
-              que ocupa la pantalla entera a propósito (width y height al 100%).
-              El ancho lo pisaba el estilo de aquí, pero el alto no, y por eso
-              un aviso de dos líneas salía como una columna de arriba abajo. */}
+          {/* Its own class and not `doc-modal`: that one belongs to the
+              document editor, which takes up the whole screen on purpose
+              (width and height at 100%). The width was overridden by the
+              style here, but the height was not, and that is why a two-line
+              notice came out as a column running top to bottom. */}
           <div
             className="odi-dialog"
             style={{
@@ -5398,7 +5407,7 @@ function App() {
           </div>
         </div>
       )}
-      {/* Actualización descargada en segundo plano: se instala al cerrar. */}
+      {/* Update downloaded in the background: it is installed on close. */}
       {actualizacionLista && (
         <div className="aviso-actualizacion" role="status">
           <span className="material-symbols-rounded" aria-hidden="true">rocket_launch</span>
@@ -5418,7 +5427,7 @@ function App() {
       {updateModal && (
         <div className="doc-modal-overlay" style={{ zIndex: 10001, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(3px)' }} onClick={() => { if (updateModal.state !== 'downloading') setUpdateModal(null); }}>
           <div style={{ width: '420px', maxWidth: '92vw', background: 'var(--paper, #FAF9F6)', border: '1.5px solid var(--line, #595459)', borderRadius: '14px', boxShadow: 'var(--pop-md)', overflow: 'hidden' }} onClick={(e) => e.stopPropagation()}>
-            {/* Cabecera con gradiente de marca */}
+            {/* Header with brand gradient */}
             <div style={{ padding: '22px 24px', background: 'linear-gradient(135deg, var(--olive, #6A8546), var(--brand-green, #90B968))', color: 'white', display: 'flex', alignItems: 'center', gap: '12px' }}>
               <span className="material-symbols-rounded" style={{ fontSize: '30px' }}>
                 {updateModal.state === 'uptodate' ? 'verified' : updateModal.state === 'error' ? 'error' : 'rocket_launch'}
@@ -5501,7 +5510,7 @@ function App() {
       {toast && (
         <div
           style={{
-            // Abajo a la derecha para no tapar la barra superior ni el lienzo
+            // Bottom right so it doesn't cover the top bar or the canvas
             position: 'fixed',
             bottom: '20px',
             right: '20px',

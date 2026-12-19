@@ -1,24 +1,24 @@
 // =====================================================
-// Oddinote — Markdown de ida y vuelta (window.OdiMarkdown)
+// Oddinote — Markdown round trip (window.OdiMarkdown)
 //
-// Para llevarse un lienzo a Obsidian, Notion o cualquier editor de notas, y
-// traerse sus notas: los dos leen y escriben archivos .md. Pedido para la
-// 1.2.2 («qué otras aplicaciones se podrían conectar gratis y fácil»).
+// To take a canvas to Obsidian, Notion or any note editor, and bring its
+// notes back: both read and write .md files. Requested for 1.2.2 ("what other
+// applications could be connected easily and for free").
 //
-//  · lienzoAMd: un lienzo (y los tableros que tiene dentro) a un .md, en el
-//    orden en que se lee: de arriba abajo y de izquierda a derecha.
-//  · mdADoc: un .md a un nodo Documento (título + cuerpo en el HTML que usa
-//    el editor de documentos). Notion y Obsidian guardan una página por
-//    archivo, y un Documento es justo eso.
+//  · lienzoAMd: a canvas (and the boards inside it) to a .md, in reading
+//    order: top to bottom and left to right.
+//  · mdADoc: a .md to a Document node (title + body in the HTML the document
+//    editor uses). Notion and Obsidian store one page per file, and a
+//    Document is exactly that.
 //
-// Sin DOM: el HTML se lee con un analizador pequeño de aquí abajo, para que
-// todo se pruebe desde Node (scripts/test-markdown.js) igual que corre en la
-// aplicación. Entiende lo que escriben las notas y el editor: párrafos,
-// títulos, negrita, cursiva, tachado, código, enlaces, listas (también de
-// tareas), citas, separadores e imágenes de internet.
+// No DOM: the HTML is read with a small parser further down, so everything
+// can be tested from Node (scripts/test-markdown.js) just as it runs in the
+// application. It understands what the notes and the editor write:
+// paragraphs, headings, bold, italic, strikethrough, code, links, lists
+// (task lists too), quotes, separators and images from the internet.
 // =====================================================
 (function () {
-  // ── HTML → árbol ──
+  // ── HTML → tree ──
   const VACIAS = new Set(['br', 'hr', 'img', 'input', 'meta', 'link', 'wbr']);
   const ENTIDADES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'" };
   const desentidad = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+|#39);/gi, (m, e) => {
@@ -41,7 +41,7 @@
       if (m[3] != null) { arriba.hijos.push({ texto: desentidad(m[3]) }); continue; }
       const tag = m[1].toLowerCase();
       if (m[0][1] === '/') {
-        // Cerrar hasta la etiqueta abierta que corresponda (HTML mal cerrado).
+        // Close up to the matching open tag (badly closed HTML).
         for (let i = pila.length - 1; i > 0; i--) if (pila[i].tag === tag) { pila.length = i; break; }
         continue;
       }
@@ -53,7 +53,7 @@
   }
   const textoDe = (n) => n.texto != null ? n.texto : (n.hijos || []).map(textoDe).join('');
 
-  // ── árbol → Markdown ──
+  // ── tree → Markdown ──
   const BLOQUES = new Set(['p', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote', 'pre', 'hr', 'table']);
   function enLinea(nodos) {
     return nodos.map((n) => {
@@ -79,7 +79,7 @@
       const pref = '  '.repeat(nivel) + (n.tag === 'ol' ? `${i}. ` : '- ');
       const propio = li.hijos.filter(h => h.tag !== 'ul' && h.tag !== 'ol');
       const hijas = li.hijos.filter(h => h.tag === 'ul' || h.tag === 'ol');
-      // Las tareas que entraron como ☐/☑ (mdAHtml) vuelven a ser [ ] y [x].
+      // Tasks that came in as ☐/☑ (mdAHtml) become [ ] and [x] again.
       const linea = pref + enLinea(propio).replace(/\n+/g, ' ').trim().replace(/^☐\s*/, '[ ] ').replace(/^☑\s*/, '[x] ');
       return [linea, ...hijas.map(h => lista(h, nivel + 1))].join('\n');
     }).join('\n');
@@ -107,14 +107,14 @@
     return bloques(arbol(html).hijos).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   }
 
-  // ── Markdown → HTML (el del editor de documentos) ──
+  // ── Markdown → HTML (the document editor's) ──
   const escapa = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   function enLineaMd(s) {
     const codigos = [];
     let t = escapa(s).replace(/`([^`]+)`/g, (m, c) => { codigos.push(c); return `\u0000${codigos.length - 1}\u0000`; });
     t = t.replace(/!\[([^\]]*)\]\((https?:[^)\s]+)\)/g, '<img src="$2" alt="$1">')
-      .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')            // Obsidian: [[página|texto]]
-      .replace(/\[\[([^\]]+)\]\]/g, '$1')                       // Obsidian: [[página]]
+      .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')            // Obsidian: [[page|text]]
+      .replace(/\[\[([^\]]+)\]\]/g, '$1')                       // Obsidian: [[page]]
       .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>')
       .replace(/\*\*([^*]+)\*\*|__([^_]+)__/g, (m, a, b) => `<strong>${a || b}</strong>`)
       .replace(/(^|[^*\w])\*([^*\s][^*]*)\*(?!\*)/g, '$1<em>$2</em>')
@@ -149,7 +149,7 @@
       }
       if (/^\s*([-*+]|\d+[.)])\s+/.test(l)) {
         cierraParrafo();
-        // Una lista (anidada por la sangría).
+        // A list (nested by indentation).
         const items = [];
         for (; i < lineas.length; i++) {
           const m = lineas[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
@@ -171,7 +171,7 @@
     let html = `<${tag}>`, i = desde;
     while (i < items.length && items[i].nivel >= nivel) {
       if (items[i].nivel > nivel) { const r = listaHtml(items, i, items[i].nivel); html = html.replace(/<\/li>$/, '') + r.html + '</li>'; i = r.hasta; continue; }
-      // Las tareas de Markdown: ☐ y ☑ (el editor de documentos no tiene casillas).
+      // Markdown tasks: ☐ and ☑ (the document editor has no checkboxes).
       const tarea = items[i].texto.match(/^\[([ xX])\]\s+(.*)$/);
       const texto = tarea ? (tarea[1] === ' ' ? '☐ ' : '☑ ') + tarea[2] : items[i].texto;
       html += `<li>${enLineaMd(texto)}</li>`;
@@ -180,7 +180,7 @@
     return { html: html + `</${tag}>`, hasta: i };
   }
 
-  // ── Un lienzo → .md ──
+  // ── A canvas → .md ──
   const pick = (v, lang) => (v && typeof v === 'object') ? (v[lang] || v.es || v.en || '') : (v || '');
   function itemsEnOrden(items) {
     return (items || []).filter(it => it && it.type !== 'line').slice()
@@ -193,8 +193,8 @@
       case 'note': case 'comment': return htmlAMd(pick(it.content, lang));
       case 'doc': {
         const t = pick(it.title, lang).trim();
-        // Los títulos de dentro del documento, por debajo del suyo: si no, un
-        // «## Ingredientes» salía más grande que el «### Receta» que lo tiene.
+        // Headings inside the document, below its own: otherwise a "## Ingredientes"
+        // came out larger than the "### Receta" that contains it.
         const baja = Math.min(5, nivel + 1);
         const cuerpo = htmlAMd(pick(it.body, lang)).replace(/^(#{1,6}) /gm, (m, a) => '#'.repeat(Math.min(6, a.length + baja)) + ' ');
         return [t ? h(1) + t : '', cuerpo].filter(Boolean).join('\n\n');
@@ -231,15 +231,15 @@
     return itemsEnOrden(c.items).map(it => nodoAMd(it, lienzos, nivel, lang, vistos)).filter(Boolean).join('\n\n');
   }
   function lienzoAMd(lienzos, id, titulo, lang) {
-    // Con título del proyecto arriba (#), lo de dentro empieza en ##.
+    // With the project title on top (#), what's inside starts at ##.
     const cuerpo = lienzoCuerpo(lienzos, id, titulo ? 2 : 1, lang || 'es', new Set());
     return ((titulo ? `# ${titulo}\n\n` : '') + cuerpo).replace(/\n{3,}/g, '\n\n').trim() + '\n';
   }
 
-  // ── Un .md → nodo Documento ──
+  // ── A .md → Document node ──
   function mdADoc(md, nombreArchivo) {
     let t = String(md || '').replace(/^﻿/, '').replace(/\r\n?/g, '\n');
-    // La cabecera YAML de Obsidian (--- … ---) no es texto de la nota.
+    // Obsidian's YAML header (--- … ---) is not note text.
     t = t.replace(/^---\n[\s\S]*?\n---\n?/, '');
     let titulo = String(nombreArchivo || '').replace(/\.(md|markdown|txt)$/i, '').trim();
     const m = t.match(/^\s*#\s+(.+)\n?/);
@@ -247,7 +247,7 @@
     return { titulo: titulo || 'Sin título', html: mdAHtml(t.trim()) };
   }
 
-  // Un nombre de archivo que valga en Windows, Mac y Linux.
+  // A file name that is valid on Windows, Mac and Linux.
   const nombreArchivo = (s) => (String(s || 'lienzo').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'lienzo') + '.md';
 
   const api = { htmlAMd, mdAHtml, lienzoAMd, mdADoc, nombreArchivo };

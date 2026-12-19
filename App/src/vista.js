@@ -1,49 +1,49 @@
 // =====================================================
-// Oddinote — el enlace para ver (window.OdiVista)
+// Oddinote — the view-only link (window.OdiVista)
 //
-// Lo pidió alguien que encarga textos y comparte tableros de referencia: un
-// enlace que se abre en el navegador, sin cuenta y sin escribir ningún código,
-// para mirar el proyecto —moverse, entrar en los tableros— sin poder cambiar
-// nada. Y que funcione aunque el dueño tenga la aplicación cerrada: la sesión
-// en vivo necesita al anfitrión delante, y quien recibe un encargo lo mira
-// cuando puede.
+// Requested by someone who commissions texts and shares reference boards: a
+// link that opens in the browser, with no account and without typing any code,
+// to look at the project —move around, enter the boards— without being able
+// to change anything. And that works even if the owner has the app closed: the
+// live session needs the host present, and whoever receives an assignment
+// looks at it when they can.
 //
-// Por eso es una COPIA del proyecto en Firestore (colección `vistas`, ver
-// firestore.rules), que cualquiera con el enlace puede leer y nadie puede
-// listar: el identificador del enlace es la llave, y es largo para que no se
-// pueda adivinar. Las imágenes y los audios no van dentro: van sus direcciones
-// de Google Drive, que ya son públicas (es lo que exige compartir).
+// That's why it is a COPY of the project in Firestore (collection `vistas`,
+// see firestore.rules), which anyone with the link can read and nobody can
+// list: the link's identifier is the key, and it's long so it can't be
+// guessed. Images and audio don't go inside: their Google Drive addresses go
+// instead, which are already public (it's what sharing requires).
 //
-// Lo que NO puede salir de este equipo se quita antes de subir: los campos del
-// momento (`_…`) y `srcLocal`, la ruta de la copia de cada archivo en el disco
-// de quien comparte.
+// What must NOT leave this machine is removed before uploading: the
+// moment fields (`_…`) and `srcLocal`, the path of each file's copy on the
+// sharer's disk.
 //
-// Sin React ni DOM: se prueba entero desde Node (scripts/test-vista.js).
+// No React or DOM: it is tested entirely from Node (scripts/test-vista.js).
 // =====================================================
 (function () {
   'use strict';
 
-  // Un documento de Firestore no puede pasar de 1 MiB: se corta antes, como
-  // en nube.js, porque pasarse da un error que tira la subida entera.
+  // A Firestore document can't exceed 1 MiB: it is cut off earlier, as in
+  // nube.js, because going over gives an error that brings down the whole upload.
   const TOPE = 900 * 1024;
 
-  // Donde vive la aplicación web (GitHub Pages, la rama main).
+  // Where the web app lives (GitHub Pages, the main branch).
   const BASE_WEB = 'https://neuroxcx1.github.io/Odinote/App/index.html';
 
   const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
   const FORMA_ID = /^[A-Za-z0-9]{16,40}$/;
 
-  // Un byte al azar. Con crypto si lo hay (siempre, en un navegador o en
-  // Electron); `azar` es para las pruebas.
+  // A random byte. With crypto if available (always, in a browser or in
+  // Electron); `azar` is for tests.
   function unByte(azar) {
     if (azar) return Math.floor(azar() * 256);
     if (typeof crypto !== 'undefined' && crypto.getRandomValues) return crypto.getRandomValues(new Uint8Array(1))[0];
     return Math.floor(Math.random() * 256);
   }
 
-  // 22 letras de 62: unos 131 bits, imposible de adivinar. 256 no es múltiplo
-  // de 62, así que los bytes del final del rango se tiran: si no, las primeras
-  // letras saldrían más que las otras.
+  // 22 letters out of 62: about 131 bits, impossible to guess. 256 is not a
+  // multiple of 62, so the bytes at the end of the range are discarded:
+  // otherwise the first letters would come up more often than the others.
   function idNuevo(azar) {
     let s = '';
     while (s.length < 22) {
@@ -57,9 +57,9 @@
     return (base || BASE_WEB) + '#ver=' + id;
   }
 
-  // El id de un enlace, venga como venga: '#ver=…' (el que se copia) o
-  // '?ver=…' (por si alguien lo reescribe a mano). null si no hay o no tiene
-  // la forma de los nuestros.
+  // A link's id, however it comes: '#ver=…' (the one that gets copied) or
+  // '?ver=…' (in case someone rewrites it by hand). null if there is none or it
+  // doesn't have the shape of ours.
   function leeEnlace(href) {
     if (typeof href !== 'string') return null;
     const m = href.match(/[#?&]ver=([^&#]+)/);
@@ -69,7 +69,7 @@
     return FORMA_ID.test(id) ? id : null;
   }
 
-  // Un nodo (o hijo de columna, o foto de galería) sin lo que es de este equipo.
+  // A node (or column child, or gallery photo) without what belongs to this machine.
   function limpiaNodo(n) {
     if (!n || typeof n !== 'object' || Array.isArray(n)) return n;
     const out = {};
@@ -82,14 +82,14 @@
     return out;
   }
 
-  // ¿Este medio está solo en el disco de quien comparte? Eso en el enlace sale
-  // vacío: se cuenta para avisar antes de crearlo.
+  // Is this media only on the sharer's disk? In the link that comes out empty:
+  // it is counted to warn before creating it.
   function soloEnEsteEquipo(src) {
     return typeof src === 'string' && !!src.trim() && !/^(https?:|data:)/i.test(src);
   }
 
-  // Los lienzos del proyecto (el suyo y los tableros que cuelgan de él, como
-  // nube.js) listos para subir.
+  // The project's canvases (its own and the boards hanging from it, as in
+  // nube.js) ready to upload.
   function prepara(canvases, raiz) {
     const lienzos = {};
     let sinSubir = 0;
@@ -114,7 +114,7 @@
         items: items.map(limpiaNodo),
         connectors: (Array.isArray(c.connectors) ? c.connectors : []).map(limpiaNodo),
       };
-      // Sin los undefined: Firestore no los admite y la escritura fallaría.
+      // Without the undefineds: Firestore doesn't accept them and the write would fail.
       Object.keys(lienzos[id]).forEach(k => { if (lienzos[id][k] === undefined) delete lienzos[id][k]; });
       items.forEach(it => { if (it && it.canvasId) visita(it.canvasId); });
     };
@@ -123,8 +123,8 @@
     return { lienzos, sinSubir, pesa, cabe: pesa <= TOPE };
   }
 
-  // Firestore tampoco admite undefined DENTRO de los nodos (un campo que se
-  // quedó sin valor). Se quitan en todo el árbol, sin tocar lo demás.
+  // Firestore doesn't accept undefined INSIDE the nodes either (a field that
+  // was left without a value). They are removed throughout the tree, leaving the rest alone.
   function sinIndefinidos(v) {
     if (Array.isArray(v)) return v.map(x => (x === undefined ? null : sinIndefinidos(x)));
     if (v && typeof v === 'object') {
@@ -135,10 +135,10 @@
     return v;
   }
 
-  // Firestore tampoco admite una lista DENTRO de otra lista (los puntos de un
-  // dibujo a mano, los codos de una flecha…): set() lanza «Nested arrays are
-  // not supported». Cada lista que está dentro de otra se guarda envuelta en
-  // { __lista: [...] } y paraPintar la desenvuelve al llegar.
+  // Firestore doesn't accept a list INSIDE another list either (a freehand
+  // drawing's points, an arrow's bends…): set() throws «Nested arrays are
+  // not supported». Every list that is inside another is saved wrapped in
+  // { __lista: [...] } and paraPintar unwraps it on arrival.
   function sinListasAnidadas(v, enLista) {
     if (Array.isArray(v)) {
       const lista = v.map(x => sinListasAnidadas(x, true));
@@ -163,8 +163,8 @@
     return v;
   }
 
-  // Lo que se sube: el documento entero de `vistas/{id}`. `cuando` lo pone el
-  // que llama (el sello del servidor en la app, una fecha en las pruebas).
+  // What gets uploaded: the whole `vistas/{id}` document. `cuando` is set by
+  // the caller (the server timestamp in the app, a date in tests).
   function documento({ uid, proyecto, lienzos, raiz, cuando }) {
     const nombre = proyecto && proyecto.name;
     const doc = sinIndefinidos({
@@ -175,31 +175,31 @@
       lienzos: sinListasAnidadas(lienzos, false),
       version: 1,
     });
-    // Fuera de sinIndefinidos a propósito: en la app es el sello de hora del
-    // servidor, un objeto que Firestore reconoce y que copiado deja de serlo.
+    // Outside sinIndefinidos on purpose: in the app it is the server's
+    // timestamp, an object Firestore recognizes and which stops being one when copied.
     doc.actualizadoEn = cuando === undefined ? null : cuando;
     return doc;
   }
 
-  // ── El servidor ──
-  // Aquí y no en la app para que las pruebas puedan cambiarlas por unas de
-  // mentira (window.OdiVista.escucha = …) sin tocar Firestore.
+  // ── The server ──
+  // Here and not in the app so tests can swap them for fake ones
+  // (window.OdiVista.escucha = …) without touching Firestore.
   function db() {
     const fb = typeof window !== 'undefined' && window.firebase;
     return fb && fb.firestore ? fb.firestore() : null;
   }
 
-  // Sigue una vista: llama a alLlegar con cada versión que publique el dueño,
-  // o a alFallar('no-existe' | 'sin-conexion' | 'sin-servidor'). Devuelve
-  // cómo dejar de seguirla. Sin iniciar sesión: las reglas dejan leerla.
+  // Follows a view: calls alLlegar with each version the owner publishes, or
+  // alFallar('no-existe' | 'sin-conexion' | 'sin-servidor'). Returns how to
+  // stop following it. Without signing in: the rules allow reading it.
   function escucha(id, alLlegar, alFallar) {
     const d = db();
     if (!d) { alFallar('sin-servidor'); return function () {}; }
     return d.collection('vistas').doc(id).onSnapshot(
       (doc) => { if (doc.exists) alLlegar(doc.data()); else alFallar('no-existe'); },
-      // Una vista borrada, o un id que nunca existió, también puede llegar
-      // como «sin permiso» según cómo estén las reglas: para quien abre el
-      // enlace es lo mismo, ese enlace ya no lleva a nada.
+      // A deleted view, or an id that never existed, can also arrive as
+      // «no permission» depending on how the rules are: for whoever opens the
+      // link it's the same, that link no longer leads anywhere.
       (err) => alFallar(err && err.code === 'permission-denied' ? 'no-existe' : 'sin-conexion')
     );
   }
@@ -208,9 +208,9 @@
     const d = db();
     if (!d) return Promise.reject(new Error('sin-servidor'));
     const fb = window.firebase;
-    // set() LANZA si los datos no le valen (no rechaza): se convierte en
-    // promesa rechazada para que quien llama lo recoja con .catch y nunca
-    // tumbe la app.
+    // set() THROWS if the data isn't valid for it (it doesn't reject): it is
+    // turned into a rejected promise so the caller picks it up with .catch and
+    // it never brings down the app.
     try {
       const conSello = Object.assign({}, doc, { actualizadoEn: fb.firestore.FieldValue.serverTimestamp() });
       return d.collection('vistas').doc(id).set(conSello);
@@ -225,14 +225,14 @@
     return d.collection('vistas').doc(id).delete();
   }
 
-  // ¿Hace falta volver a subir? Solo si cambió lo que se ve.
+  // Is it necessary to upload again? Only if what is seen changed.
   function cambio(lienzos, anterior) {
     if (!anterior) return true;
     return JSON.stringify(lienzos) !== JSON.stringify(anterior);
   }
 
-  // Lo que hace falta para PINTAR una vista que llega: el proyecto con lo
-  // mínimo que pide el lienzo, y los lienzos tal cual.
+  // What is needed to PAINT an incoming view: the project with the minimum the
+  // canvas asks for, and the canvases as they are.
   function paraPintar(doc) {
     if (!doc || !doc.raiz || !doc.lienzos || !doc.lienzos[doc.raiz]) return null;
     return {

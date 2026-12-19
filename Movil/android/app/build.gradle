@@ -1,25 +1,26 @@
 apply plugin: 'com.android.application'
 
-// La versión NO se escribe aquí: se lee de App/package.json, que es donde vive
-// la de verdad. Tenerla apuntada dos veces ya costó una campana de "hay versión
-// nueva" que no había forma de apagar, y en Android sale más caro todavía: si
-// el número interno (versionCode) no sube, el teléfono se niega a instalar la
-// nueva encima de la vieja y no dice por qué.
+// The version is NOT written here: it is read from App/package.json, where the
+// real one lives. Having it noted twice once cost a "new version available" bell
+// that couldn't be turned off, and on Android it costs even more: if the
+// internal number (versionCode) doesn't go up, the phone refuses to install
+// the new one over the old one and doesn't say why.
 //
-// De "1.0.8.1" salen los dos: el nombre que se lee tal cual, y el número
-// interno como 1·1000000 + 0·10000 + 8·100 + 1. Así siempre crece al subir
-// cualquiera de las cuatro cifras, y quedan huecos de sobra entre versiones.
+// Both come out of "1.0.8.1": the name that is read as is, and the internal
+// number as 1·1000000 + 0·10000 + 8·100 + 1. That way it always grows when
+// any of the four digits goes up, and there are plenty of gaps between versions.
 def paqueteApp = new groovy.json.JsonSlurper().parse(file("../../../App/package.json"))
 def versionApp = paqueteApp.version
 def cifras = (versionApp.tokenize('.') + ['0', '0', '0', '0']).take(4)*.toInteger()
 def codigoVersion = cifras[0] * 1000000 + cifras[1] * 10000 + cifras[2] * 100 + cifras[3]
 
-// Las credenciales de Google para entrar desde el teléfono son las MISMAS que
-// usa el escritorio, y salen del mismo sitio: App/google-oauth.json, que no va
-// al repositorio. Entran en el APK como dos constantes (BuildConfig), igual que
-// el archivo entra en el .exe: en una app que se descarga ese secreto no lo es,
-// y lo que protege el inicio de sesión es PKCE (ver GoogleLoopback.java). Sin
-// el archivo el APK se compila igual y el botón dice que no hay credenciales.
+// The Google credentials for signing in from the phone are the SAME ones the
+// desktop uses, and they come from the same place: App/google-oauth.json, which
+// doesn't go into the repository. They enter the APK as two constants
+// (BuildConfig), just as the file enters the .exe: in a downloadable app that
+// secret isn't one, and what protects the sign-in is PKCE (see
+// GoogleLoopback.java). Without the file the APK still builds and the button
+// says there are no credentials.
 def credencialesGoogle = [client_id: '', client_secret: '']
 def archivoGoogle = file("../../../App/google-oauth.json")
 if (archivoGoogle.exists()) {

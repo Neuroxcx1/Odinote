@@ -1,16 +1,16 @@
 // =====================================================
-// Odinote — buscador global (Ctrl+K)
+// Odinote — global search (Ctrl+K)
 //
-// El buscador del lienzo solo mira la página que tienes delante. Este recorre
-// todos los proyectos y todos los tableros anidados, enseña la ruta de cada
-// resultado y te lleva hasta él.
+// The canvas search only looks at the page in front of you. This one goes through
+// all the projects and all the nested boards, shows each result's
+// path and takes you to it.
 //
-// La lógica de búsqueda vive en src/search.js (probada aparte con Node); aquí
-// solo está la interfaz.
+// The search logic lives in src/search.js (tested separately with Node); here
+// there is only the interface.
 // =====================================================
 
-// mode 'goto' → abrir el resultado (Ctrl+K)
-// mode 'link' → devolverlo para enlazarlo desde un texto (al escribir "[[")
+// mode 'goto' → open the result (Ctrl+K)
+// mode 'link' → return it to link from a text (when typing "[[")
 function SearchPalette({ open, onClose, projects, canvases, lang, onGoTo, mode }) {
   const linkMode = mode === 'link';
   const [query, setQuery] = React.useState('');
@@ -18,8 +18,8 @@ function SearchPalette({ open, onClose, projects, canvases, lang, onGoTo, mode }
   const inputRef = React.useRef(null);
   const listRef = React.useRef(null);
 
-  // Al abrir: campo limpio y con el foco puesto. En móvil no se enfoca solo,
-  // para que el teclado no tape la mitad de la pantalla antes de tiempo.
+  // On open: clean field with focus set. On mobile it isn't focused automatically,
+  // so the keyboard doesn't cover half the screen too early.
   React.useEffect(() => {
     if (!open) return;
     setQuery('');
@@ -37,7 +37,7 @@ function SearchPalette({ open, onClose, projects, canvases, lang, onGoTo, mode }
 
   React.useEffect(() => { setCursor(0); }, [query]);
 
-  // Mantener a la vista el resultado señalado al moverse con las flechas
+  // Keep the highlighted result in view when moving with the arrow keys
   React.useEffect(() => {
     if (!listRef.current) return;
     const el = listRef.current.querySelector('.odi-sp-hit.active');

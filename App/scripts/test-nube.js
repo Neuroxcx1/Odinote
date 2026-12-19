@@ -1,14 +1,14 @@
 // =====================================================
-// Odinote — pruebas de src/nube.js (modo instantáneo).
+// Odinote — tests for src/nube.js (instant mode).
 //
 //   node scripts/test-nube.js
 //
-// La pregunta que importa, y es la misma que hundió a la versión anterior de
-// este código: cuando llega algo del otro lado, ¿se pierde algo mío?
+// The question that matters, and the same one that sank this code's previous
+// version: when something arrives from the other side, is anything of mine lost?
 //
-// La respuesta tiene que ser que no en tres frentes: mis OTROS proyectos ni se
-// tocan, lo que yo acabo de escribir no se deshace, y lo que sube lleva
-// solamente el proyecto compartido y no el resto de mi trabajo.
+// The answer has to be no on three fronts: my OTHER projects aren't even
+// touched, what I just wrote isn't undone, and what goes up carries only the
+// shared project and not the rest of my work.
 // =====================================================
 
 const path = require('path');
@@ -21,8 +21,8 @@ const check = (nombre, ok, extra) => {
 };
 const copia = (o) => JSON.parse(JSON.stringify(o));
 
-// Un estado como el de verdad: el proyecto compartido, un tablero suyo, y
-// OTRO proyecto que es solo mío y que no pinta nada en todo esto.
+// A realistic state: the shared project, a board of its own, and ANOTHER
+// project that is only mine and has nothing to do with all this.
 const estado = () => ({
   compartido: {
     title: { es: 'Compartido', en: 'Shared' },
@@ -41,7 +41,7 @@ const estado = () => ({
   },
 });
 
-// ── Lo que se sube ──
+// ── What goes up ──
 {
   const todo = estado();
   const subo = N.soloDelProyecto(todo, 'compartido');
@@ -52,7 +52,7 @@ const estado = () => ({
   check('sin raíz no sube nada', Object.keys(N.soloDelProyecto(todo, null)).length === 0);
 }
 
-// ── El tope de tamaño ──
+// ── The size cap ──
 {
   const pequeno = estado();
   check('un proyecto normal cabe de sobra', N.cabe(pequeno), N.pesa(pequeno) + ' bytes');
@@ -63,15 +63,15 @@ const estado = () => ({
   check('uno que se pasa del mega se detecta antes de subirlo', !N.cabe(gordo));
 }
 
-// ── Recibir sin pisar: LO IMPORTANTE ──
+// ── Receiving without overwriting: THE IMPORTANT THING ──
 {
-  // El otro cambia la nota n1. Yo, mientras, he escrito en n2 y no se lo he
-  // mandado todavía. Al llegar su cambio tienen que sobrevivir los dos.
+  // The other one changes note n1. Meanwhile I've written in n2 and haven't
+  // sent it yet. When their change arrives, both have to survive.
   const mios = estado();
   mios.compartido = { ...mios.compartido, items: mios.compartido.items.map(
     i => i.id === 'n2' ? { ...i, content: { es: 'MI TEXTO NUEVO', en: '' } } : i) };
 
-  const ultimoRemoto = N.soloDelProyecto(estado(), 'compartido');   // la foto que ya vi
+  const ultimoRemoto = N.soloDelProyecto(estado(), 'compartido');   // the photo I've already seen
   const remoto = copia(ultimoRemoto);
   remoto.compartido.items = remoto.compartido.items.map(
     i => i.id === 'n1' ? { ...i, x: 999 } : i);
@@ -88,8 +88,8 @@ const estado = () => ({
 }
 
 {
-  // El caso que borraba discos: llega una foto que solo contiene el proyecto
-  // compartido. Ni se roza el resto del estado.
+  // The case that wiped disks: a snapshot arrives that contains only the shared
+  // project. The rest of the state isn't even brushed.
   const mios = estado();
   const remoto = N.soloDelProyecto(estado(), 'compartido');
   const r = N.fusiona({ locales: mios, ultimoRemoto: remoto, remoto, raiz: 'compartido' });
@@ -98,7 +98,7 @@ const estado = () => ({
 }
 
 {
-  // Primera vez, sin foto anterior: te pones al día con lo que hay.
+  // First time, with no previous snapshot: you catch up with what's there.
   const mios = estado();
   const remoto = copia(N.soloDelProyecto(estado(), 'compartido'));
   remoto.compartido.items.push({ id: 'n3', type: 'note', content: { es: 'del otro', en: '' } });
@@ -110,7 +110,7 @@ const estado = () => ({
 }
 
 {
-  // Borrar también viaja: si el otro tira una nota, aquí desaparece.
+  // Deleting travels too: if the other one throws away a note, it disappears here.
   const mios = estado();
   const ultimoRemoto = N.soloDelProyecto(estado(), 'compartido');
   const remoto = copia(ultimoRemoto);
@@ -122,7 +122,7 @@ const estado = () => ({
   check('pero solo eso', !!r.lienzos.compartido.items.find(i => i.id === 'n2'));
 }
 
-// ── Cuándo hay que subir ──
+// ── When to upload ──
 {
   const a = N.soloDelProyecto(estado(), 'compartido');
   check('sin nada acordado antes, se sube', N.hayQueSubir(a, null) === true);
@@ -132,7 +132,7 @@ const estado = () => ({
   check('si cambió algo, se sube', N.hayQueSubir(b, a) === true);
 }
 
-// ── Quién puede entrar ──
+// ── Who can get in ──
 {
   const proy = { collaborators: [{ id: 'Amiga@Gmail.com' }, { id: 'otro@gmail.com' }] };
   const c = N.correosDe(proy, 'Dueno@Gmail.com');

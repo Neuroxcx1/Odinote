@@ -29,11 +29,11 @@ function colChildHeight(c) {
          c.type === 'calendar' ? 220 : 90;
 }
 function colNeededHeight(col, isEmpty) {
-  // La franja de arriba lleva el título Y la línea de «3 nodos»: medida en la
-  // app, 58 px con los bordes. Con los 40 de antes a toda columna le faltaban
-  // 17 px y salía la barra de desplazamiento cortando la última tarjeta. Si el
-  // título salta a dos líneas, la columna se mide y lo apunta (altoCabecera,
-  // en ColumnItem).
+  // The strip at the top carries the title AND the «3 nodos» line: measured in
+  // the app, 58 px with the borders. With the previous 40, every column was
+  // 17 px short and the scrollbar showed up cutting the last card. If the
+  // title wraps to two lines, the column measures it and records it
+  // (altoCabecera, in ColumnItem).
   const headerH = col.altoCabecera || 58;
   const padding = 20; // top 10px + bottom 10px
   const gap = 7;
@@ -131,8 +131,9 @@ function randomHex() {
 }
 
 function makeNewItem(type, x, y, w, h, lang) {
-  // Toda creación de nodo pasa por aquí, sea desde la barra, el menú del botón
-  // derecho o pegando: es el único sitio donde contarlo una vez y sin repetir.
+  // Every node creation goes through here, whether from the bar, the right
+  // click menu or pasting: it is the only place to count it once without
+  // repeating.
   window.odiTrack && window.odiTrack('nodo_creado', { tipo: type });
   const id = `it-${Date.now()}-${Math.floor(Math.random()*9999)}`;
   const base = { id, x, y, _new: true };
@@ -179,9 +180,9 @@ function makeNewItem(type, x, y, w, h, lang) {
     case 'color':
       return { ...base, type: 'color', ...defaultSize(220, 240), hex: randomHex(), showHex: true };
     case 'file':
-      // showPreview en true: un nodo de archivo enseña el archivo. El cuadrado
-      // con un logo en medio sigue estando a un clic, en "Vista previa" de la
-      // barra del nodo, para quien prefiera la lista compacta.
+      // showPreview set to true: a file node shows the file. The square with a
+      // logo in the middle is still one click away, in "Vista previa" of the
+      // node's bar, for those who prefer the compact list.
       return { ...base, type: 'file', ...defaultSize(230, 150), name: '', src: '', size: 0, fileType: '', showPreview: true, showInfo: false, _triggerFilePick: true };
     case 'frame':
       return { ...base, type: 'frame', ...defaultSize(400, 400),
@@ -191,62 +192,64 @@ function makeNewItem(type, x, y, w, h, lang) {
         titleAlign: 'left',
         children: [] };
     case 'shape':
-      // Nace en círculo, que es la forma que no significa nada por sí sola: un
-      // rombo ya dice "decisión" y un hexágono "proceso", y quien coloca la
-      // primera figura todavía no sabe qué va a escribir dentro.
+      // It is born as a circle, the shape that means nothing by itself: a
+      // diamond already says "decision" and a hexagon "process", and whoever
+      // places the first shape doesn't yet know what they will write inside.
       return { ...base, type: 'shape', ...defaultSize(200, 160),
         figura: 'circulo',
-        // Blanca, el mismo blanco que una nota. Nacía en verde claro y ese
-        // "hueso" no era el blanco de ningún otro nodo, así que una figura
-        // recién puesta no se parecía a nada de lo que ya había en el lienzo.
+        // White, the same white as a note. It used to be born light green and that
+        // "bone" was not the white of any other node, so a freshly placed shape
+        // didn't look like anything already on the canvas.
         color: 'white',
         content: { es: '', en: '' } };
     case 'separator':
-      // Nace ancho y bajo, que es lo que es una línea, con el título a la
-      // izquierda como el de una sección, y entra a escribir: el título es lo
-      // primero que se quiere poner.
+      // Born wide and short, which is what a line is, with the title on the
+      // left like a section's, and starts editing: the title is the first thing
+      // one wants to put.
       return { ...base, type: 'separator', ...defaultSize(640, 48),
         content: { es: 'Nueva sección', en: 'New section' },
         align: 'left', estiloLinea: 'continua', grosor: 2 };
     case 'carpeta':
-      // Nace con su botón de "Elegir carpeta" y no abriendo la ventana de
-      // Windows por su cuenta: así se ve qué es antes de elegir nada, y la
-      // ventana solo sale cuando alguien la pide.
+      // Born with its "Elegir carpeta" button instead of opening the Windows
+      // dialog on its own: that way you see what it is before choosing anything,
+      // and the dialog only shows up when someone asks for it.
       return { ...base, type: 'carpeta', ...defaultSize(230, 240), ruta: '', nombre: '' };
     case 'ruleta':
-      // Nace vacía: el círculo en blanco explica que hacen falta dos elementos
-      // y trae el botón para añadirlos.
+      // Born empty: the blank circle explains that two elements are needed
+      // and brings the button to add them.
       return { ...base, type: 'ruleta', ...defaultSize(340, 340), elementos: [], giro: 0 };
     case 'galeria':
-      // Nace vacía y en rejilla: el hueco explica que se sueltan fotos encima
-      // y trae el botón para elegirlas.
+      // Born empty and in grid layout: the gap explains that photos are dropped
+      // onto it and brings the button to pick them.
       return { ...base, type: 'galeria', ...defaultSize(420, 320), fotos: [], vista: 'rejilla' };
     case 'progreso':
-      // Nace contando el proyecto entero; en su barra se cambia a "este
-      // tablero". No guarda el número: lo calcula al pintarse (Progreso.jsx).
+      // Born counting the whole project; in its bar it is switched to "este
+      // tablero". It doesn't store the number: it computes it when painted
+      // (Progreso.jsx).
       return { ...base, type: 'progreso', ...defaultSize(360, 136), alcance: 'proyecto' };
     case 'timer':
-      // Nace en cuenta atras de cinco minutos, que es para lo que la coge uno
-      // sin pensarlo. El pomodoro y el cronometro estan a un clic en su menu.
+      // Born as a five-minute countdown, which is what people grab it for
+      // without thinking. The pomodoro and the stopwatch are one click away in
+      // its menu.
       return { ...base, type: 'timer', ...defaultSize(260, 252),
         modoTiempo: 'cuentaAtras', minutos: 5, segundos: 0,
         minutosTrabajo: 25, segundosTrabajo: 0,
         minutosDescanso: 5, segundosDescanso: 0,
         acumulado: 0, arrancadoEn: null, faseDescanso: false, rondas: 0,
-        // Encadena solo, que es lo que hace un pomodoro de toda la vida.
-        // El interruptor del nodo lo apaga para quien prefiera decidir
-        // cuándo empieza el descanso.
+        // It chains on its own, which is what a classic pomodoro does.
+        // The node's switch turns it off for those who prefer to decide
+        // when the break starts.
         autoCambio: true,
         timerTitle: '', color: 'white' };
     case 'code':
-      // Nace en JavaScript porque es lo que más se pega desde fuera, y con el
-      // nombre vacío: el nombre se pone cuando ya sabes qué hay dentro.
+      // Born as JavaScript because it is what is pasted most from outside, and
+      // with an empty name: the name is set once you know what is inside.
       return { ...base, type: 'code', ...defaultSize(420, 260),
         code: '', codeLang: 'auto', codeTitle: '' };
     case 'bigtitle':
-      // ajustaCaja: nace ya en el sistema nuevo, donde la letra la decide la
-      // caja. Sin la marca, al abrir el proyecto otro día lo tomaría por un
-      // título antiguo y le ceñiría la caja a los 32 px de antes.
+      // ajustaCaja: born already in the new system, where the box decides the
+      // font size. Without the mark, opening the project another day would
+      // take it for an old title and fit the box to the previous 32 px.
       return { ...base, type: 'bigtitle', ...defaultSize(300, 80),
         color: 'transparent',
         align: 'center',
@@ -254,8 +257,8 @@ function makeNewItem(type, x, y, w, h, lang) {
         content: { es: 'Título Grande', en: 'Large Title' } };
     case 'draw': {
       const size = defaultSize(420, 300);
-      // Nace vacío y abre el modo dibujo solo: nadie coloca un lienzo en
-      // blanco para mirarlo.
+      // Born empty and opens drawing mode by itself: nobody places a blank
+      // canvas just to look at it.
       return { ...base, type: 'draw', ...size, strokes: [], vw: size.w, vh: size.h, _startDrawing: true };
     }
     case 'map':
@@ -268,8 +271,8 @@ function makeNewItem(type, x, y, w, h, lang) {
   }
 }
 
-// Gira un punto alrededor de un centro. Se usa para todo lo que tiene que
-// seguir a un nodo girado: sus anclas y su redimensionado.
+// Rotates a point around a center. Used for everything that has to follow
+// a rotated node: its anchors and its resizing.
 function giraPunto(x, y, cx, cy, grados) {
   if (!grados) return { x, y };
   const r = grados * Math.PI / 180;
@@ -290,11 +293,11 @@ function anchorPos(item, anchor) {
     case 'bottom': p = { x: cx, y: item.y + item.h }; break;
     case 'left':   p = { x: item.x, y: cy }; break;
     case 'right':  p = { x: item.x + item.w, y: cy }; break;
-    default:       return { x: cx, y: cy };   // el centro no se mueve al girar
+    default:       return { x: cx, y: cy };   // the center doesn't move when rotating
   }
-  // Un nodo girado tiene los lados girados con él. Sin esto, una flecha
-  // pegada a su borde derecho seguiría apuntando a donde ESTABA ese borde
-  // antes de girar el nodo, y se vería despegada.
+  // A rotated node has its sides rotated with it. Without this, an arrow
+  // attached to its right edge would keep pointing to where that edge WAS
+  // before rotating the node, and would look detached.
   return giraPunto(p.x, p.y, cx, cy, item.rot || 0);
 }
 function closestAnchor(item, x, y) {
@@ -348,45 +351,45 @@ function duplicateCanvasState(state, origId, newId) {
   });
 }
 
-// Zoom con el que se abre un lienzo que aún no tiene cámara guardada.
+// Zoom a canvas opens with when it has no saved camera yet.
 const defaultScale = () => (window.odiIsMobile && window.odiIsMobile()) ? 0.7 : 1;
 
-// Los nodos que pintan tiradores DENTRO de su contenido: la columna (los
-// puntos de conexión de sus tarjetas), la imagen (el recorte) y el código (el
-// ▶, que en el teléfono mide lo mismo a cualquier zoom). Solo estos llevan las
-// variables de los tiradores en su caja (ver varsTiradoresRef).
+// The nodes that paint handles INSIDE their content: the column (the
+// connection points of its cards), the image (the crop) and the code (the ▶,
+// which on the phone is the same size at any zoom). Only these carry the
+// handle variables on their box (see varsTiradoresRef).
 const TIPOS_CON_TIRADORES = new Set(['column', 'image', 'code']);
 
-// ── Lo que hay debajo de la lámina de arrastre (ver .item-drag-shield) ──
+// ── What lies under the drag shield (see .item-drag-shield) ──
 //
-// En un aparato táctil, el nodo elegido lleva encima una lámina invisible para
-// poder arrastrarlo desde cualquier punto. Pero la lámina se comía TODOS los
-// toques: con el nodo elegido no había forma de llegar a lo de dentro. Lo
-// avisó alguien en la issue 13 de GitHub: en el teléfono no se podía subir
-// una imagen ni un audio (la zona de «toca para subir» y el botón de cambiar
-// quedaban debajo), no se podía escribir la leyenda, y un tablero no se abría
-// con dos toques (el segundo toque caía en la lámina y el doble clic no
-// llegaba al tablero de dentro). Ni con un ratón Bluetooth: la lámina sale
-// según lo que ADMITE el aparato, no según con qué se toca. En el PC no pasaba
-// porque allí no hay lámina.
+// On a touch device, the selected node carries an invisible shield on top so
+// it can be dragged from any point. But the shield swallowed ALL taps: with
+// the node selected there was no way to reach what was inside. Someone
+// reported it in GitHub issue 13: on the phone you couldn't upload an image or
+// an audio (the "tap to upload" area and the change button were underneath),
+// you couldn't write the caption, and a board wouldn't open with two taps (the
+// second tap landed on the shield and the double click never reached the board
+// inside). Not even with a Bluetooth mouse: the shield appears depending on
+// what the device SUPPORTS, not on what is used to touch. On the PC it didn't
+// happen because there is no shield there.
 //
-// Ahora un toque sin arrastre se le pasa a lo que hay debajo, como habría
-// hecho un clic de ratón. Va en el mismo gesto (dentro del touchend o del
-// clic de verdad), así que el navegador sigue dejando abrir el selector de
-// archivos, que sin un gesto del usuario no se abre.
+// Now a tap without a drag is passed to whatever lies underneath, as a mouse
+// click would have done. It happens in the same gesture (inside the real
+// touchend or click), so the browser still allows opening the file picker,
+// which doesn't open without a user gesture.
 
-// Lo que se toca aunque el nodo sea de los que entran a escribir con un toque
-// (nota, tareas, comentario…): botones, casillas, enlaces y la leyenda. La
-// casilla de una tarea y «Nueva tarea» son divs con su onClick: sin nombrarlos
-// aquí, tocarlos con la lista elegida entraba a escribir (con el teclado en el
-// título) en vez de marcar la tarea o añadir una.
+// What is tapped even if the node is one of those that start editing on a
+// tap (note, tasks, comment…): buttons, checkboxes, links and the caption. A
+// task's checkbox and "Nueva tarea" are divs with their onClick: without
+// naming them here, tapping them with the list selected started editing (with
+// the keyboard on the title) instead of ticking the task or adding one.
 const ESCUDO_CONTROLES = 'input, textarea, select, button, a[href], label, [role="button"], [role="checkbox"], .node-caption, .todo-check, .todo-add';
 const ESCUDO_EDITABLES = '[contenteditable="true"], [contenteditable=""]';
 
-// El elemento del nodo que hay bajo el punto, mirando A TRAVÉS de la lámina y
-// de los tiradores. Los tiradores no cuentan (ya tienen su gesto: estirar,
-// conectar), pero tampoco pueden tapar: en táctil son grandes, y el punto de
-// conexión de abajo cae justo encima de la leyenda.
+// The node element under the point, looking THROUGH the shield and the
+// handles. The handles don't count (they already have their gesture:
+// stretching, connecting), but they must not cover either: on touch they are
+// big, and the bottom connection point lands right on top of the caption.
 function bajoElEscudo(escudo, x, y) {
   const nodo = escudo.parentElement;
   if (!nodo) return null;
@@ -399,9 +402,9 @@ function bajoElEscudo(escudo, x, y) {
   return null;
 }
 
-// El control que se quiere tocar, si lo hay. En los nodos que entran a escribir
-// con un toque, un texto editable suelto NO cuenta: tocarlo sigue siendo
-// «entrar a editar», como hasta ahora.
+// The control being tapped, if any. In nodes that start editing on a tap, a
+// loose editable text does NOT count: tapping it is still "start editing", as
+// until now.
 function controlBajoEscudo(debajo, editaAlTocar) {
   if (!debajo) return null;
   return debajo.closest(ESCUDO_CONTROLES) || (!editaAlTocar && debajo.closest(ESCUDO_EDITABLES)) || null;
@@ -412,10 +415,10 @@ function esCampoDeTexto(el) {
     (el.tagName === 'INPUT' && !/^(button|submit|reset|checkbox|radio|file|range|color|image)$/i.test(el.type));
 }
 
-// Enfoca un campo con el cursor donde cayó el dedo. focus() dentro del gesto
-// es lo que hace salir el teclado del teléfono.
-// Si encima hay un tirador y no se puede saber el punto exacto, el cursor va al
-// final, que es donde uno sigue escribiendo.
+// Focuses a field with the cursor where the finger landed. focus() inside
+// the gesture is what brings up the phone keyboard.
+// If a handle sits on top and the exact point can't be known, the cursor goes
+// to the end, which is where one keeps writing.
 function enfocaBajoEscudo(escudo, campo, x, y) {
   campo.focus({ preventScroll: true });
   if (!campo.isContentEditable) return;
@@ -433,7 +436,7 @@ function enfocaBajoEscudo(escudo, campo, x, y) {
   s.addRange(r);
 }
 
-// Los nodos en los que un toque limpio sobre el nodo ya elegido entra a editar.
+// The nodes where a clean tap on the already selected node starts editing.
 const TIPOS_EDITAN_AL_TOCAR = ['calendar', 'table', 'todo', 'column', 'map', 'note', 'document', 'title', 'comment'];
 
 function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn, setCanvases: setExtCanvases, updateAvailable, onUpdateClick, volume, onChangeVolume, onSettingsClick, vaultPath, userProfile, esPatrocinador, onAbrirCorona, onUserClick, projects, setProjects, onSharingClick, onManualSync, isSyncingDrive, needsDriveAuth, driveReachable, jumpTarget, onSearchClick, onGoToNode, onGraphClick, initialTrail, onTrailChange, soloVer }) {
@@ -445,8 +448,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
 
   // Track canvases we sent to App to avoid circular updates and old echoes overwriting local state
   const sentCanvasesRef = useRefCanvas(new Set());
-  // El último gesto sobre la lámina de arrastre: si el dedo se movió, el clic
-  // que llega después no se pasa a lo de debajo (era un arrastre).
+  // The last gesture on the drag shield: if the finger moved, the click that
+  // arrives afterward is not passed to what lies underneath (it was a drag).
   const escudoGestoRef = useRefCanvas({ movido: false });
 
   // Sync canvas state up to the App (for persistence). Skipped during an active drag/resize
@@ -481,18 +484,20 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   const setCanvases = (updater) => {
     _setCanvases(prev => {
       if (typeof updater !== 'function') return updater;
-      // Si el lienzo en el que estás ya no existe (lo quitó un deshacer, o un
-      // cambio que llegó de otro equipo), los cambios que lo leen fallarían
-      // DENTRO de React y la app entera se quedaría en blanco. Se ignoran: el
-      // efecto de abajo recorta la pila hasta un lienzo que siga existiendo.
+      // If the canvas you are in no longer exists (removed by an undo, or a
+      // change that arrived from another machine), the changes that read it
+      // would fail INSIDE React and the whole app would go blank. They are
+      // ignored: the effect below trims the stack down to a canvas that still
+      // exists.
       if (prev && !prev[currentId]) return prev;
       return updater(prev);
     });
   };
 
-  // Se vuelve al tablero donde estabas, no al lienzo raiz. El rastro guardado
-  // se valida antes de usarlo: si borraste uno de esos tableros entre sesiones,
-  // se entra hasta el ultimo que siga existiendo en vez de fallar.
+  // It returns to the board you were on, not to the root canvas. The saved
+  // trail is validated before use: if you deleted one of those boards between
+  // sessions, it goes in as far as the last one that still exists instead of
+  // failing.
   const [stack, setStack] = useStateCanvas(() => {
     const guardado = Array.isArray(initialTrail) ? initialTrail : null;
     if (!guardado || guardado[0] !== projectId) return [projectId];
@@ -508,11 +513,11 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     return valido;
   });
 
-  // Se avisa hacia arriba para que el rastro se guarde con el resto del estado.
-  // Deshacer la creación de un tablero quita su lienzo, y la pila seguía
-  // apuntando a él: el bot de pruebas dejó la app en blanco así (Ctrl+Z dentro
-  // de un tablero recién creado y luego un clic en una herramienta). Se vuelve
-  // al último lienzo de la pila que siga existiendo.
+  // It is reported upward so the trail is saved with the rest of the state.
+  // Undoing the creation of a board removes its canvas, and the stack still
+  // pointed at it: the test bot left the app blank that way (Ctrl+Z inside a
+  // freshly created board and then a click on a tool). It returns to the last
+  // canvas of the stack that still exists.
   useEffectCanvas(() => {
     const i = stack.findIndex(id => !canvases[id]);
     if (i > 0) setStack(stack.slice(0, i));
@@ -532,26 +537,28 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     connectors: [],
   };
 
-  // ───── Solo ver (el enlace para ver, src/vista.js) ─────
+  // ───── View only (the view-only link, src/vista.js) ─────
   //
-  // Quien abre un enlace para ver puede moverse, acercarse y entrar en los
-  // tableros, pero no cambiar nada. Que no llegue al dueño ya lo garantiza el
-  // servidor (solo el dueño puede escribir) y que no se guarde, la app (esta
-  // copia vive en la memoria de su navegador y nada la guarda). Lo de aquí es
-  // para que tampoco lo VEA cambiar: lo que edita se corta en la entrada
-  // (escribir, pegar, soltar archivos, arrastrar, el menú del clic derecho,
-  // las barras del nodo) y, si algo se cuela, se deshace al momento.
+  // Whoever opens a view-only link can move around, zoom in and enter the
+  // boards, but not change anything. That nothing reaches the owner is already
+  // guaranteed by the server (only the owner can write) and that nothing is
+  // saved, by the app (this copy lives in its browser's memory and nothing
+  // saves it). What is here is so that they don't SEE it change either: what
+  // edits is cut at the entrance (typing, pasting, dropping files, dragging,
+  // the right-click menu, the node bars) and, if something slips through, it
+  // is undone right away.
   //
-  // Solo se deshace lo que llega justo después de un gesto suyo. Lo que la
-  // app ajusta sola (la altura de una nota que se mide al pintarse) se deja,
-  // o el lienzo se pelearía consigo mismo; y si algo se deshace más de cinco
-  // veces en un segundo es eso mismo, una medida que vuelve, y se deja estar.
+  // Only what arrives right after one of their gestures is undone. What the
+  // app adjusts on its own (the height of a note that is measured when painted)
+  // is left alone, or the canvas would fight itself; and if something is undone
+  // more than five times in a second it is exactly that, a measurement coming
+  // back, and it is left be.
   const baseVistaRef = useRefCanvas(soloVer ? canvasesIn : null);
   const entradaVistaRef = useRefCanvas(0);
   const deshechosVistaRef = useRefCanvas([]);
   const avisoVistaRef = useRefCanvas(0);
   useEffectCanvas(() => {
-    if (soloVer && canvasesIn) baseVistaRef.current = canvasesIn;   // el dueño publicó otra versión
+    if (soloVer && canvasesIn) baseVistaRef.current = canvasesIn;   // the owner published another version
   }, [soloVer, canvasesIn]);
   useEffectCanvas(() => {
     if (!soloVer) return;
@@ -563,7 +570,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       baseVistaRef.current = canvases;
       return;
     }
-    // La cámara de cada lienzo sí: el lienzo la apunta al cambiar de tablero.
+    // Each canvas's camera does: the canvas records it when switching boards.
     const fijo = {};
     Object.keys(base).forEach(cid => {
       const a = canvases[cid];
@@ -589,20 +596,20 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   useEffectCanvas(() => {
     if (!soloVer) return;
     const marca = () => { entradaVistaRef.current = Date.now(); };
-    // Lo que escribe en un nodo (o en el editor de documentos) no llega ni a
-    // pintarse. Los campos de fuera de los nodos (el buscador del lienzo) sí.
+    // What is typed into a node (or into the document editor) doesn't even get
+    // painted. Fields outside the nodes (the canvas search) do.
     const enUnNodo = (t) => !!(t && t.closest && t.closest('.canvas-wrap [data-item-id], .doc-modal, .ctx-side, .ctx-popout'));
     const corta = (e) => {
       const t = e.target;
       const escribible = t && (t.isContentEditable || t.tagName === 'TEXTAREA' || t.tagName === 'INPUT');
       if (escribible && (t.isContentEditable || enUnNodo(t))) { e.preventDefault(); e.stopPropagation(); }
     };
-    // Pegar o soltar archivos crearía nodos.
+    // Pasting or dropping files would create nodes.
     const nada = (e) => { e.preventDefault(); e.stopPropagation(); };
     const sinArchivos = (e) => { if (e.dataTransfer) { e.preventDefault(); e.stopPropagation(); } };
-    // Los atajos que cambian algo (borrar, pegar, duplicar, deshacer, agrupar,
-    // el candado...). Las flechas, Escape, el espacio para moverse y el
-    // buscador se quedan.
+    // The shortcuts that change something (delete, paste, duplicate, undo,
+    // group, the lock...). The arrows, Escape, the space for moving and the
+    // search stay.
     const atajos = (e) => {
       marca();
       const t = e.target;
@@ -630,41 +637,44 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     };
   }, [soloVer]);
 
-  // ───── Sesión en vivo ─────
+  // ───── Live session ─────
   //
-  // Todo el trabajo del lienzo pasa por el estado de arriba, así que aquí está
-  // el único sitio donde hay que mirar para saber qué mandar: se compara con
-  // lo último que se envió y solo viaja la diferencia. Lo que llega del otro
-  // lado entra por _setCanvases, sin pasar por el historial y marcado para que
-  // no rebote de vuelta.
+  // All the canvas work goes through the state above, so this is the only
+  // place to look to know what to send: it is compared with what was last sent
+  // and only the difference travels. What arrives from the other side enters
+  // through _setCanvases, without going through the history and marked so it
+  // doesn't bounce back.
   const sesionRef = useRefCanvas(null);
   const ultimoEnviadoRef = useRefCanvas(null);
   const aplicandoRemotoRef = useRefCanvas(false);
   const [cursoresAjenos, setCursoresAjenos] = useStateCanvas({});   // uid -> {x, y, lienzo, color, nombre}
   const [participantes, setParticipantes] = useStateCanvas([]);
-  // Qué puedo hacer YO en la sala en la que estoy: 'editor' o 'lector'. Lo
-  // decide quien la abrió y puede cambiarlo en cualquier momento.
+  // What I can do in the room I'm in: 'editor' or 'lector'. Whoever opened it
+  // decides, and can change it at any time.
   const [miRol, setMiRol] = useStateCanvas('editor');
   const miRolRef = useRefCanvas('editor');
   miRolRef.current = miRol;
   const avisoLecturaRef = useRefCanvas(0);
-  // Dónde estoy: null (en lo mío), 'anfitrion' (abrí yo la sala) o 'invitado'
-  // (estoy en la de otro). Es estado y no una lectura de sesionRef porque de
-  // esto cuelga cómo se pinta el botón de compartir, y un ref no repinta nada.
+  // Where I am: null (in my own stuff), 'anfitrion' (I opened the room) or
+  // 'invitado' (I'm in someone else's). It is state and not a read of
+  // sesionRef because how the share button is painted depends on this, and a
+  // ref repaints nothing.
   const [enSala, setEnSala] = useStateCanvas(null);
-  // Qué lienzos son de otra persona. Al terminar la sesión se devuelven: no se
-  // guardan en el disco de quien fue de visita ni se quedan en su menú.
+  // Which canvases belong to someone else. When the session ends they are
+  // given back: they are not saved to the disk of the visitor nor do they stay
+  // in their menu.
   const prestadosRef = useRefCanvas(null);   // { raiz, ids:Set }
   const avisoCorteRef = useRefCanvas(0);
-  // 'reconectando' mientras se intenta volver, null el resto del tiempo. Se
-  // pinta arriba: durante un corte hay que saber que lo que escribes no está
-  // llegando a nadie, o lo escribes igual y se pierde.
+  // 'reconectando' while trying to come back, null the rest of the time. It is
+  // painted at the top: during an outage you need to know that what you type
+  // isn't reaching anyone, or you type it anyway and it is lost.
   const [corte, setCorte] = useStateCanvas(null);
 
   const aplicaRemoto = useCallbackCanvas((ops) => {
     if (!ops || !ops.length) return;
-    // Un tablero que crea el anfitrión mientras estás dentro también es suyo:
-    // se apunta igual que los del volcado inicial, o al salir se quedaría aquí.
+    // A board the host creates while you're inside is also theirs: it is
+    // recorded the same way as those of the initial dump, or on leaving it
+    // would stay here.
     if (prestadosRef.current) {
       ops.forEach(op => { if (op.o === 'lienzo+' && op.c) prestadosRef.current.ids.add(op.c); });
     }
@@ -672,25 +682,25 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     skipHistory.current = true;
     _setCanvases(prev => {
       const next = window.OdiSync.aplica(prev, ops);
-      // Lo que llega del otro no debe volver a salir hacia él.
+      // What arrives from the other side must not go back out toward them.
       ultimoEnviadoRef.current = next;
       return next;
     });
   }, []);
 
-  // Envío: cada cambio local se compara con lo último enviado.
+  // Sending: each local change is compared with what was last sent.
   useEffectCanvas(() => {
     const s = sesionRef.current;
     if (!s) { ultimoEnviadoRef.current = canvases; return; }
     if (aplicandoRemotoRef.current) { aplicandoRemotoRef.current = false; return; }
     if (ultimoEnviadoRef.current === canvases) return;
 
-    // Solo lectura: el cambio se deshace en el sitio.
+    // Read-only: the change is undone on the spot.
     //
-    // El anfitrión ya tira lo que le llegue de un lector, así que dejarlo
-    // editar en su pantalla sería peor que impedírselo: vería su trabajo
-    // durante horas y no existiría para nadie más. Aquí vuelve atrás al
-    // instante, con un aviso que explica por qué.
+    // The host already discards whatever arrives from a reader, so letting them
+    // edit on their screen would be worse than preventing it: they would see
+    // their work for hours and it wouldn't exist for anyone else. Here it goes
+    // back instantly, with a notice that explains why.
     if (miRolRef.current === 'lector') {
       const previo = ultimoEnviadoRef.current;
       if (previo && previo !== canvases) {
@@ -709,24 +719,25 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       return;
     }
 
-    // Durante un arrastre se dejan pasar los cambios igual: son 50 bytes por
-    // fotograma y es justo lo que hace que el otro vea el nodo moverse.
+    // During a drag, changes are let through anyway: they are 50 bytes per
+    // frame and it is exactly what makes the other person see the node move.
     const ops = window.OdiSync.diff(ultimoEnviadoRef.current || {}, canvases);
     if (!ops.length) { ultimoEnviadoRef.current = canvases; return; }
 
-    // Lo que no llegó a nadie NO se da por enviado.
+    // What reached nobody is NOT counted as sent.
     //
-    // Antes se marcaba como enviado pasara lo que pasara, así que un cambio
-    // hecho en el medio segundo en que el canal aún no está abierto —o justo
-    // mientras se recupera— desaparecía para siempre: quedaba en la pantalla
-    // de quien lo hizo y en ninguna otra, y ya nada volvía a mencionarlo.
-    // Dejando la marca donde está, el siguiente cambio lo arrastra consigo.
+    // Before, it was marked as sent no matter what, so a change made in the
+    // half second when the channel isn't open yet —or right while it recovers—
+    // disappeared forever: it stayed on the screen of whoever made it and on no
+    // other, and nothing ever mentioned it again. By leaving the mark where it
+    // is, the next change carries it along.
     const llegaron = s.envia({ t: 'ops', ops }, null);
     if (llegaron > 0 || s.cuantos() === 0) ultimoEnviadoRef.current = canvases;
   }, [canvases]);
 
-  // El puntero se manda aparte y con cuentagotas: 20 veces por segundo basta
-  // para que se vea fluido, y así no se mezcla con los cambios de verdad.
+  // The pointer is sent separately and sparingly: 20 times per second is
+  // enough for it to look smooth, and that way it doesn't get mixed with the
+  // real changes.
   const ultimoCursorRef = useRefCanvas(0);
   const mandaCursor = useCallbackCanvas((clientX, clientY) => {
     const s = sesionRef.current;
@@ -758,9 +769,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     if (m.t === 'quienes') {
       const lista = m.lista || [];
       setParticipantes(lista);
-      // Y de paso, mi propio papel: si el anfitrión acaba de pasarme a lector
-      // (o al revés), hay que enterarse en el momento, no al intentar mover
-      // algo y ver que no se mueve.
+      // And while at it, my own role: if the host has just switched me to reader
+      // (or the other way around), I need to find out right away, not when
+      // trying to move something and seeing it doesn't move.
       const s = sesionRef.current;
       const yo = s ? lista.find(p => p.uid === s.miUid) : null;
       if (yo && yo.rol && yo.rol !== miRolRef.current) {
@@ -774,25 +785,25 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     }
 
     if (m.t === 'expulsado') {
-      // Se avisa ANTES de cortar, para que no parezca que se ha caído la red.
+      // The notice goes out BEFORE cutting, so it doesn't look like the network went down.
       showToastCanvas(window.t('El anfitrión te ha sacado de la sesión.', 'The host removed you from the session.'), 'error');
       desconectaSesion();
       return;
     }
 
     if (m.t === 'proyecto') {
-      // Quien acaba de entrar recibe el proyecto entero una sola vez y a
-      // partir de ahí solo los cambios.
+      // Whoever just joined receives the whole project once and from then on
+      // only the changes.
       //
-      // Se MEZCLA, no se sustituye: los lienzos que trae el anfitrión se
-      // añaden a los que ya tenía esta persona. Sustituir el estado entero le
-      // borraría del disco sus propios proyectos, porque este mismo estado es
-      // el que se guarda.
+      // It is MERGED, not replaced: the canvases the host brings are added to
+      // those this person already had. Replacing the whole state would delete
+      // their own projects from the disk, because this same state is what gets
+      // saved.
       aplicandoRemotoRef.current = true;
       skipHistory.current = true;
-      // Se apunta QUÉ es prestado, para poder devolverlo entero al terminar.
-      // Sin esta lista no había forma de distinguir sus lienzos de los míos, y
-      // por eso se quedaban aquí para siempre.
+      // WHAT is borrowed is recorded, so it can all be given back at the end.
+      // Without this list there was no way to tell their canvases from mine,
+      // and that is why they stayed here forever.
       const prestados = prestadosRef.current || { raiz: null, ids: new Set() };
       prestados.raiz = m.raiz || prestados.raiz;
       Object.keys(m.canvases || {}).forEach(id => prestados.ids.add(id));
@@ -802,10 +813,10 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         ultimoEnviadoRef.current = mezcla;
         return mezcla;
       });
-      // El proyecto del anfitrión entra en la lista de quien se une, marcado
-      // como prestado. Sin esto, sus lienzos quedaban sueltos en la memoria:
-      // al recargar no había forma de volver a ellos y la persona aterrizaba
-      // en su propio proyecto vacío sin entender qué había pasado.
+      // The host's project enters the list of whoever joins, marked as
+      // borrowed. Without this, their canvases were left loose in memory: on
+      // reload there was no way back to them and the person landed in their own
+      // empty project without understanding what had happened.
       if (m.raiz && setProjects) {
         setProjects(prev => {
           if (prev.some(p => p.id === m.raiz)) {
@@ -822,8 +833,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           }, ...prev];
         });
       }
-      // Y hay que ir a SU tablero: el invitado seguía mirando el suyo, que no
-      // existe en el proyecto del anfitrión, así que veía un lienzo vacío.
+      // And you have to go to THEIR board: the guest kept looking at their own,
+      // which doesn't exist in the host's project, so they saw an empty canvas.
       if (m.raiz) setStack([m.raiz]);
       showToastCanvas(window.t('Proyecto recibido del anfitrión.', 'Project received from the host.'));
       return;
@@ -836,22 +847,22 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
 
   const showToastCanvas = (msg, tipo) => { window.showToast && window.showToast(msg, tipo); };
 
-  // ── Markdown: llevarse el lienzo y traerse notas (src/markdown.js) ──
-  // Para Obsidian, Notion y cualquier editor que lea .md. Exportar baja un
-  // archivo (como la copia de seguridad: en el programa, Windows pregunta
-  // dónde guardarlo). Importar convierte cada .md en un nodo Documento.
+  // ── Markdown: take the canvas away and bring notes in (src/markdown.js) ──
+  // For Obsidian, Notion and any editor that reads .md. Export downloads a
+  // file (like the backup: in the program, Windows asks where to save it).
+  // Import converts each .md into a Document node.
   const importaMdRef = useRefCanvas(null);
-  // La ventana de exportar varios tableros en un PDF (src/ExportaProyecto.jsx).
+  // The window to export several boards into a PDF (src/ExportaProyecto.jsx).
   const [exportaVarios, setExportaVarios] = useStateCanvas(false);
-  // Etiquetas (src/Etiquetas.jsx): la que filtra el lienzo y el menú del
-  // filtro. Las de cada nodo se ponen en su panel de la barra de la izquierda.
-  // Varias a la vez, como casillas (pedido el 17/12): se ve un nodo si lleva
-  // CUALQUIERA de las elegidas.
+  // Tags (src/Etiquetas.jsx): the one that filters the canvas and the filter
+  // menu. Each node's own are set in its panel in the left bar.
+  // Several at once, as checkboxes (requested on 17/12): a node is shown if it
+  // carries ANY of the chosen ones.
   const [filtroEtiquetas, setFiltroEtiquetas] = useStateCanvas([]);
   const alternaFiltro = (t) => setFiltroEtiquetas(l => l.includes(t) ? l.filter(x => x !== t) : [...l, t]);
-  // Fotograma del vídeo (Reproductor.jsx lo saca y avisa): un nodo de imagen
-  // al lado del vídeo, unido a él con una flecha normal que lleva el segundo.
-  // Los de un mismo vídeo se apilan hacia abajo, como una tira para analizar.
+  // Video frame (Reproductor.jsx extracts it and reports): an image node
+  // next to the video, joined to it with a normal arrow that carries the
+  // second. Those of the same video stack downward, like a strip for analysis.
   useEffectCanvas(() => {
     const llega = (e) => {
       const d = e.detail || {};
@@ -885,7 +896,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     return () => window.removeEventListener('odi-fotograma-listo', llega);
   }, [currentId, lang]);
   const [menuEtiquetas, setMenuEtiquetas] = useStateCanvas(false);
-  // Clic derecho → Etiquetas… y Ctrl+Mayús+E: elegir el nodo y abrir su panel.
+  // Right click → Etiquetas… and Ctrl+Shift+E: choose the node and open its panel.
   const abreEtiquetas = (id) => {
     if (!id) return;
     setSelected(id);
@@ -897,7 +908,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     const proy = projects ? projects.find(p => p.id === projectId) : null;
     return pick(current.title) || pick(proy && proy.name) || 'Oddinote';
   };
-  // El tablero entero como imagen o PDF (src/exporta.js).
+  // The whole board as an image or PDF (src/exporta.js).
   const exportaTablero = async (formato) => {
     if (!window.OdiExporta || !surfaceRef.current) return;
     const titulo = window.pickLang(current.title, lang) || window.t('Tablero', 'Board');
@@ -947,15 +958,16 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     showToastCanvas(window.t(`Importados ${nuevos.length} documentos de Markdown`, `Imported ${nuevos.length} Markdown documents`));
   };
 
-  // ── Devolver lo prestado ──
+  // ── Giving back what was borrowed ──
   //
-  // Al terminar la sesión, el proyecto de la otra persona se va de aquí: de la
-  // pantalla, del menú y del disco. Antes se quedaba todo —sus notas, sus
-  // imágenes— y encima seguías DENTRO de él, mirando un lienzo que ya no se
-  // actualizaba y que no había forma de volver a conectar. Parecía tuyo y no
-  // lo era; al día siguiente seguía en el menú, muerto.
+  // When the session ends, the other person's project leaves here: from the
+  // screen, from the menu and from the disk. Before, everything stayed —their
+  // notes, their images— and on top of that you were still INSIDE it, looking
+  // at a canvas that no longer updated and that had no way to reconnect. It
+  // looked like yours and it wasn't; the next day it was still in the menu,
+  // dead.
   //
-  // Se te saca al menú, que es lo honesto: la visita se ha terminado.
+  // You are taken out to the menu, which is the honest thing: the visit is over.
   const sueltaPrestado = useCallbackCanvas((motivo) => {
     const prestado = prestadosRef.current;
     prestadosRef.current = null;
@@ -976,7 +988,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       'La sesión ha terminado. El proyecto era de la otra persona, así que no se queda aquí.',
       'The session ended. The project belonged to the other person, so it does not stay here.'
     ), 'error');
-    // Al menú: el lienzo que estabas viendo acaba de dejar de existir.
+    // To the menu: the canvas you were viewing has just ceased to exist.
     setTimeout(() => { onHome && onHome(); }, 60);
   }, [onHome, setProjects]);
 
@@ -985,14 +997,14 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     sesionRef.current = null;
     setParticipantes([]);
     setCursoresAjenos({});
-    // Fuera de la sala se vuelve a mandar en lo propio: quedarse en "lector"
-    // dejaría el lienzo de uno mismo bloqueado después de colgar.
+    // Outside the room, control returns to your own stuff: staying as "lector"
+    // would leave your own canvas locked after hanging up.
     miRolRef.current = 'editor';
     setMiRol('editor');
     setEnSala(null);
     setCorte(null);
-    // Salir por la puerta también devuelve lo prestado. Si no, bastaba con
-    // pulsar "Salir de la sesión" para quedarse el proyecto de otro.
+    // Leaving through the door also gives back what was borrowed. Otherwise
+    // pressing "Salir de la sesión" was enough to keep someone else's project.
     sueltaPrestado();
     if (s) await s.cierra();
   }, [sueltaPrestado]);
@@ -1005,16 +1017,16 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       onParticipantes: (lista) => setParticipantes(lista),
       onEstado: (estado, uid) => {
         if (estado === 'conectado') {
-          // "Alguien se ha unido" solo lo dice quien tiene la sala. Al invitado
-          // le salía al entrar ÉL, avisándole de su propia llegada.
+          // "Someone has joined" is only said by whoever holds the room. The guest
+          // got it when HE came in, announcing his own arrival to himself.
           setCorte(null);
           if (modo === 'abrir') showToastCanvas(window.t('Alguien se ha unido a la sesión.', 'Someone joined the session.'));
           return;
         }
 
         if (estado === 'reconectando') {
-          // Se avisa, pero sin gritar cada dos segundos: el aviso es para que
-          // no parezca que el programa se ha colgado, no para castigar.
+          // A notice goes out, but without shouting every two seconds: it is so
+          // it doesn't look like the program has hung, not to punish.
           setCorte('reconectando');
           const ahora = Date.now();
           if (ahora - avisoCorteRef.current > 8000) {
@@ -1024,16 +1036,17 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           return;
         }
 
-        // Fin del camino: o el anfitrión terminó la sesión, o después de varios
-        // intentos no se ha podido volver. En los dos casos la visita acabó.
+        // End of the road: either the host ended the session, or after several
+        // attempts it couldn't come back. In both cases the visit is over.
         if (estado === 'terminada' || estado === 'perdida') {
           setCorte(null);
           const razon = estado === 'terminada'
             ? window.t('El anfitrión ha terminado la sesión.', 'The host ended the session.')
             : window.t('No se pudo recuperar la conexión con el anfitrión.', 'Could not get the connection back to the host.');
-          // Primero se devuelve lo prestado (con el motivo de verdad) y luego
-          // se cuelga: al revés, colgar ya lo devuelve y el aviso saldría con
-          // el texto genérico, sin decir qué ha pasado.
+          // First what was borrowed is given back (with the real reason) and then
+          // we hang up: the other way around, hanging up already gives it back
+          // and the notice would show the generic text, without saying what
+          // happened.
           sueltaPrestado(razon);
           desconectaSesion();
           return;
@@ -1047,11 +1060,11 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         console.error('[SALA]', err);
         showToastCanvas(window.t('Error en la sesión en vivo: ' + err.message, 'Live session error: ' + err.message), 'error');
       },
-      // Lo que se le manda a quien entra: SOLO el proyecto compartido.
+      // What is sent to whoever joins: ONLY the shared project.
       //
-      // Antes se enviaba el estado entero, que incluye todos los demás
-      // proyectos de quien invita. Compartir un tablero no puede significar
-      // entregar el resto de tus cosas a quien tenga el código.
+      // Before, the whole state was sent, which includes all the other
+      // projects of the person inviting. Sharing a board cannot mean handing
+      // the rest of your things to whoever has the code.
       pideProyecto: () => {
         const todo = canvasesLiveRef.current;
         const solo = {};
@@ -1063,13 +1076,13 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         };
         visita(projectId);
         const proy = projects ? projects.find(p => p.id === projectId) : null;
-        // Este volcado es el punto de partida: a partir de aquí solo viajan
-        // las diferencias contra ÉL.
+        // This dump is the starting point: from here on only the differences
+        // against IT travel.
         //
-        // Sin esta línea, la marca de "lo último enviado" seguía siendo la de
-        // antes de que entrara nadie, y el primer cambio que hiciera el
-        // anfitrión —mover una nota— salía acompañado del proyecto entero
-        // otra vez, imágenes incluidas. Megas por cada empujón de ratón.
+        // Without this line, the "last sent" mark was still the one from
+        // before anyone joined, and the first change the host made —moving a
+        // note— went out accompanied by the whole project again, images
+        // included. Megabytes for each mouse nudge.
         ultimoEnviadoRef.current = todo;
         return {
           canvases: solo,
@@ -1082,8 +1095,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       ? await window.OdiRealtime.abreSala({ nombre, rol, callbacks })
       : await window.OdiRealtime.entraSala({ codigo, nombre, callbacks });
     sesionRef.current = s;
-    // Quien abre la sala manda en ella; quien entra empieza pudiendo editar y
-    // el anfitrión le dirá enseguida si en realidad viene de lector.
+    // Whoever opens the room rules it; whoever joins starts able to edit and
+    // the host will soon say if they actually come as a reader.
     miRolRef.current = 'editor';
     setMiRol('editor');
     setEnSala(s.esAnfitrion ? 'anfitrion' : 'invitado');
@@ -1092,8 +1105,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     return { codigo: s.codigo };
   }, [recibeMensaje, desconectaSesion, projectId]);
 
-  // El modal de compartir vive en app.jsx; se le deja aquí el mando, como ya
-  // se hace con otras piezas que necesitan hablar entre archivos.
+  // The share modal lives in app.jsx; control of it is left here, as is
+  // already done with other pieces that need to talk across files.
   useEffectCanvas(() => {
     window.__odiVivo = {
       conecta: conectaSesion,
@@ -1102,39 +1115,39 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       codigo: () => sesionRef.current && sesionRef.current.codigo,
       participantes: () => participantes,
       diagnostico: () => sesionRef.current && sesionRef.current.diagnostico(),
-      // Mando de la sala. Todo esto solo hace algo si esta es la máquina que
-      // la abrió; en la del invitado devuelve `false` y no pasa nada más.
+      // The room's control. All of this only does anything if this is the machine
+      // that opened it; on the guest's it returns `false` and nothing else happens.
       soyAnfitrion: () => !!(sesionRef.current && sesionRef.current.esAnfitrion),
       miUid: () => sesionRef.current && sesionRef.current.miUid,
       miRol: () => miRolRef.current,
       ponRol: (uid, r) => sesionRef.current && sesionRef.current.ponRol(uid, r),
       expulsa: (uid) => sesionRef.current && sesionRef.current.expulsa(uid),
-      // Papel que recibirá el PRÓXIMO que entre. Se decide antes de dar el
-      // código, que es el momento en que uno sabe a quién se lo está dando.
+      // Role the NEXT person to join will get. It is decided before handing out
+      // the code, which is the moment when you know who you are giving it to.
       rolNuevos: () => (sesionRef.current ? sesionRef.current.rolNuevos() : 'editor'),
       ponRolNuevos: (r) => sesionRef.current && sesionRef.current.ponRolNuevos(r),
     };
     return () => { delete window.__odiVivo; };
   }, [conectaSesion, desconectaSesion, participantes]);
 
-  // Al cerrar el lienzo, se cuelga.
+  // When the canvas is closed, we hang up.
   //
-  // Antes no: volver al menú desmontaba esta pantalla pero dejaba la sesión
-  // viva y sin dueño, escuchando en Firebase y contestando ofertas. Quien
-  // intentara entrar con ese código se conectaba a un fantasma que jamás le
-  // iba a mandar el proyecto — y lo veía como "me uní pero no pasa nada".
+  // Before, not so: going back to the menu unmounted this screen but left the
+  // session alive and ownerless, listening on Firebase and answering offers.
+  // Whoever tried to join with that code connected to a ghost that would never
+  // send them the project — and saw it as "I joined but nothing happens".
   //
-  // Efecto aparte y con lista de dependencias vacía a propósito: el de arriba
-  // se rehace cada vez que cambia la lista de participantes, y colgar ahí
-  // cortaría la sesión cada vez que entra alguien.
+  // A separate effect with an empty dependency list on purpose: the one above
+  // is redone every time the participant list changes, and hanging up there
+  // would cut the session every time someone joins.
   useEffectCanvas(() => () => {
     const s = sesionRef.current;
     sesionRef.current = null;
     if (s) { try { s.cierra(); } catch (e) {} }
   }, []);
 
-  // Un cursor que lleva diez segundos sin moverse es alguien que se fue sin
-  // avisar (cerró el portátil, se cayó el wifi): se retira solo.
+  // A cursor that hasn't moved for ten seconds is someone who left without
+  // notice (closed the laptop, the wifi dropped): it removes itself.
   useEffectCanvas(() => {
     if (!Object.keys(cursoresAjenos).length) return;
     const t = setInterval(() => {
@@ -1166,23 +1179,23 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   }, [currentId]);
 
   const [pan, setPan] = useStateCanvas({ x: 40, y: 20 });
-  // Barra espaciadora: mientras está pulsada, arrastrar mueve el lienzo, como
-  // el botón central. En una ref además del estado porque quien la consulta son
-  // controladores de ratón, que no se vuelven a crear en cada render.
+  // Space bar: while it is pressed, dragging moves the canvas, like the middle
+  // button. In a ref as well as in state because those who query it are mouse
+  // handlers, which are not recreated on every render.
   const espacioRef = useRefCanvas(false);
   const [espacio, setEspacio] = useStateCanvas(false);
   const [paneando, setPaneando] = useStateCanvas(false);
-  // En un móvil, al 100% una nota corriente (300px) ocupa el 80% del ancho y
-  // no ves nada alrededor. Los lienzos sin cámara guardada se abren más
-  // alejados para tener contexto; acercar es un pellizco.
+  // On a phone, at 100% an ordinary note (300px) takes up 80% of the width and
+  // you can't see anything around it. Canvases without a saved camera open
+  // zoomed out to give context; zooming in is a pinch.
   const [scale, setScale] = useStateCanvas(defaultScale);
   const [showBgSelector, setShowBgSelector] = useStateCanvas(false);
-  // Nodo sobre el que caería la flecha que se está arrastrando ahora mismo.
+  // Node the arrow being dragged right now would land on.
   const [linkTargetId, setLinkTargetId] = useStateCanvas(null);
-  // Al crear una nota, el escritorio abre el editor de una. En el móvil eso
-  // encadenaba tres cosas de golpe (nodo nuevo + salto de zoom + teclado) y
-  // era justo lo que se sentía descontrolado: ahora se crea seleccionada y se
-  // entra a escribir con un toque doble, cuando tú quieras.
+  // When creating a note, the desktop opens the editor right away. On the
+  // phone that chained three things at once (new node + zoom jump + keyboard)
+  // and it was exactly what felt out of control: now it is created selected
+  // and you start writing with a double tap, whenever you want.
   const skipAutoEdit = () => !!(window.odiIsMobile && window.odiIsMobile());
   const [windowSize, setWindowSize] = useStateCanvas({ w: window.innerWidth, h: window.innerHeight });
   useEffectCanvas(() => {
@@ -1203,22 +1216,22 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
 
   const camaraForzadaRef = useRefCanvas(null);
   // Load saved camera when currentId changes
-  // Antes de pintar (useLayoutEffect): con useEffect se pintaba UN fotograma
-  // el tablero nuevo con la cámara del anterior y luego saltaba. Se notaba
-  // sobre todo al cambiar de panel en la pantalla dividida («hace un brinco»).
+  // Before painting (useLayoutEffect): with useEffect, ONE frame was painted
+  // with the new board using the previous camera and then it jumped. It was
+  // especially noticeable when switching panels in split screen ("it jumps").
   React.useLayoutEffect(() => {
     setCroppingId(null);
     const saved = canvases[currentId];
-    // Al pasar a editar un panel de la pantalla dividida, lo que ese panel
-    // enseñaba (activaPanel).
+    // When switching to edit a split-screen panel, what that panel was
+    // showing (activaPanel).
     const forzada = camaraForzadaRef.current;
     camaraForzadaRef.current = null;
     if (forzada && forzada.cid === currentId) {
       setPan(forzada.pan);
       setScale(forzada.scale);
     } else if (saved && saved.pan && saved.scale !== undefined) {
-      // Si el lienzo ya tiene cámara guardada se respeta tal cual, también en
-      // móvil: es el zoom que el usuario dejó puesto.
+      // If the canvas already has a saved camera it is respected as is, also on
+      // mobile: it is the zoom the user left set.
       setPan(saved.pan);
       setScale(saved.scale);
     } else {
@@ -1284,22 +1297,22 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   const [selectedConn, setSelectedConn] = useStateCanvas(null);
   const [connLabelOpen, setConnLabelOpen] = useStateCanvas(false); // connector label input open
   const [editing, setEditing] = useStateCanvas(null);
-  // Qué nodo está abierto para escribir, consultable desde un controlador de
-  // teclado (que no se vuelve a crear en cada render).
+  // Which node is open for typing, queryable from a keyboard handler (which
+  // is not recreated on every render).
   const editingRef = useRefCanvas(null);
   editingRef.current = editing;
   const [captionFocusId, setCaptionFocusId] = useStateCanvas(null); // node whose rich caption ("leyenda") is focused
   const [zOrder, setZOrder] = useStateCanvas([]); // node ids in the order they were last touched (last = top layer)
   const [search, setSearch] = useStateCanvas('');
 
-  // ── El buscador del lienzo, plegado en el móvil ──
+  // ── The canvas search, folded on mobile ──
   //
-  // En un teléfono la barra ocupaba todo el ancho de arriba a todas horas, para
-  // algo que se usa de vez en cuando. Plegada es solo una lupa; se toca y se
-  // abre, se toca fuera (o la lupa otra vez) y se cierra, como en Windows.
+  // On a phone the bar took up the whole top width at all times, for something
+  // used once in a while. Folded it is just a magnifier; you tap it and it
+  // opens, you tap outside (or the magnifier again) and it closes, as in Windows.
   //
-  // En el escritorio no cambia nada: allí sobra sitio y tenerla siempre a la
-  // vista es lo que hace que se use.
+  // On desktop nothing changes: there is plenty of room and having it always
+  // in view is what gets it used.
   const [buscadorAbierto, setBuscadorAbierto] = useStateCanvas(false);
   const buscadorRef = useRefCanvas(null);
   const buscadorInputRef = useRefCanvas(null);
@@ -1307,8 +1320,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   useEffectCanvas(() => {
     if (!buscadorAbierto) return;
     if (buscadorInputRef.current) buscadorInputRef.current.focus();
-    // Tocar fuera lo cierra. En captura, para enterarse aunque quien reciba el
-    // toque lo detenga (el lienzo para de propagar casi todo).
+    // Tapping outside closes it. In capture, to find out even if whoever
+    // receives the tap stops it (the canvas stops propagating almost everything).
     const fuera = (e) => {
       if (buscadorRef.current && !buscadorRef.current.contains(e.target)) setBuscadorAbierto(false);
     };
@@ -1334,19 +1347,19 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   // undo stack
   const [history, setHistory] = useStateCanvas([]);
   const [historyIdx, setHistoryIdx] = useStateCanvas(-1);
-  // El estado de verdad; para cambiarlo, setCroppingId (más abajo, tras
-  // updateItem), que además abre y ciñe la caja de la imagen.
+  // The real state; to change it, use setCroppingId (further down, after
+  // updateItem), which also opens and fits the image's box.
   const [croppingId, setCroppingIdEstado] = useStateCanvas(null);
   const croppingIdRef = useRefCanvas(null);
   croppingIdRef.current = croppingId;
 
-  // ── Modo dibujo ──
+  // ── Drawing mode ──
   //
-  // Funciona como el recorte de una imagen: un nodo entra en un modo propio,
-  // la barra de la izquierda cambia a sus herramientas y el resto del lienzo
-  // se aparta. La diferencia es que aquí se trabaja sobre una COPIA (la
-  // sesión): así "Descartar" es gratis y todo lo dibujado entra en el
-  // historial general como un solo paso al guardar.
+  // It works like cropping an image: a node enters its own mode, the left bar
+  // switches to its tools and the rest of the canvas steps aside. The
+  // difference is that here you work on a COPY (the session): so "Descartar"
+  // is free and everything drawn enters the general history as a single step
+  // on saving.
   const [drawingId, setDrawingId] = useStateCanvas(null);
   const [fogonazo, setFogonazo] = useStateCanvas(false);
   const [drawSession, setDrawSession] = useStateCanvas(null); // { strokes, past, future }
@@ -1354,9 +1367,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   const [drawColor, setDrawColor] = useStateCanvas('#E6544F');
   const [drawWidth, setDrawWidth] = useStateCanvas(4);
   const [drawPressureMode, setDrawPressureMode] = useStateCanvas('auto');
-  // El estabilizador (0 apagado … 3 fuerte): la «cuerda» de draw.js. Es una
-  // costumbre de quien dibuja (con ratón o con lápiz), así que se recuerda en
-  // el equipo y no va en el proyecto.
+  // The stabilizer (0 off … 3 strong): the "rope" of draw.js. It is a habit of
+  // whoever draws (with mouse or pen), so it is remembered on the machine and
+  // doesn't go in the project.
   const [drawEstabilizador, setDrawEstabilizadorEstado] = useStateCanvas(() => {
     try { const n = parseInt(localStorage.getItem('odinote.dibujo_estabilizador') || '0', 10); return n >= 0 && n <= 3 ? n : 0; } catch (e) { return 0; }
   });
@@ -1366,10 +1379,10 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   };
   const [selectedStrokeId, setSelectedStrokeId] = useStateCanvas(null);
 
-  // La cuadrícula: el imán y su paso (src/cuadricula.js, discusión 12 de
-  // GitHub). El estado repinta el fondo y el botón; la ref la leen los gestos,
-  // que viven en cierres hechos al pulsar y verían un valor viejo si se cambia
-  // a mitad de un arrastre (Ctrl+').
+  // The grid: the snap and its step (src/cuadricula.js, GitHub discussion 12).
+  // The state repaints the background and the button; the ref is read by the
+  // gestures, which live in closures made on press and would see a stale value
+  // if it were changed in the middle of a drag (Ctrl+').
   const [cuadricula, setCuadricula] = useStateCanvas(() => window.OdiCuadricula ? window.OdiCuadricula.lee() : { iman: false, paso: 22 });
   const cuadriculaRef = useRefCanvas(cuadricula);
   cuadriculaRef.current = cuadricula;
@@ -1380,8 +1393,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     window.addEventListener(C.EVENTO, al);
     return () => window.removeEventListener(C.EVENTO, al);
   }, []);
-  // ¿Pega este gesto? Con el imán encendido y sin Alt pulsado; nunca en el
-  // enlace para ver (ahí no se mueve nada, pero por si acaso).
+  // Does this gesture snap? With the snap on and Alt not pressed; never in the
+  // view-only link (nothing moves there, but just in case).
   const imanActivo = (ev) => !soloVer && !!window.OdiCuadricula && window.OdiCuadricula.activa(cuadriculaRef.current, ev);
   const pasoCuadricula = () => (cuadriculaRef.current && cuadriculaRef.current.paso) || 22;
   const alternaIman = () => {
@@ -1400,16 +1413,16 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   const skipHistory = useRefCanvas(false);
 
   const surfaceRef = useRefCanvas(null);
-  // Lo que mide lo mismo en pantalla a cualquier zoom (los tiradores, los
-  // puntos de conexión, el candado, el recorte, el ▶ del código) lee
-  // --handle-scale (crece hasta el triple al alejarse) y --handle-libre (la
-  // misma cuenta sin tope, para el tirador de girar y los del recorte; el zoom
-  // no baja del 20 %, así que nunca pasa de 5). Van EN LÍNEA en los
-  // contenedores de esos tiradores y no en la superficie: ahí las heredaban
-  // todos los elementos de todos los nodos, y cada paso del zoom recalculaba
-  // el estilo de la página entera (con 500 nodos, 38.000 elementos). Los
-  // nodos que llevan tiradores DENTRO de su contenido (columna, imagen,
-  // código) las llevan en su caja: ver TIPOS_CON_TIRADORES.
+  // What measures the same on screen at any zoom (the handles, the
+  // connection points, the lock, the crop, the ▶ of the code) reads
+  // --handle-scale (grows up to triple when zooming out) and --handle-libre
+  // (the same calculation without a cap, for the rotate handle and the crop
+  // ones; zoom doesn't go below 20 %, so it never exceeds 5). They go INLINE on
+  // the containers of those handles and not on the surface: there they were
+  // inherited by every element of every node, and each zoom step recalculated
+  // the style of the entire page (with 500 nodes, 38,000 elements). The nodes
+  // that carry handles INSIDE their content (column, image, code) carry them
+  // on their box: see TIPOS_CON_TIRADORES.
   const varsTiradoresRef = useRefCanvas({});
   const ctxMenuRef = useRefCanvas(null); // right-click menu element (for edge-flip positioning)
   const pasteIntRef = useRefCanvas(null);
@@ -1431,43 +1444,43 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   }, []);
 
   // ───── History ─────
-  // Última instantánea registrada: evita guardar estados idénticos (los
-  // micro-ajustes automáticos, como recalcular la altura de una nota, producían
-  // entradas invisibles y hacían que Ctrl+Z "no hiciera nada" visible).
+  // Last recorded snapshot: avoids saving identical states (automatic
+  // micro-adjustments, such as recalculating a note's height, produced
+  // invisible entries and made Ctrl+Z "do nothing" visibly).
   const lastSnapRef = useRefCanvas(null);
   const historyTimerRef = useRefCanvas(null);
 
-  // Espejos en refs para poder leer/actualizar el historial de forma síncrona
+  // Mirrors in refs to be able to read/update the history synchronously
   const historyRef = useRefCanvas([]);
   const historyIdxRef = useRefCanvas(-1);
   historyRef.current = history;
   historyIdxRef.current = historyIdx;
-  // Estado vivo del lienzo (evita leer datos obsoletos desde un closure viejo)
+  // Live canvas state (avoids reading stale data from an old closure)
   const canvasesLiveRef = useRefCanvas(canvases);
   canvasesLiveRef.current = canvases;
 
-  // ── El deshacer ──
+  // ── Undo ──
   //
-  // Quien probó la 1.2.0 lo dijo claro: Ctrl+Z deshacía «lo más mínimo», y a
-  // veces parecía no hacer nada. Dos causas:
+  // Someone who tried 1.2.0 said it clearly: Ctrl+Z undid "the tiniest thing",
+  // and sometimes seemed to do nothing. Two causes:
   //
-  //  · Pasos invisibles. La instantánea llevaba los campos del momento
-  //    (_new, _dragging…) y los ajustes automáticos (la altura que se pone sola
-  //    una nota al escribir) entraban como pasos propios: el primer Ctrl+Z
-  //    deshacía eso, que no se ve, y parecía que no funcionaba. Ahora la
-  //    instantánea va sin los campos del momento (sinMomento), y lo que toca
-  //    los mismos nodos va al mismo paso (abajo).
-  //  · Pasos diminutos. Cada pausa de medio segundo era un paso: una frase eran
-  //    seis Ctrl+Z. Ahora los cambios a LOS MISMOS NODOS sin una pausa de más de
-  //    1,5 s se juntan en un paso: lo que escribes de corrido se deshace de una
-  //    vez. Tocar otro nodo siempre empieza un paso nuevo.
+  //  · Invisible steps. The snapshot carried the transient fields (_new,
+  //    _dragging…) and the automatic adjustments (the height a note sets for
+  //    itself while typing) entered as steps of their own: the first Ctrl+Z
+  //    undid that, which can't be seen, and it seemed not to work. Now the
+  //    snapshot goes without the transient fields (sinMomento), and whatever
+  //    touches the same nodes goes into the same step (below).
+  //  · Tiny steps. Every half-second pause was a step: one sentence was six
+  //    Ctrl+Z. Now changes to THE SAME NODES without a pause longer than 1.5 s
+  //    are merged into one step: what you type in one go is undone at once.
+  //    Touching another node always starts a new step.
   const sinMomento = (k, v) => (k && k.charCodeAt(0) === 95 /* _ */ ? undefined : v);
   const instantanea = (obj) => JSON.stringify(obj, sinMomento);
-  // Cada paso guarda solo los lienzos de ESTE proyecto (su raíz y lo que se
-  // alcanza desde ella, también los tableros dentro de una columna). Antes
-  // guardaba todos los de todos los proyectos: con una bóveda normal, 1,3 MB y
-  // 17 ms por paso, y un Ctrl+Z podía devolver a su estado de antes otro
-  // proyecto que hubiera cambiado entre tanto (Drive, una sala en vivo).
+  // Each step saves only the canvases of THIS project (its root and whatever
+  // is reachable from it, also the boards inside a column). Before, it saved
+  // all of those of all projects: with a normal vault, 1.3 MB and 17 ms per
+  // step, and a Ctrl+Z could restore to its earlier state another project that
+  // had changed in the meantime (Drive, a live room).
   const lienzosDelProyecto = (todos) => {
     const out = {};
     const visita = (id) => {
@@ -1482,11 +1495,12 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     visita(projectId);
     return out;
   };
-  // Qué nodos (o flechas, o lienzos) cambiaron entre dos estados. Los nodos que
-  // no se tocan conservan su objeto, así que basta con comparar referencias.
-  // Las altas y bajas (nodos que aparecen o desaparecen) se marcan aparte: un
-  // paso que crea o borra nunca se junta con otro (crear una nota y escribir
-  // en ella son dos Ctrl+Z, no uno que se la lleve entera).
+  // Which nodes (or arrows, or canvases) changed between two states. Nodes
+  // that aren't touched keep their object, so comparing references is enough.
+  // Additions and removals (nodes appearing or disappearing) are marked
+  // separately: a step that creates or deletes never merges with another
+  // (creating a note and typing in it are two Ctrl+Z, not one that takes the
+  // whole note away).
   const queCambio = (antes, ahora) => {
     const ids = new Set();
     ids.altas = false;
@@ -1507,36 +1521,36 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     return ids;
   };
   const JUNTAR_MS = 1500;
-  // El estado del último paso guardado (para saber qué cambió desde él) y de
-  // qué trataba y cuándo cambió por última vez (para saber si juntar).
+  // The state of the last saved step (to know what changed since) and what it
+  // was about and when it last changed (to know whether to merge).
   const ultimoObjRef = useRefCanvas(null);
   const ultimoPasoRef = useRefCanvas(null);   // { ids, ultimoCambio } o null
   const primerCambioRef = useRefCanvas(0);
   const ultimoCambioRef = useRefCanvas(0);
-  const pendienteRef = useRefCanvas(null);    // lo que espera su pausa: { snap, obj }
-  // Los ajustes que la app hace sola justo después de deshacer, rehacer, abrir
-  // el lienzo o CREAR nodos (una nota que mide su altura al aparecer) NO son
-  // pasos: antes entraban como uno nuevo y además borraban el rehacer, así que
-  // Ctrl+Y no devolvía lo deshecho y el siguiente Ctrl+Z solo deshacía esa
-  // altura. Con una plantilla se veía clarísimo: el primer Ctrl+Z no hacía
-  // nada a la vista. Si no ha habido ni tecla ni clic desde entonces, se meten
-  // en el paso actual.
+  const pendienteRef = useRefCanvas(null);    // what is waiting for its pause: { snap, obj }
+  // The adjustments the app makes on its own right after undo, redo, opening
+  // the canvas or CREATING nodes (a note that measures its height on appearing)
+  // are NOT steps: before they entered as a new one and also wiped out redo, so
+  // Ctrl+Y didn't bring back what was undone and the next Ctrl+Z only undid
+  // that height. With a template it was crystal clear: the first Ctrl+Z did
+  // nothing visible. If there has been neither a key nor a click since then,
+  // they are put into the current step.
   const restauradoEnRef = useRefCanvas(Date.now());
   const ultimaEntradaRef = useRefCanvas(0);
   useEffectCanvas(() => {
     const apunta = () => { ultimaEntradaRef.current = Date.now(); };
-    // beforeinput también: el dictado, el teclado de la pantalla o pegar desde
-    // el menú escriben sin keydown, y lo escrito se colaba en el paso de crear
-    // la nota (Ctrl+Z dejaba la nota con lo primero que se escribió).
+    // beforeinput too: dictation, the on-screen keyboard or pasting from the
+    // menu write without keydown, and what was typed slipped into the step
+    // that created the note (Ctrl+Z left the note with the first thing typed).
     const EVENTOS = ['pointerdown', 'keydown', 'beforeinput'];
     EVENTOS.forEach(ev => document.addEventListener(ev, apunta, true));
     return () => EVENTOS.forEach(ev => document.removeEventListener(ev, apunta, true));
   }, []);
 
   const pushHistory = useCallbackCanvas((snap, obj) => {
-    if (lastSnapRef.current === snap) return; // sin cambios reales
-    // Ni un paso igual al que ya está en el historial: dos Ctrl+Z seguidos que
-    // no hacían nada (lo vio el bot tras crear un to-do y tras el candado).
+    if (lastSnapRef.current === snap) return; // no real changes
+    // Not a step equal to the one already in the history: two Ctrl+Z in a row
+    // that did nothing (seen by the bot after creating a to-do and after the lock).
     if (historyRef.current[historyIdxRef.current] === snap) { lastSnapRef.current = snap; if (obj) ultimoObjRef.current = obj; return; }
     const cambio = obj ? queCambio(ultimoObjRef.current, obj) : new Set();
     const ids = [...cambio].sort().join('|');
@@ -1549,8 +1563,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     if (obj) ultimoObjRef.current = obj;
     let cut;
     if (juntar) {
-      // El mismo paso, con lo último: Ctrl+Z vuelve a como estaba antes de
-      // empezar, no a medio escribir.
+      // The same step, with the latest: Ctrl+Z goes back to how it was before
+      // starting, not to half-typed.
       cut = historyRef.current.slice();
       cut[cut.length - 1] = snap;
     } else {
@@ -1558,7 +1572,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       cut.push(snap);
       if (cut.length > 50) cut.shift();
     }
-    // El primer estado (el de partida) nunca se junta con nada.
+    // The first state (the starting one) never merges with anything.
     ultimoPasoRef.current = cut.length > 1 ? { ids, soloModifica, ultimoCambio: ultimoCambioRef.current || Date.now() } : null;
     primerCambioRef.current = 0;
     historyRef.current = cut;
@@ -1567,28 +1581,28 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     setHistoryIdx(cut.length - 1);
   }, []);
 
-  // Los cambios se apuntan tras una pausa de medio segundo (y luego, si tocan
-  // lo mismo que el paso anterior sin pausa larga, se juntan con él).
+  // Changes are recorded after a half-second pause (and then, if they touch
+  // the same thing as the previous step without a long pause, they merge with it).
   useEffectCanvas(() => {
     if (skipHistory.current) { skipHistory.current = false; return; }
-    // Mientras se arrastra, se estira o se gira, cada fotograma cambia el
-    // estado, y la instantánea es un JSON de TODOS los lienzos (el bot midió
-    // 1,3 MB y 17 ms cada una): el arrastre de varios nodos iba a tirones solo
-    // por esto. Al soltar, el arrastre hace su cambio final y ese sí se apunta.
+    // While dragging, stretching or rotating, every frame changes the state,
+    // and the snapshot is a JSON of ALL the canvases (the bot measured 1.3 MB
+    // and 17 ms each): dragging several nodes stuttered just because of this.
+    // On release, the drag makes its final change and that one is recorded.
     if (document.body.classList.contains('odi-busy')) return;
     const obj = lienzosDelProyecto(canvases);
     const snap = instantanea(obj);
-    // La primera instantánea se guarda de inmediato (estado base del lienzo)
+    // The first snapshot is saved immediately (the canvas's base state)
     if (lastSnapRef.current === null) { pushHistory(snap, obj); return; }
     if (snap === lastSnapRef.current) {
-      // Ha vuelto a como estaba en el último paso (una altura que crece al
-      // elegir un nodo y vuelve al soltarlo): lo que esperaba su pausa ya no
-      // existe, y si se apuntaba dejaba un paso fantasma.
+      // It has gone back to how it was in the last step (a height that grows
+      // when choosing a node and returns when releasing it): what was waiting
+      // for its pause no longer exists, and recording it left a phantom step.
       if (historyTimerRef.current) { clearTimeout(historyTimerRef.current); historyTimerRef.current = null; pendienteRef.current = null; }
       return;
     }
     const ahora = Date.now();
-    // Un ajuste solo de la app tras deshacer/rehacer/abrir: al paso actual.
+    // An adjustment made only by the app after undo/redo/open: into the current step.
     if (ahora - restauradoEnRef.current < 1500 && ultimaEntradaRef.current < restauradoEnRef.current &&
         historyIdxRef.current >= 0 && !historyTimerRef.current) {
       const cut = historyRef.current.slice();
@@ -1599,19 +1613,19 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       setHistory(cut);
       return;
     }
-    // Crear o borrar nodos se apunta YA, como paso propio: con la pausa, una
-    // nota recién puesta y lo primero que se escribe en ella acababan en el
-    // mismo paso, y Ctrl+Z se llevaba la nota entera.
+    // Creating or deleting nodes is recorded RIGHT AWAY, as a step of its own:
+    // with the pause, a freshly placed note and the first thing typed in it
+    // ended up in the same step, and Ctrl+Z took the whole note away.
     if (queCambio(ultimoObjRef.current, obj).altas) {
       if (historyTimerRef.current) { clearTimeout(historyTimerRef.current); historyTimerRef.current = null; }
-      // Lo que estaba esperando su pausa va antes, en su propio paso.
+      // What was waiting for its pause goes first, in its own step.
       const pend = pendienteRef.current;
       pendienteRef.current = null;
       if (pend && pend.snap !== lastSnapRef.current) pushHistory(pend.snap, pend.obj);
       if (!primerCambioRef.current) primerCambioRef.current = ahora;
       ultimoCambioRef.current = ahora;
       pushHistory(snap, obj);
-      // Lo que se mida solo en el próximo segundo y medio, al mismo paso.
+      // What is measured only in the next second and a half, into the same step.
       restauradoEnRef.current = ahora;
       return;
     }
@@ -1635,16 +1649,16 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     historyIdxRef.current = idx;
     setHistoryIdx(idx);
     const obj = JSON.parse(snapStr);
-    // Tras deshacer o rehacer no se junta nada con ese paso: lo siguiente que
-    // se haga es un paso nuevo.
+    // After undo or redo nothing merges with that step: whatever is done next
+    // is a new step.
     ultimoObjRef.current = obj;
     ultimoPasoRef.current = null;
     primerCambioRef.current = 0;
     restauradoEnRef.current = Date.now();
-    // Dónde cambia algo. Si no es en el lienzo que se ve, se va allí: el bot
-    // vio que, dentro de un tablero, Ctrl+Z deshacía cosas del lienzo de fuera
-    // sin que se viera nada, y parecía que no hacía nada (o que borraba algo
-    // al azar).
+    // Where something changes. If it is not in the canvas being viewed, we go
+    // there: the bot saw that, inside a board, Ctrl+Z undid things in the outer
+    // canvas with nothing visible, and it seemed to do nothing (or to delete
+    // something at random).
     const antes = lienzosDelProyecto(canvasesLiveRef.current);
     const cambiados = Object.keys(Object.assign({}, antes, obj)).filter(id =>
       !antes[id] || !obj[id] || instantanea(antes[id]) !== instantanea(obj[id]));
@@ -1660,7 +1674,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       if (camino) setStack(camino);
     }
   };
-  // El camino de tableros desde la raíz del proyecto hasta un lienzo.
+  // The path of boards from the project's root down to a canvas.
   const caminoHasta = (lienzos, destino) => {
     const busca = (id, camino) => {
       if (id === destino) return camino;
@@ -1683,10 +1697,10 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   const undo = () => {
     if (historyTimerRef.current) { clearTimeout(historyTimerRef.current); historyTimerRef.current = null; }
     pendienteRef.current = null;
-    // Volcar los cambios aún no registrados (p. ej. lo que se acaba de escribir)
-    // para que este Ctrl+Z los pueda deshacer en lugar de perderse. También los
-    // que llegaron en silencio (una altura automática): sin esto, el Ctrl+Z
-    // gastaba su pulsación en deshacerlos, que no se ven.
+    // Flush changes not yet recorded (e.g. what was just typed) so this Ctrl+Z
+    // can undo them instead of losing them. Also those that arrived silently (an
+    // automatic height): without this, Ctrl+Z spent its keypress undoing them,
+    // which can't be seen.
     const vivo = lienzosDelProyecto(canvasesLiveRef.current);
     const live = instantanea(vivo);
     if (live !== lastSnapRef.current) {
@@ -1704,11 +1718,11 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     applySnapshot(historyIdxRef.current + 1);
   };
 
-  // ───── En el teléfono: dos dedos deshacen, tres rehacen ─────
-  // Un toque corto con dos dedos que no se mueven es «deshacer»; con tres,
-  // «rehacer», como en Procreate y las apps de dibujo del iPad. Si los dedos
-  // se mueven es un pellizco o un arrastre y no cuenta. Deshacer sigue arriba
-  // para quien no conozca el gesto.
+  // ───── On the phone: two fingers undo, three redo ─────
+  // A short tap with two fingers that don't move is "undo"; with three,
+  // "redo", as in Procreate and the iPad's drawing apps. If the fingers move
+  // it is a pinch or a drag and doesn't count. Undo stays at the top for those
+  // who don't know the gesture.
   const gestosRef = useRefCanvas({});
   gestosRef.current = { undo, redo };
   useEffectCanvas(() => {
@@ -1777,9 +1791,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     return () => clearTimeout(t);
   }, [current?.items, currentId]);
 
-  // Los nodos van memorizados y no se pintan otra vez con cada paso del zoom:
-  // el que necesite saberlo (la galería, para pedir sus miniaturas al tamaño
-  // de la pantalla) escucha este aviso.
+  // The nodes are memoized and are not painted again on every zoom step:
+  // whoever needs to know (the gallery, to request its thumbnails at screen
+  // size) listens to this notice.
   useEffectCanvas(() => {
     window.odiZoomActual = scale;
     window.dispatchEvent(new CustomEvent('odi-zoom', { detail: scale }));
@@ -1814,10 +1828,10 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         const my = e.clientY - rect.top;
         const delta = -e.deltaY * 0.0015;
         setScale(s => {
-          // El zoom se redondea a pasos de 0,05, pero lo que pide la rueda se
-          // va sumando sin redondear: el pellizco de un panel táctil manda
-          // pasos tan pequeños (deltaY de 4 o 10) que, redondeado cada uno por
-          // su cuenta, a 100 % se quedaba siempre en 100 % (lo vio el bot).
+          // The zoom is rounded to steps of 0.05, but what the wheel asks for is
+          // accumulated without rounding: a trackpad's pinch sends such tiny
+          // steps (deltaY of 4 or 10) that, rounded each on its own, at 100 %
+          // it always stayed at 100 % (seen by the bot).
           const base = (zoomCrudo != null && Math.abs(Math.round(zoomCrudo * 20) / 20 - s) < 1e-6) ? zoomCrudo : s;
           const raw = Math.min(2.5, Math.max(0.2, base * (1 + delta)));
           zoomCrudo = raw;
@@ -1833,9 +1847,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     };
     el.addEventListener('wheel', onWheel, { passive: false });
 
-    // Red de seguridad: si algo (foco por teclado, scrollIntoView, etc.) desplaza
-    // el canvas o sus ancestros, lo devolvemos a 0 para que nada "suba" la interfaz
-    // ni descuadre las coordenadas del zoom/paneo.
+    // Safety net: if something (keyboard focus, scrollIntoView, etc.) scrolls
+    // the canvas or its ancestors, we reset it to 0 so nothing "moves" the
+    // interface up or throws off the zoom/pan coordinates.
     const resetScroll = () => {
       let node = el;
       while (node) {
@@ -1854,8 +1868,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     };
   }, []);
 
-  // Quién enlaza al nodo seleccionado. Se recalcula solo al cambiar la
-  // selección o el contenido, no en cada render: recorre todos los proyectos.
+  // Who links to the selected node. It is only recalculated when the
+  // selection or the content changes, not on every render: it walks all the
+  // projects.
   const backlinksForSelected = useMemoCanvas(() => {
     if (!selected || !window.OdiLinks) return [];
     try {
@@ -1865,25 +1880,25 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     } catch (e) { return []; }
   }, [selected, canvases, projects, lang]);
 
-  // ───── Salto desde el buscador global ─────
-  // Baja por la cadena de tableros hasta el lienzo del resultado, centra el
-  // nodo y lo resalta un momento. Sin esto, encontrar algo enterrado a cuatro
-  // niveles no serviría de nada: sabrías dónde está pero no cómo llegar.
+  // ───── Jump from the global search ─────
+  // Descends the chain of boards down to the result's canvas, centers the node
+  // and highlights it for a moment. Without this, finding something buried four
+  // levels deep would be useless: you'd know where it is but not how to get there.
   const [jumpHighlight, setJumpHighlight] = useStateCanvas(null);
   useEffectCanvas(() => {
     if (!jumpTarget || jumpTarget.projectId !== projectId) return;
     const trail = (jumpTarget.trailIds && jumpTarget.trailIds.length)
       ? jumpTarget.trailIds
       : [projectId];
-    // Si el salto salió de un enlace dentro de un documento, hay que cerrarlo:
-    // si no, la vista viaja por detrás y el documento sigue tapándola, así que
-    // parece que no ha pasado nada.
+    // If the jump came from a link inside a document, it has to be closed:
+    // otherwise the view travels behind and the document keeps covering it, so
+    // it looks like nothing happened.
     setDocOpen(null);
     setFileOpen(null);
     setStack(trail);
 
-    // Un respiro para que el lienzo destino ya esté montado y medido antes de
-    // calcular dónde está el nodo.
+    // A breather so the destination canvas is already mounted and measured
+    // before calculating where the node is.
     const t = setTimeout(() => {
       const canvas = canvases[jumpTarget.canvasId];
       const item = canvas && (canvas.items || []).find(i => i.id === jumpTarget.itemId);
@@ -1902,10 +1917,10 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       }
       setJumpHighlight(jumpTarget.itemId);
 
-      // Tras mover la cámara de golpe, el navegador reutiliza la imagen que ya
-      // tenía rasterizada de la capa transformada y se ve borrosa hasta que
-      // algo la obliga a repintar (por eso se arreglaba al mover el lienzo a
-      // mano). Este empujón de una milésima la fuerza a redibujarse nítida.
+      // After moving the camera abruptly, the browser reuses the image it had
+      // already rasterized of the transformed layer and it looks blurry until
+      // something forces a repaint (that's why it got fixed by moving the canvas
+      // by hand). This one-thousandth nudge forces it to redraw sharply.
       if (el) {
         el.style.willChange = 'transform';
         requestAnimationFrame(() => {
@@ -1918,12 +1933,12 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     return () => { clearTimeout(t); clearTimeout(clear); };
   }, [jumpTarget && jumpTarget.nonce]);
 
-  // ───── Gestos táctiles del lienzo ─────
-  // touch.js traduce un dedo a eventos de ratón para todo lo demás (arrastrar
-  // nodos, tiradores, conectores…), pero se aparta del lienzo vacío: aquí un
-  // dedo significa PANEAR. Dibujar una marquesina con el dedo sería inútil y
-  // dejaría el lienzo inmóvil, que es justo lo que hace difícil usarlo en el
-  // móvil hoy. Dos dedos = zoom de pellizco, como en cualquier mapa.
+  // ───── Touch gestures on the canvas ─────
+  // touch.js translates a finger into mouse events for everything else
+  // (dragging nodes, handles, connectors…), but it steps aside on the empty
+  // canvas: here a finger means PAN. Drawing a marquee with a finger would be
+  // useless and would leave the canvas immobile, which is exactly what makes
+  // it hard to use on mobile today. Two fingers = pinch zoom, as in any map.
   useEffectCanvas(() => {
     const el = surfaceRef.current;
     if (!el) return;
@@ -1932,11 +1947,11 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     let start = null;
     let moved = false;
     let longPress = null;
-    let ultimo = null;    // dónde va el dedo mientras se dibuja el recuadro
+    let ultimo = null;    // where the finger is while the box is drawn
 
-    // El recuadro de selección lo lleva el mismo código que el del ratón
-    // (onSurfaceMouseDown y sus mousemove/mouseup en window): aquí solo se le
-    // mandan esos mismos eventos con la posición del dedo.
+    // The selection box is driven by the same code as the mouse one
+    // (onSurfaceMouseDown and its mousemove/mouseup on window): here it is just
+    // sent those same events with the finger's position.
     const raton = (tipo, x, y, destino) => (destino || window).dispatchEvent(new MouseEvent(tipo, {
       bubbles: true, cancelable: true, view: window, clientX: x, clientY: y,
       button: 0, buttons: tipo === 'mouseup' ? 0 : 1, detail: 1,
@@ -1992,11 +2007,11 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       start = { x: t.clientX, y: t.clientY, pan: { ...panRef.current }, target };
       if (e.cancelable) e.preventDefault();
 
-      // Mantener pulsado sobre el lienzo vacío empieza un recuadro de
-      // selección: se arrastra el dedo y quedan elegidos los nodos de dentro,
-      // como al arrastrar con el ratón en el escritorio. Antes abría el menú
-      // de crear nodo (el clic derecho del escritorio), y el usuario lo quería
-      // para elegir varios: crear ya está en la barra de abajo.
+      // Long-pressing on the empty canvas starts a selection box: the finger is
+      // dragged and the nodes inside get chosen, like dragging with the mouse
+      // on desktop. Before, it opened the create-node menu (the desktop right
+      // click), and users wanted it for choosing several: creating is already
+      // in the bottom bar.
       const px = t.clientX, py = t.clientY;
       clearLong();
       longPress = setTimeout(() => {
@@ -2025,8 +2040,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         const rect = el.getBoundingClientRect();
         const factor = (gap(a, b) || 1) / start.gap;
         const ns = Math.min(2.5, Math.max(0.2, start.scale * factor));
-        // El punto del lienzo bajo el centro del pellizco debe quedarse quieto,
-        // y además el centro puede desplazarse: eso panea mientras se hace zoom.
+        // The canvas point under the pinch's center must stay still, and the
+        // center can also shift: that pans while zooming.
         const mx = (a.clientX + b.clientX) / 2 - rect.left;
         const my = (a.clientY + b.clientY) / 2 - rect.top;
         setScale(ns);
@@ -2056,7 +2071,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         return;
       }
       if (mode === 'pinch') {
-        // Al soltar un dedo, el zoom termina; el que queda no debe dar un salto.
+        // When one finger is lifted, the zoom ends; the remaining one must not jump.
         if (e.touches.length === 1) {
           mode = 'pan';
           moved = true;
@@ -2068,9 +2083,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         return;
       }
       if (e.touches.length === 0) {
-        // Toque limpio sobre el lienzo vacío: en escritorio esto es un clic que
-        // deselecciona y cierra el editor abierto. Como aquí bloqueamos los
-        // eventos de compatibilidad para poder panear, lo emitimos a mano.
+        // Clean tap on the empty canvas: on desktop this is a click that
+        // deselects and closes the open editor. Since here we block the
+        // compatibility events in order to pan, we emit it by hand.
         if (mode === 'pan' && !moved && start && start.target) {
           const t = e.changedTouches[0];
           const init = {
@@ -2099,14 +2114,14 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     };
   }, []);
 
-  // ───── Editar texto en móvil sin que el navegador secuestre el zoom ─────
-  // Al enfocar un texto diminuto (el lienzo suele estar al 50%, o sea letra de
-  // ~6px), el navegador móvil hace SU propio zoom para que se vea el cursor.
-  // Ese zoom es del navegador, no del lienzo: los botones − / + no lo
-  // deshacen y el usuario se queda encerrado. Adelantándonos y acercando
-  // nosotros a 100%, el texto ya es legible y el navegador no interviene; y si
-  // aun así lo hiciera, se puede salir con un pellizco (por eso el viewport ya
-  // no lleva user-scalable=no).
+  // ───── Editing text on mobile without the browser hijacking the zoom ─────
+  // When focusing on tiny text (the canvas is usually at 50%, i.e. ~6px font),
+  // the mobile browser does ITS OWN zoom so the cursor is visible. That zoom
+  // belongs to the browser, not the canvas: the − / + buttons don't undo it and
+  // the user is left trapped. By getting ahead of it and zooming in ourselves
+  // to 100%, the text is already readable and the browser doesn't intervene;
+  // and if it did anyway, you can get out with a pinch (that's why the
+  // viewport no longer carries user-scalable=no).
   useEffectCanvas(() => {
     if (!editing) return;
     if (!(window.odiIsMobile && window.odiIsMobile())) return;
@@ -2117,20 +2132,20 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     const def = defaultDims(item.type);
     const w = item.w !== undefined ? item.w : def.w;
     const h = item.h !== undefined ? item.h : def.h;
-    // El raíl de herramientas flota sobre el borde derecho, así que el ancho
-    // realmente visible es menor: si no lo descontamos, el nodo que estás
-    // escribiendo se mete por debajo del raíl.
+    // The tool rail floats over the right edge, so the really visible width is
+    // smaller: if we don't discount it, the node you are typing in slips under
+    // the rail.
     const RAIL = 76;
     const visibleW = rect.width - RAIL;
-    // Acercamos lo justo para que el nodo quepa en ese ancho, nunca más del
-    // 100%: saltar siempre al 100% dejaba una nota pequeña comiéndose toda la
-    // pantalla. Y nunca alejamos, para no deshacer un zoom hecho a mano.
+    // We zoom in just enough for the node to fit in that width, never more
+    // than 100%: always jumping to 100% left a small note eating the whole
+    // screen. And we never zoom out, so as not to undo a manual zoom.
     const fit = Math.min(1, (visibleW - 16) / w);
     const ns = Math.max(scaleRef.current, fit);
-    if (ns <= scaleRef.current + 0.01) return; // ya se lee bien: no tocar la vista
+    if (ns <= scaleRef.current + 0.01) return; // it already reads well: don't touch the view
     setScale(ns);
-    // Un tercio de alto en vez de la mitad: el teclado se come la parte de
-    // abajo, así el nodo que se está editando queda por encima de él.
+    // A third of the height instead of half: the keyboard eats the bottom
+    // part, so the node being edited ends up above it.
     setPan({
       x: visibleW / 2 - (item.x + w / 2) * ns,
       y: rect.height * 0.32 - (item.y + h / 2) * ns,
@@ -2150,14 +2165,14 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                e.shiftKey === !!s.shift &&
                e.altKey === !!s.alt;
       };
-      // Con el visor de archivos o el editor de documentos abiertos, el lienzo
-      // no ejecuta NINGUNO de sus atajos: cada uno tiene los suyos y su propio
-      // Esc. Antes solo se comprobaba el visor, y por eso pulsar Suprimir en el
-      // documento mientras el foco no estaba dentro del texto —por ejemplo tras
-      // usar un botón de la barra— borraba el nodo entero del lienzo.
+      // With the file viewer or the document editor open, the canvas runs NONE of
+      // its shortcuts: each one has its own and its own Esc. Before, only the
+      // viewer was checked, and that is why pressing Delete in the document
+      // while the focus wasn't inside the text —for example after using a bar
+      // button— deleted the whole node from the canvas.
       if (fileOpen || docOpen) return;
-      // Mientras se dibuja, el lienzo cede el teclado al modo dibujo: aquí
-      // Ctrl+Z deshace trazos y Suprimir borra el trazo elegido, no el nodo.
+      // While drawing, the canvas yields the keyboard to drawing mode: here
+      // Ctrl+Z undoes strokes and Delete removes the chosen stroke, not the node.
       if (drawingId) {
         if (e.key === 'Escape') { e.preventDefault(); saveDrawing(); return; }
         if (matchShortcut(window.shortcuts.undo)) { e.preventDefault(); drawUndo(); return; }
@@ -2170,25 +2185,26 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       const inField = !isPasteInt && (tag === 'input' || tag === 'textarea' || e.target.isContentEditable);
       if (inField) {
         if (e.key === 'Escape') e.target.blur();
-        // Deshacer/Rehacer TAMBIÉN mientras se escribe dentro de un nodo: antes se
-        // salía aquí y Ctrl+Z solo llegaba al undo nativo del navegador, así que
-        // parecía que no funcionaba en las notas. Se desenfoca primero para que el
-        // contenido del editor se sincronice con el estado restaurado.
+        // Undo/Redo ALSO while typing inside a node: before, it bailed out here and
+        // Ctrl+Z only reached the browser's native undo, so it seemed not to work
+        // in notes. It is blurred first so the editor's content syncs with the
+        // restored state.
         if (matchShortcut(window.shortcuts.undo) || matchShortcut(window.shortcuts.redo)) {
           e.preventDefault();
           const isUndo = matchShortcut(window.shortcuts.undo);
           try { e.target.blur(); } catch (err) {}
           setEditing(null);
-          // Dos cuadros y no un setTimeout(0): al desenfocar, el nodo guarda lo
-          // que quedaba y React lo pinta después; deshacer antes de eso no
-          // veía lo último escrito.
+          // Two frames and not a setTimeout(0): on blur, the node saves what was
+          // left and React paints it afterward; undoing before that didn't see
+          // the last thing typed.
           requestAnimationFrame(() => requestAnimationFrame(() => { isUndo ? undo() : redo(); }));
         }
         return;
       }
-      // Tab fuera de un campo movía el foco a un nodo editable lejano y el navegador
-      // desplazaba el canvas para revelarlo (aunque overflow sea hidden, el foco sí
-      // desplaza). Eso subía la interfaz y descuadraba el zoom al cursor. Lo anulamos.
+      // Tab outside a field moved focus to a distant editable node and the
+      // browser scrolled the canvas to reveal it (even if overflow is hidden,
+      // focus does scroll). That moved the interface up and threw off the zoom
+      // to the cursor. We cancel it.
       if (e.key === 'Tab') { e.preventDefault(); return; }
       if (e.key === 'Escape') {
         setActiveTool(null); setSelected(null); setSelectedIds([]); setSelectedConn(null);
@@ -2225,7 +2241,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         e.preventDefault();
         if (selectedIds.length > 1) {
           // Delete all multi-selected items in a single state update.
-          // Los bloqueados se quedan (y sus flechas con ellos).
+          // Locked ones stay (and their arrows with them).
           const fuera = current.items.filter(it => selectedIds.includes(it.id) && !it.bloqueado).map(it => it.id);
           if (fuera.length < selectedIds.length) avisaBloqueado();
           if (!fuera.length) return;
@@ -2259,8 +2275,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       }
       if (matchShortcut(window.shortcuts.undo)) { e.preventDefault(); undo(); }
       if (matchShortcut(window.shortcuts.redo)) { e.preventDefault(); redo(); }
-      // Agrupar y desagrupar (Ctrl+G, Ctrl+Shift+G) y el candado
-      // (Ctrl+Shift+L), como en los demás editores.
+      // Group and ungroup (Ctrl+G, Ctrl+Shift+G) and the lock
+      // (Ctrl+Shift+L), as in other editors.
       if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'g' || e.key === 'G')) {
         e.preventDefault();
         if (e.shiftKey) desagrupaSeleccion(); else agrupaSeleccion();
@@ -2270,23 +2286,23 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         if (selectedConn && !selected && !selectedIds.length) alternaBloqueoFlecha(selectedConn);
         else alternaBloqueo();
       }
-      // Etiquetas del nodo elegido (Ctrl+Shift+E).
+      // Tags of the chosen node (Ctrl+Shift+E).
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && (e.key === 'e' || e.key === 'E') && selected && !soloVer) {
         e.preventDefault();
         abreEtiquetas(selected);
       }
-      // El imán de la cuadrícula (Ctrl+'), como en Excalidraw y tldraw. En el
-      // teclado español la ' está al lado del 0; se mira la letra y también la
-      // posición de la ' en el teclado inglés.
+      // The grid snap (Ctrl+'), as in Excalidraw and tldraw. On the Spanish
+      // keyboard the ' is next to the 0; both the letter and the position of
+      // the ' on the English keyboard are checked.
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === "'" || e.code === 'Quote')) {
         e.preventDefault();
         alternaIman();
       }
-      // Cortar/Copiar nodos desde el teclado. Los eventos nativos 'cut'/'copy' solo se
-      // disparan cuando el foco está en un elemento editable (el interceptor oculto);
-      // si un nodo roba el foco (botones, celdas, etc.) nunca llegan, por lo que Ctrl+X
-      // solo funcionaba con algunos nodos. preventDefault() cancela el evento nativo de
-      // portapapeles, así que esta ruta nunca se ejecuta dos veces.
+      // Cut/Copy nodes from the keyboard. The native 'cut'/'copy' events only
+      // fire when focus is on an editable element (the hidden interceptor);
+      // if a node steals focus (buttons, cells, etc.) they never arrive, so
+      // Ctrl+X only worked with some nodes. preventDefault() cancels the native
+      // clipboard event, so this path never runs twice.
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey &&
           (e.key === 'x' || e.key === 'X' || e.key === 'c' || e.key === 'C') && !docOpen) {
         const isCutKey = e.key === 'x' || e.key === 'X';
@@ -2315,7 +2331,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
               const c = prev[currentId];
               return { ...prev, [currentId]: {
                 ...c,
-                // Cortar copia también los bloqueados, pero no se los lleva.
+                // Cut also copies the locked ones, but doesn't take them away.
                 items: c.items.filter(it => !selectedItemIds.includes(it.id) || it.bloqueado),
                 connectors: (c.connectors || []).filter(co => !selectedItemIds.includes(co.id) && !selectedItemIds.includes(co.fromEnd?.itemId) && !selectedItemIds.includes(co.toEnd?.itemId)),
               }};
@@ -2330,13 +2346,14 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         document.querySelector('.mini-search input')?.focus();
       }
     };
-    // El botón del medio SOLO mueve la vista, se pulse donde se pulse dentro del
-    // lienzo: antes, encima de un nodo arrastraba el nodo (lo pidió el usuario
-    // así). Se intercepta en captura, antes que nadie, y se paran también el
-    // pointerdown (de él tiran la galería, los tiradores y las flechas) y el
-    // auxclick (que abriría los enlaces en otra ventana). Fuera del lienzo
-    // (Ajustes, el documento abierto…) el botón hace lo de siempre.
-    // También con el modo dibujo abierto: su capa va fuera del lienzo, encima.
+    // The middle button ONLY moves the view, wherever it is pressed inside the
+    // canvas: before, on top of a node it dragged the node (requested that way
+    // by users). It is intercepted in capture, before anyone else, and the
+    // pointerdown (which the gallery, the handles and the arrows rely on) and
+    // the auxclick (which would open links in another window) are also stopped.
+    // Outside the canvas (Settings, the open document…) the button does what it
+    // always did.
+    // Also with drawing mode open: its layer goes outside the canvas, on top.
     const enElLienzo = (e) => !!(e.target && ((surfaceRef.current && surfaceRef.current.contains(e.target)) || (e.target.closest && e.target.closest('.draw-layer'))) &&
       !(e.target.closest && e.target.closest('.modal, .doc-modal-overlay, .doc-modal-backdrop, .panel-color')));
     const onMouseDownCapture = (e) => {
@@ -2356,8 +2373,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       window.addEventListener('mousemove', onMove);
       window.addEventListener('mouseup', onUp);
     };
-    // Al pointerdown NO se le cancela lo de por defecto: entonces Chromium ya
-    // no manda el mousedown, que es de donde arranca el arrastre de la vista.
+    // The default action of pointerdown is NOT canceled: if it were, Chromium
+    // no longer sends the mousedown, which is where the view drag starts.
     const paraBotonCentral = (e) => {
       if (e.button !== 1 || !enElLienzo(e)) return;
       e.stopPropagation();
@@ -2396,12 +2413,12 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         currActive.tagName === 'TEXTAREA' || 
         currActive.isContentEditable
       );
-      // Con el dedo NO. Este div invisible existe solo para que Ctrl+V pegue
-      // una imagen en el nodo seleccionado; en un teléfono no hay Ctrl+V, y
-      // en cambio enfocar un contentEditable ABRE EL TECLADO. Como esto se
-      // ejecuta tras CADA cambio de selección, el teclado saltaba al tocar un
-      // nodo, al pulsar un botón de la barra o al borrar, y de paso el cambio
-      // de foco y el teclado moviendo la pantalla se comían el arrastre.
+      // Not with a finger. This invisible div exists only so Ctrl+V pastes an
+      // image into the selected node; on a phone there is no Ctrl+V, and
+      // focusing a contentEditable OPENS THE KEYBOARD. Since this runs after
+      // EVERY selection change, the keyboard popped up when tapping a node,
+      // pressing a bar button or deleting, and on top of that the focus change
+      // and the keyboard shifting the screen swallowed the drag.
       if (!currEditing && !window.odiLastInputWasTouch) {
         pasteIntRef.current?.focus();
       }
@@ -2527,8 +2544,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                 const base = parsedUrl.pathname.split('/').pop();
                 if (base && base.includes('.')) tentativeName = base;
               } catch(e) {}
-              // A la carpeta del proyecto, y guardada relativa a ella como lo
-              // demás (antes: al 'media' común, con la ruta entera).
+              // Into the project's folder, and saved relative to it like the rest
+              // (before: into the shared 'media', with the full path).
               const carpeta = window.odiCarpetaProyecto || null;
               window.electronAPI.downloadMediaToVault(vaultPath, imgUrl, tentativeName, carpeta)
                 .then(relativePath => {
@@ -2584,8 +2601,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       // Read drop coordinates in canvas space for creating a new node
       const pt = screenToCanvas(e.clientX, e.clientY);
 
-      // De dónde salió, para poder abrir su carpeta después. Ver
-      // window.rutaDeArchivo en items.jsx: en el navegador esto es null.
+      // Where it came from, so its folder can be opened later. See
+      // window.rutaDeArchivo in items.jsx: in the browser this is null.
       const rutaOrigen = window.rutaDeArchivo ? window.rutaDeArchivo(file) : null;
 
       if (isImg) {
@@ -2595,9 +2612,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           const img = new Image();
           img.onload = () => {
             const ratio = img.naturalWidth / img.naturalHeight;
-            // Soltar una imagen sobre un nodo de ARCHIVO lo convierte en nodo
-            // de imagen, igual que al elegirla desde el propio nodo: una
-            // imagen se mira, no se queda como una tarjeta con su nombre.
+            // Dropping an image onto a FILE node turns it into an image node,
+            // just like choosing it from the node itself: an image is looked
+            // at, it doesn't stay as a card with its name.
             if (targetItem && (targetItem.type === 'image' || targetItem.type === 'file')) {
               // Replace existing image
               const w = targetItem.w || 260;
@@ -2631,8 +2648,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         const fr = new FileReader();
         fr.onload = () => {
           const src = fr.result;
-          // Igual que con las imágenes: un audio soltado sobre un nodo de
-          // archivo lo convierte en nodo de audio, que es donde se escucha.
+          // Same as with images: an audio dropped onto a file node turns it
+          // into an audio node, which is where it gets listened to.
           if (targetItem && (targetItem.type === 'audio' || targetItem.type === 'file')) {
             // Replace existing audio
             const ext = (file.name.split('.').pop() || '').toLowerCase();
@@ -2664,8 +2681,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           if (targetItem && targetItem.type === 'file') {
             updateItem(targetId, { src, name: file.name, size: file.size, fileType: ext, rutaOrigen });
           } else {
-            // El nodo nace con la forma de lo que se ha soltado: un vídeo
-            // apaisado, un PDF de página. Ver formaDeArchivo en items.jsx.
+            // The node is born with the shape of what was dropped: a landscape
+            // video, a portrait PDF page. See formaDeArchivo in items.jsx.
             const forma = (window.formaDeArchivo && window.formaDeArchivo(ext)) || { w: 200, h: 190 };
             const w = forma.w, h = forma.h;
             const newItem = makeNewItem('file', pt.x - w / 2, pt.y - h / 2, w, h, lang);
@@ -2707,12 +2724,12 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       const items = cdata?.items;
       const types = cdata ? Array.from(cdata.types || []) : [];
 
-      // Pegar dibujando (una imagen de referencia para calcarla, sobre todo):
-      // lo pegado entra en el lienzo pero NO se selecciona. Antes se
-      // seleccionaba, la barra lateral cambiaba a la de la imagen y el modo
-      // dibujo se quedaba abierto sin sus botones, sin manera de guardar. Y al
-      // no tocarlo queda por debajo del dibujo (el orden de apilado sigue a lo
-      // último seleccionado), que es donde tiene que estar para pintar encima.
+      // Pasting while drawing (a reference image to trace, mostly): what is
+      // pasted enters the canvas but is NOT selected. Before, it was selected,
+      // the side bar switched to the image's and drawing mode stayed open
+      // without its buttons, with no way to save. And by not touching it, it
+      // stays below the drawing (stacking order follows the last selected),
+      // which is where it has to be to paint on top.
       const enDibujo = !!drawingId;
       const seleccionaPegado = (id) => { if (!enDibujo) setSelected(id); };
 
@@ -2739,9 +2756,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
 
         const idMap = {};
         const canvasDuplications = [];
-        // Lo pegado forma su propio grupo (si lo copiado lo era), no se mete en
-        // el del original. Y llega sin candado: un candado pegado se quedaría
-        // donde cae sin poder moverlo.
+        // What is pasted forms its own group (if what was copied was one), it is
+        // not merged into the original's. And it arrives without a lock: a
+        // pasted lock would stay where it lands with no way to move it.
         const gruposNuevos = {};
         const pastedItems = data.items.map(it => {
           const newId = `it-${Date.now()}-${Math.floor(Math.random()*99999)}-${Math.floor(Math.random()*99999)}`;
@@ -2797,7 +2814,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         });
 
         if (enDibujo) {
-          // Ver seleccionaPegado: dibujando, la selección es del dibujo.
+          // See seleccionaPegado: while drawing, the selection belongs to the drawing.
         } else if (pastedItems.length === 1) {
           setSelected(pastedItems[0].id);
           setSelectedIds([]);
@@ -2912,7 +2929,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         }
       };
 
-      // 1) Intentar leer JSON estructurado de Odinote síncronamente desde el portapapeles
+      // 1) Try to read Odinote's structured JSON synchronously from the clipboard
       let parsedOdiData = null;
       try {
         const text = cdata?.getData('text/plain');
@@ -2924,10 +2941,11 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         }
       } catch (err) {}
 
-      // OJO: aquí NO se usa window._odiCopiedData como respaldo. Antes se hacía y,
-      // al copiar algo de fuera (texto o imagen), se pegaba el último nodo copiado
-      // dentro de la app en lugar del contenido externo. El respaldo interno solo
-      // se usa al final, si el portapapeles no trae nada aprovechable.
+      // NOTE: window._odiCopiedData is NOT used here as a fallback. It used to
+      // be, and when copying something from outside (text or image), the last
+      // node copied inside the app was pasted instead of the external content.
+      // The internal fallback is only used at the end, if the clipboard brings
+      // nothing usable.
       if (parsedOdiData) {
         e.preventDefault();
         pasteData(parsedOdiData);
@@ -2961,7 +2979,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         return;
       }
 
-      // 5) Texto plano externo → crear una nota (o un enlace si es una URL)
+      // 5) External plain text → create a note (or a link if it is a URL)
       const plainText = (cdata.getData('text/plain') || '').trim();
       if (plainText) {
         e.preventDefault();
@@ -2969,10 +2987,10 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         const pt = screenToCanvas(m.x, m.y);
         const isUrl = /^https?:\/\/\S+$/i.test(plainText);
         const type = isUrl ? 'link' : 'note';
-        // Un enlace pegado nace con la altura de su vista previa (la misma que
-        // coge el nodo al escribirle la dirección, LinkItem): con la de un
-        // enlace vacío (74) la imagen y el título salían aplastados.
-        // Uno de YouTube, Spotify, SoundCloud o CodePen, con el de su tarjeta.
+        // A pasted link is born with the height of its preview (the same one the
+        // node takes when its address is typed, LinkItem): with that of an empty
+        // link (74) the image and title came out squashed.
+        // One from YouTube, Spotify, SoundCloud or CodePen, with its card's.
         const svPegado = isUrl && window.OdiIncrusta ? window.OdiIncrusta.servicio(plainText) : null;
         const def = svPegado ? svPegado.tamano : (isUrl ? { w: 400, h: 290 } : defaultDims(type));
         const newItem = makeNewItem(type, pt.x - def.w / 2, pt.y - def.h / 2, def.w, def.h, lang);
@@ -2980,7 +2998,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           newItem.url = plainText;
           newItem._grewForUrl = true;
         } else {
-          // Respetar los saltos de línea del texto copiado
+          // Respect the line breaks of the copied text
           const html = plainText
             .split(/\r?\n/)
             .map(line => `<p>${line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') || '<br>'}</p>`)
@@ -2996,7 +3014,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         return;
       }
 
-      // 6) El portapapeles no trae nada aprovechable → repetir la última copia interna
+      // 6) The clipboard brings nothing usable → repeat the last internal copy
       if (window._odiCopiedData) {
         e.preventDefault();
         pasteData(window._odiCopiedData);
@@ -3170,14 +3188,14 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     });
   };
 
-  // ── Entrar y salir del recorte (src/recorte-logica.js) ──
-  // Al entrar, la caja se abre a la foto entera con su forma de verdad; al
-  // salir, se ciñe a la parte elegida. Así la imagen no se queda deformada (lo
-  // vio el usuario). Entrar es silencioso (no es un cambio todavía) y salir es
-  // un paso normal del deshacer. Busca el nodo en todos los lienzos: si se
-  // cambia de tablero a mitad, la imagen de antes también se ciñe.
-  // Un nodo girado se queda como antes: mover su caja sin contar el giro lo
-  // descolocaría.
+  // ── Entering and leaving the crop (src/recorte-logica.js) ──
+  // On entering, the box opens to the whole photo with its real shape; on
+  // leaving, it fits to the chosen part. That way the image doesn't stay
+  // distorted (noticed by users). Entering is silent (it isn't a change yet)
+  // and leaving is a normal undo step. It looks for the node in all the
+  // canvases: if the board is switched midway, the earlier image is also fitted.
+  // A rotated node stays as before: moving its box without accounting for the
+  // rotation would misplace it.
   const cambiaCajaDe = (id, calcula, silencioso) => {
     const aplica = (prev) => {
       for (const cid of Object.keys(prev)) {
@@ -3201,9 +3219,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     croppingIdRef.current = id;
     setCroppingIdEstado(id);
   };
-  // Elegir otro nodo (o ninguno) mientras se recorta cierra el recorte: si no,
-  // la imagen se quedaba abierta a tamaño completo y con sus tiradores debajo
-  // de lo que se eligiera después.
+  // Choosing another node (or none) while cropping closes the crop: otherwise
+  // the image stayed open at full size with its handles beneath whatever was
+  // chosen afterward.
   useEffectCanvas(() => {
     if (croppingIdRef.current && selected !== croppingIdRef.current) setCroppingId(null);
   // eslint-disable-next-line
@@ -3227,19 +3245,19 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       const c = prev[currentId];
       return { ...prev, [currentId]: {
         ...c,
-        // Los codos de las flechas rectas ya se movieron con los nodos; al
-        // soltar no se "limpian": eso los recolocaba solos.
+        // The bends of straight arrows already moved with the nodes; on release they
+        // are not "cleaned": that repositioned them on their own.
         items: c.items.map(it => ids.includes(it.id) ? { ...it, _dragging: false } : it),
       }};
     });
   };
 
-  // ───── Modo dibujo ─────
+  // ───── Drawing mode ─────
   //
-  // Dentro del modo se trabaja en coordenadas del LIENZO, no del nodo: así se
-  // puede seguir dibujando fuera de la caja actual y la caja se ajusta sola al
-  // guardar. El nodo guarda los trazos en un espacio propio (vw × vh) para
-  // poder estirarse sin deformar los datos.
+  // Inside the mode you work in CANVAS coordinates, not the node's: that way
+  // you can keep drawing outside the current box and the box adjusts itself on
+  // saving. The node stores the strokes in its own space (vw × vh) so it can
+  // be stretched without distorting the data.
   const drawMovingRef = useRefCanvas(false);
 
   const strokesToCanvasSpace = (item) => {
@@ -3253,10 +3271,10 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   const enterDrawMode = (itemId) => {
     const it = (canvasesLiveRef.current[currentId].items || []).find(i => i.id === itemId);
     if (!it || it.type !== 'draw') return;
-    // La marca de "ábreme al nacer" se gasta AQUÍ, no al guardar. Se guarda en
-    // disco con el resto del nodo, así que si la sesión terminaba por un
-    // reinicio en vez de por Guardar, la marca sobrevivía y ese nodo volvía a
-    // robarle el modo dibujo al siguiente que se creara.
+    // The "open me on birth" mark is consumed HERE, not on saving. It is saved
+    // to disk with the rest of the node, so if the session ended by a restart
+    // instead of by Save, the mark survived and that node went on to steal
+    // drawing mode from the next one created.
     if (it._startDrawing) updateItemSilent(itemId, { _startDrawing: false });
     setSelected(itemId);
     setEditing(null);
@@ -3266,8 +3284,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     setDrawingId(itemId);
   };
 
-  // Cada cambio de la sesión guarda el estado anterior para el deshacer PROPIO
-  // del modo (los botones de la barra), que no toca el historial del lienzo.
+  // Each change of the session saves the previous state for the mode's OWN
+  // undo (the bar's buttons), which doesn't touch the canvas history.
   const applyDrawChange = (fn) => {
     setDrawSession(s => {
       if (!s) return s;
@@ -3285,9 +3303,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     return list.filter(s => s.id !== id);
   });
 
-  // La goma: borra un círculo de los trazos por cada punto por donde pasa
-  // (ver OdiDraw.eraseArea). Una pasada entera, de pulsar a soltar, es UN
-  // paso de deshacer; si no, cada movimiento del ratón sería uno.
+  // The eraser: removes a circle of the strokes at every point it passes over
+  // (see OdiDraw.eraseArea). A whole pass, from press to release, is ONE undo
+  // step; otherwise every mouse movement would be one.
   const drawErasingRef = useRefCanvas(false);
   const eraseArea = (puntos, r, fase) => {
     if (fase === 'fin') { drawErasingRef.current = false; return; }
@@ -3307,7 +3325,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   const moveStroke = (id, dx, dy, isEnd) => {
     if (isEnd) { drawMovingRef.current = false; return; }
     const D = window.OdiDraw;
-    // Un arrastre entero es UN paso de deshacer, no uno por píxel recorrido.
+    // A whole drag is ONE undo step, not one per pixel traveled.
     if (!drawMovingRef.current) {
       drawMovingRef.current = true;
       applyDrawChange(list => list.map(s => s.id === id ? { ...s, pts: D.translateStrokes([s], dx, dy)[0].pts } : s));
@@ -3321,10 +3339,11 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
 
   const recolorStroke = (hex) => {
     setDrawColor(hex);
-    // Elegir un color es querer pintar con él: si estabas con Mover o con la
-    // goma, se vuelve al lápiz. Si no, el trazo siguiente no salía y parecía
-    // que el color no había cambiado («le daba a cambiar de color y no
-    // pasaba nada»). Con un trazo elegido no: ahí el color es para ese trazo.
+    // Choosing a color means wanting to paint with it: if you were on Move or
+    // on the eraser, it goes back to the pencil. Otherwise the next stroke
+    // didn't come out and it seemed the color hadn't changed ("I hit change
+    // color and nothing happened"). Not with a stroke chosen: there the color
+    // is for that stroke.
     if (!selectedStrokeId) {
       if (drawTool !== 'pen') setDrawTool('pen');
       return;
@@ -3356,8 +3375,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     drawMovingRef.current = false;
   };
 
-  // Guardar: la caja del nodo se ajusta a lo que hay dibujado (si no, quedaría
-  // un rectángulo enorme medio vacío) y los trazos pasan al espacio del nodo.
+  // Save: the node's box fits what is drawn (otherwise it would be a huge
+  // half-empty rectangle) and the strokes move to the node's space.
   const saveDrawing = () => {
     const D = window.OdiDraw;
     const id = drawingId;
@@ -3365,7 +3384,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     if (!id || !session) { exitDrawMode(); return; }
     const strokes = session.strokes;
     if (!strokes.length) {
-      // Se borró todo: el nodo vacío no pinta nada en el lienzo.
+      // Everything was erased: the empty node paints nothing on the canvas.
       deleteItem(id);
       exitDrawMode();
       return;
@@ -3389,18 +3408,18 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   const discardDrawing = () => {
     const id = drawingId;
     const it = id ? (canvasesLiveRef.current[currentId].items || []).find(i => i.id === id) : null;
-    // Un nodo recién creado que se descarta sin un solo trazo no debe quedarse
-    // como una caja invisible en medio del lienzo.
+    // A freshly created node that is discarded without a single stroke must not
+    // stay as an invisible box in the middle of the canvas.
     if (it && it.type === 'draw' && !(it.strokes || []).length) deleteItem(id);
     exitDrawMode();
   };
 
-  // Un nodo de dibujo recién soltado abre el modo por su cuenta.
+  // A freshly dropped drawing node opens the mode by itself.
   //
-  // Se exige también `_new`, que el lienzo apaga a los 300 ms de crear un nodo
-  // y por tanto solo vale dentro de esta sesión. Sin eso, un nodo que se quedó
-  // a medias (se recargó la página antes de guardar) conservaba la marca en
-  // disco y le robaba el modo dibujo al siguiente nodo que se creara.
+  // `_new` is also required, which the canvas turns off 300 ms after creating
+  // a node and so is only valid inside this session. Without it, a node left
+  // half-done (the page was reloaded before saving) kept the mark on disk and
+  // stole drawing mode from the next node created.
   useEffectCanvas(() => {
     if (drawingId) return;
     const pend = (current.items || []).find(i => i.type === 'draw' && i._startDrawing && i._new);
@@ -3408,8 +3427,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     // eslint-disable-next-line
   }, [current.items, drawingId]);
 
-  // Si el nodo que se estaba dibujando desaparece (deshacer, borrado desde
-  // otro sitio), el modo se cierra solo en vez de quedarse pintando en el aire.
+  // If the node being drawn disappears (undo, deletion from somewhere
+  // else), the mode closes by itself instead of staying there painting in the air.
   useEffectCanvas(() => {
     if (!drawingId) return;
     if (!(current.items || []).some(i => i.id === drawingId)) exitDrawMode();
@@ -3440,8 +3459,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     });
   };
 
-  // El candado de una flecha. Si está bloqueada por sus nodos, quitarle el
-  // suyo no la suelta: se explica en vez de no hacer nada.
+  // An arrow's lock. If it is locked by its nodes, removing its own doesn't
+  // release it: this is explained instead of doing nothing.
   const alternaBloqueoFlecha = (connId) => {
     const co = (current.connectors || []).find(x => x.id === connId);
     if (!co) return;
@@ -3467,31 +3486,30 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   };
 
   // ───── Surface mousedown ─────
-  // ───── La barra espaciadora mueve el lienzo ─────
+  // ───── The space bar moves the canvas ─────
   //
-  // Es el gesto que traen aprendido los que vienen de Photoshop, Figma o
-  // Blender, y saca del apuro a los ratones sin botón central.
+  // It is the gesture learned by those coming from Photoshop, Figma or
+  // Blender, and it helps out mice without a middle button.
   //
-  // Lo delicado es no robarle el espacio a quien está escribiendo: dentro de
-  // una nota, de un título o de cualquier campo, el espacio es un espacio y
-  // punto. Por eso se mira antes dónde está el foco. También se suelta al
-  // perder la ventana, o al volver el espacio se habría quedado "pulsado".
+  // The delicate part is not stealing the space from whoever is typing: inside
+  // a note, a title or any field, a space is a space, period. That's why the
+  // focus is checked first. It is also released when the window is lost, or on
+  // returning the space would have stayed "pressed".
   useEffectCanvas(() => {
-    // ¿Se está escribiendo DE VERDAD?
+    // Is someone REALLY typing?
     //
-    // No basta con mirar si el foco está en algo editable. Al seleccionar un
-    // nodo, el foco se queda dentro de él —en el div de su texto— aunque no
-    // se esté escribiendo nada, así que con la comprobación ingenua la barra
-    // espaciadora dejaba de funcionar en cuanto tocabas un nodo: era el caso
-    // normal, no el raro.
+    // Checking whether focus is on something editable is not enough. When a
+    // node is selected, focus stays inside it —in its text div— even if
+    // nothing is being typed, so with the naive check the space bar stopped
+    // working as soon as you touched a node: it was the normal case, not the
+    // rare one.
     //
-    // Un campo de formulario (el buscador, un título) siempre manda: ahí el
-    // espacio es un espacio. Y cualquier texto editable también, MENOS el
-    // campo invisible de pegar imágenes, que es el que se queda con el foco al
-    // elegir un nodo. Antes un texto solo contaba si había un nodo ABIERTO
-    // para editar, y el editor de documentos y las leyendas de las imágenes
-    // (que se escriben sin abrir el nodo) se quedaban sin espacios: lo avisó
-    // alguien que usaba la 1.2.0.
+    // A form field (the search, a title) always wins: there a space is a space.
+    // And so is any editable text, EXCEPT the invisible image-paste field,
+    // which is the one that keeps focus when choosing a node. Before, a text
+    // only counted if a node was OPEN for editing, and the document editor and
+    // the image captions (which are typed without opening the node) were left
+    // without spaces: someone using 1.2.0 reported it.
     const escribiendo = () => {
       const ae = document.activeElement;
       if (!ae) return false;
@@ -3507,8 +3525,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       espacioRef.current = true;
       setEspacio(true);
-      // Sin esto la página se desplaza y, si hay un botón con el foco, el
-      // espacio lo pulsa.
+      // Without this the page scrolls and, if a button has focus, the space
+      // presses it.
       e.preventDefault();
     };
     const soltar = () => { espacioRef.current = false; setEspacio(false); };
@@ -3523,8 +3541,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     };
   }, []);
 
-  // Arrastrar el lienzo. Lo comparten el botón central, Alt y la barra
-  // espaciadora, así que vive aquí y no dentro de un solo controlador.
+  // Dragging the canvas. The middle button, Alt and the space bar share it,
+  // so it lives here and not inside a single handler.
   const empiezaPan = (e) => {
     e.preventDefault();
     const startX = e.clientX, startY = e.clientY, startPan = { ...panRef.current };
@@ -3539,9 +3557,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     window.addEventListener('mouseup', onUp);
   };
 
-  // Con el espacio pulsado, TODO arrastra el lienzo: da igual que el ratón
-  // esté sobre un nodo, sobre un tirador o sobre una flecha. Por eso esta
-  // comprobación se llama la primera en cada gesto y corta el resto.
+  // With the space pressed, EVERYTHING drags the canvas: it doesn't matter
+  // whether the mouse is over a node, a handle or an arrow. That's why this
+  // check is called first in every gesture and cuts off the rest.
   const panearSiEspacio = (e) => {
     if (!espacioRef.current || e.button !== 0) return false;
     e.stopPropagation();
@@ -3559,10 +3577,10 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       e.target.classList.contains('canvas-content') ||
       e.target.classList.contains('connectors') ||
       e.target.classList.contains('board-cover-grid');
-    // Con una herramienta elegida, un clic ENCIMA de un nodo también pone el
-    // nodo nuevo (como en Miro o FigJam). Antes no pasaba nada: la herramienta
-    // seguía elegida y lo que se tecleaba después se perdía. Los campos de
-    // texto se quedan fuera: ahí el clic es para escribir.
+    // With a tool chosen, a click ON TOP of a node also places the new node
+    // (as in Miro or FigJam). Before, nothing happened: the tool stayed chosen
+    // and whatever was typed afterward was lost. Text fields stay out: there
+    // the click is for typing.
     const sobreNodo = activeTool && activeTool !== 'line' && !!e.target.closest('[data-item-id]') &&
       !e.target.closest('input, textarea, select, [contenteditable="true"]');
 
@@ -3684,7 +3702,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
 
       if (!didDrag) {
         if (e.shiftKey || ev.shiftKey) {
-          // Si hace Shift+Clic en el lienzo vacio, no deseleccionamos nada
+          // If Shift+Click on the empty canvas, we don't deselect anything
           return;
         }
         // Click on empty canvas → just deselect
@@ -3702,7 +3720,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       const ry = Math.min(startPt.y, p.y);
       const rw = Math.abs(p.x - startPt.x);
       const rh = Math.abs(p.y - startPt.y);
-      // Tocar un nodo de un grupo con el recuadro coge el grupo entero.
+      // Touching a node of a group with the box takes the whole group.
       const hits = conGrupos(current.items.filter(it => {
         const { x: ix, y: iy, w: iw, h: ih } = cajaVisible(it);
         // intersection test (any overlap counts)
@@ -3710,7 +3728,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       }).map(it => it.id));
 
       if (e.shiftKey || ev.shiftKey) {
-        // Seleccion aditiva con Shift
+        // Additive selection with Shift
         let baseSelected = [...selectedIds];
         if (selected && !baseSelected.includes(selected)) {
           baseSelected.push(selected);
@@ -3794,16 +3812,16 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   };
 
   // ───── Item drag (with column drop detection) ─────
-  // ── Grupos y candados ──
+  // ── Groups and locks ──
   //
-  // Un grupo es una marca en cada nodo (grupo: 'g-…'), no un objeto aparte:
-  // así viaja, se copia y se deshace con el nodo sin tocar nada más. Pulsar
-  // cualquiera coge el grupo entero (ver startDragItem). Un nodo bloqueado
-  // (bloqueado: true) se puede elegir —para desbloquearlo— pero no se mueve,
-  // no se estira, no se gira ni se borra: el candado que pidió quien probó.
-  // La caja que ocupa un nodo en pantalla, contando su giro: el recuadro de
-  // selección medía la caja sin girar, y un nodo torcido no se cogía por la
-  // esquina que asoma.
+  // A group is a mark on each node (grupo: 'g-…'), not a separate object: that
+  // way it travels, is copied and is undone with the node without touching
+  // anything else. Pressing any one takes the whole group (see startDragItem).
+  // A locked node (bloqueado: true) can be chosen —to unlock it— but doesn't
+  // move, stretch, rotate or get deleted: the lock requested by whoever tried it.
+  // The box a node takes up on screen, counting its rotation: the selection box
+  // measured the unrotated box, and a tilted node wasn't picked up by the
+  // corner that sticks out.
   const cajaVisible = (it) => {
     const w = it.w !== undefined ? it.w : defaultDims(it.type).w;
     const h = it.type === 'frame' ? 36 : (it.h !== undefined ? it.h : defaultDims(it.type).h);
@@ -3854,10 +3872,10 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   const avisaBloqueado = () => window.showToast && window.showToast(window.t(
     'Está bloqueado: quítale el candado para moverlo o borrarlo.',
     'It is locked: unlock it to move or delete it.'));
-  // Una flecha está bloqueada si tiene su candado o si está pegada a un nodo
-  // que lo tiene (Connector.jsx hace la misma cuenta para no dejarla mover).
-  // Con la misma caja que pinta la flecha (window.getNodeRect): así cuenta
-  // también una tarjeta dentro de una columna bloqueada.
+  // An arrow is locked if it has its own lock or if it is attached to a node
+  // that has one (Connector.jsx does the same calculation so as not to let it
+  // move). With the same box the arrow paints (window.getNodeRect): so a card
+  // inside a locked column counts too.
   const nodoDeExtremo = (end) => (end && end.itemId && window.getNodeRect) ? window.getNodeRect(end.itemId, current.items || []) : null;
   const flechaPorNodos = (conn) => {
     const a = nodoDeExtremo(conn.fromEnd || (conn.from ? { itemId: conn.from } : null));
@@ -3869,12 +3887,12 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     'Está bloqueada: quítale el candado (a ella o a sus nodos) para moverla o borrarla.',
     'It is locked: unlock it (or its nodes) to move or delete it.'));
 
-  // ── Las plantillas (window.OdiPlantillas) ──
-  // Se ponen en el centro de lo que se está viendo, de una vez (un solo paso de
-  // deshacer) y quedan elegidas, para poder moverlas juntas a otro sitio.
+  // ── Templates (window.OdiPlantillas) ──
+  // They are placed at the center of what is being viewed, all at once (a
+  // single undo step) and stay chosen, so they can be moved together elsewhere.
   const [plantillasAbiertas, setPlantillasAbiertas] = useStateCanvas(false);
-  // Como cualquier menú: Escape o un clic fuera lo cierran. Sin esto se quedaba
-  // abierto tapando el lienzo hasta volver a pulsar el botón.
+  // Like any menu: Escape or a click outside close it. Without this it stayed
+  // open covering the canvas until the button was pressed again.
   useEffectCanvas(() => {
     if (!plantillasAbiertas) return;
     const tecla = (e) => { if (e.key === 'Escape') { e.stopPropagation(); setPlantillasAbiertas(false); } };
@@ -3894,9 +3912,10 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     const rect = surfaceRef.current ? surfaceRef.current.getBoundingClientRect() : { width: window.innerWidth, height: window.innerHeight };
     let ox = Math.round((rect.width / 2 - pan.x) / scale - w / 2);
     const oy = Math.round((rect.height / 2 - pan.y) / scale - h / 2);
-    // Que no caiga encima de lo que ya hay: si su caja pisa algún nodo, se
-    // corre a la derecha de lo que pisa (hasta veinte veces) y la vista va con
-    // ella. Antes se ponía en el centro aunque hubiera un tablero lleno debajo.
+    // It must not land on top of what is already there: if its box overlaps any
+    // node, it is shifted to the right of what it overlaps (up to twenty times)
+    // and the view goes along with it. Before, it was placed in the center even
+    // with a full board underneath.
     const existentes = (current && current.items) || [];
     const margen = 40;
     const pisa = (x0) => existentes.filter(it => it.x < x0 + w + margen && it.x + (it.w || 0) > x0 - margen
@@ -3911,15 +3930,15 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     if (corrida) setPan({ x: Math.round(rect.width / 2 - (ox + w / 2) * scale), y: pan.y });
     const sello = Date.now();
     const porRef = {};
-    // Sin «const { a, ...resto } = n»: el Babel del navegador lo convierte en
-    // una variable global _excluded, y otro archivo ya tiene la suya; al
-    // cargarlos juntos la página se quedaba en blanco.
+    // Without «const { a, ...resto } = n»: the browser's Babel turns it into
+    // a global variable _excluded, and another file already has its own; when
+    // loaded together the page went blank.
     const sinCampos = (o, fuera) => { const r = {}; Object.keys(o).forEach(k => { if (fuera.indexOf(k) === -1) r[k] = o[k]; }); return r; };
-    // En los otros nueve idiomas, cada texto { es, en } de la plantilla se
-    // traduce al ponerla (y se guarda en su idioma dentro del propio texto,
-    // que es lo primero que mira pickLang). Las notas son «título + ayuda» en
-    // HTML: se traduce cada trozo. Lo que no está en el catálogo se queda en
-    // inglés, como antes.
+    // In the other nine languages, each { es, en } text of the template is
+    // translated when placed (and saved in its language inside the text
+    // itself, which is the first thing pickLang looks at). The notes are
+    // "title + help" in HTML: each piece is translated. What isn't in the
+    // catalog stays in English, as before.
     const traduceTextos = (o) => {
       if (lang === 'es' || lang === 'en' || !window.odiTraduce || !window.odiTraduce.fija) return o;
       const fija = (es, en) => window.odiTraduce.fija(lang, es, en);
@@ -3947,8 +3966,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       const { ref, tipo, x, y, w: nw, h: nh, hijos } = n;
       const resto = sinCampos(n, ['ref', 'tipo', 'x', 'y', 'w', 'h', 'hijos']);
       const it = makeNewItem(tipo, ox + x, oy + y, nw, nh, lang);
-      // makeNewItem pone el id con la hora en milisegundos: doce nodos en el
-      // mismo milisegundo podrían repetirlo.
+      // makeNewItem sets the id from the time in milliseconds: twelve nodes in
+      // the same millisecond could repeat it.
       it.id = `it-${sello}-pl${k}-${Math.floor(Math.random() * 99999)}`;
       Object.assign(it, traduceTextos(JSON.parse(JSON.stringify(resto))));
       if (hijos) {
@@ -3986,7 +4005,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     if (e.shiftKey) {
       e.stopPropagation();
       e.preventDefault();
-      // Iniciar el marquee de selección desde esta posición
+      // Start the selection marquee from this position
       const startPt = screenToCanvas(e.clientX, e.clientY);
       let didDrag = false;
       setMarquee({ sx: startPt.x, sy: startPt.y, x: startPt.x, y: startPt.y, w: 0, h: 0 });
@@ -4011,7 +4030,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         setMarquee(null);
 
         if (!didDrag) {
-          // Fue un Shift+Clic individual -> Hacer toggle del item en la selección
+          // It was an individual Shift+Click -> Toggle the item in the selection
           let nextSelectedIds = [...selectedIds];
           if (selected && !nextSelectedIds.includes(selected)) {
             nextSelectedIds.push(selected);
@@ -4038,8 +4057,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           return;
         }
 
-        // Fue un Shift+Arrastrar -> Seleccionar los elementos dentro del recuadro
-        // y agregarlos/combinarlos con la selección existente
+        // It was a Shift+Drag -> select the elements inside the box
+        // and add/merge them with the existing selection
         const p = screenToCanvas(ev.clientX, ev.clientY);
         const rx = Math.min(startPt.x, p.x);
         const ry = Math.min(startPt.y, p.y);
@@ -4050,13 +4069,13 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           return !(ix + iw < rx || ix > rx + rw || iy + ih < ry || iy > ry + rh);
         }).map(it => it.id));
 
-        // Agregamos los nuevos elementos seleccionados a los que ya estaban
+        // Add the newly selected elements to the ones already selected
         let baseSelected = [...selectedIds];
         if (selected && !baseSelected.includes(selected)) {
           baseSelected.push(selected);
         }
         
-        // Unir ambas listas de forma única
+        // Merge both lists without duplicates
         const union = Array.from(new Set([...baseSelected, ...hits]));
         if (union.length === 1) {
           setSelected(union[0]);
@@ -4082,8 +4101,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     {
       const draggedItem = current.items.find(i => i.id === itemId);
       if (draggedItem && draggedItem.type === 'column' && e.target.closest('.column-body')) {
-        // Con una herramienta elegida el clic sigue hasta el lienzo, que pone
-        // ahí el nodo nuevo.
+        // With a tool picked, the click carries on to the canvas, which puts
+        // the new node there.
         if (!e.target.closest('.col-child-wrap') && !(activeTool && activeTool !== 'line')) {
           e.stopPropagation();
           setSelected(itemId); setSelectedIds([]); setSelectedConn(null); setContextMenu(null);
@@ -4107,9 +4126,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     if (activeTool) return;
     e.stopPropagation();
     // Multi-drag: if the clicked item is part of multi-selection, move all together.
-    // Y un grupo se coge entero: pulsar cualquiera de sus nodos los coge a
-    // todos. Si el grupo ya estaba cogido, pulsar uno sin moverlo lo elige a
-    // él solo (para escribir en él o cambiarle el color), como en cualquier
+    // And a group is grabbed whole: pressing any of its nodes grabs all of
+    // them. If the group was already grabbed, pressing one without moving it
+    // selects just that one (to type in it or change its color), as in any
     // editor.
     const pulsado = current.items.find(i => i.id === itemId);
     const delGrupo = pulsado && pulsado.grupo ? current.items.filter(it => it.grupo === pulsado.grupo).map(it => it.id) : [];
@@ -4119,7 +4138,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     const isMultiDrag = !!multiIds;
     if (!isMultiDrag) setSelectedIds([]); else setSelectedIds(multiIds);
     setSelected(isMultiDrag ? null : itemId);
-    // Bloqueado: se elige (para poder desbloquearlo) pero no se mueve.
+    // Locked: it gets selected (so it can be unlocked) but it doesn't move.
     if (pulsado && pulsado.bloqueado && !isMultiDrag) {
       setEditingChildState(null); setSelectedConn(null); setContextMenu(null);
       return;
@@ -4133,13 +4152,13 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     if (!item) { document.body.classList.remove('odi-busy'); return; }
     const startItemX = item.x, startItemY = item.y;
     // Snapshot original positions for multi-drag
-    // Los bloqueados de la selección se quedan quietos.
+    // Locked nodes in the selection stay still.
     const multiStart = isMultiDrag
       ? current.items.filter(it => multiIds.includes(it.id) && !it.bloqueado).map(it => ({ id: it.id, x: it.x, y: it.y }))
       : null;
     
-    // Frame drag: snapshot geometrically-contained items, incluyendo MARCOS ANIDADOS
-    // y su contenido (de forma recursiva).
+    // Frame drag: snapshot geometrically-contained items, including NESTED FRAMES
+    // and their content (recursively).
     let frameChildrenStart = null;
     if (item.type === 'frame' && !isMultiDrag) {
       const sizeOf = (it) => ({
@@ -4147,12 +4166,12 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         h: it.h !== undefined ? it.h : (defaultDims ? defaultDims(it.type).h : 120),
       });
 
-      // Hijos directos de un marco.
-      //  · Nodos normales: basta con que su CENTRO caiga dentro (regla tolerante).
-      //  · Marcos: deben estar CONTENIDOS POR COMPLETO y ser de menor área. Esto
-      //    hace la relación de un solo sentido por geometría — un marco grande
-      //    nunca cabe entero dentro de uno pequeño, así que el hijo jamás
-      //    arrastra al padre.
+      // Direct children of a frame.
+      //  · Normal nodes: it's enough for their CENTER to fall inside (tolerant rule).
+      //  · Frames: must be FULLY CONTAINED and have a smaller area. This
+      //    makes the relation one-way by geometry — a big frame
+      //    never fits entirely inside a small one, so a child never
+      //    drags its parent.
       const directChildren = (frame) => {
         const fw = frame.w || 400, fh = frame.h || 400;
         return current.items.filter(it => {
@@ -4169,8 +4188,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         });
       };
 
-      // Recorrido en profundidad: al mover un marco se lleva sus marcos hijos y
-      // todo lo que haya dentro de ellos. El Set evita duplicados y bucles.
+      // Depth-first traversal: moving a frame takes along its child frames and
+      // everything inside them. The Set prevents duplicates and loops.
       const collected = new Map();
       const walk = (frame) => {
         directChildren(frame).forEach(child => {
@@ -4188,10 +4207,10 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       id: co.id,
       ortho: (co.ortho || []).map(p => ({ x: p.x, y: p.y }))
     }));
-    // Los nodos contra los que alinear: todos menos los que se mueven (el
-    // arrastrado, la selección y lo que va dentro de un marco). Se calcula
-    // una vez: quietos durante el arrastre, y así alineacion.js guarda sus
-    // separaciones sin rehacerlas en cada movimiento.
+    // The nodes to align against: all but the ones being moved (the
+    // dragged one, the selection and whatever is inside a frame). Computed
+    // once: they stay still during the drag, so alineacion.js keeps their
+    // spacings without recomputing them on every move.
     const semueven = new Set([itemId, ...(multiStart || []).map(m => m.id), ...(frameChildrenStart || []).map(m => m.id)]);
     const otrosParaGuias = (current.items || []).filter(o => !semueven.has(o.id) && o.type !== 'line').map(o => {
       const d = defaultDims(o.type);
@@ -4204,9 +4223,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     let currentDropTodo = null;
 
     const onMove = (ev) => {
-      // Si el mouseup se perdió (se soltó encima de la barra de título, que es
-      // otra página, o fuera de la ventana), el nodo seguía al ratón sin botón
-      // pulsado hasta el siguiente clic. Un movimiento sin botones lo termina.
+      // If the mouseup got lost (released over the title bar, which is
+      // another page, or outside the window), the node kept following the mouse
+      // with no button pressed until the next click. A move with no buttons ends it.
       if (ev.buttons === 0) { onUp(); return; }
       const dx = (ev.clientX - startX) / scale;
       const dy = (ev.clientY - startY) / scale;
@@ -4226,23 +4245,23 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         } else {
           targetX = startItemX;
         }
-        // Shift pega al paso de la cuadrícula que se ve (antes 20, con los
-        // puntos a 22: nunca caía encima de ellos).
+        // Shift snaps to the visible grid step (it used to be 20, with the
+        // dots at 22: it never landed on them).
         targetX = Math.round(targetX / pasoCuadricula()) * pasoCuadricula();
         targetY = Math.round(targetY / pasoCuadricula()) * pasoCuadricula();
       }
-      // Con el imán, la esquina del nodo cae en un punto de la cuadrícula y
-      // las guías de alinear con otros nodos se callan: si mandaran las dos
-      // cosas, el nodo saltaría entre una y otra.
+      // With magnet on, the node's corner lands on a grid point and
+      // the alignment guides with other nodes go quiet: if both were in
+      // charge, the node would jump between one and the other.
       const iman = imanActivo(ev);
       if (iman) {
         targetX = window.OdiCuadricula.pega(targetX, pasoCuadricula());
         targetY = window.OdiCuadricula.pega(targetY, pasoCuadricula());
       }
 
-      // Guías de alinear y de espaciado (src/alineacion.js). Con el imán se
-      // callan: si mandaran las dos cosas, el nodo saltaría entre una y otra.
-      // El umbral son 8 px de PANTALLA: con poco zoom se pega igual de fácil.
+      // Alignment and spacing guides (src/alineacion.js). With magnet on they
+      // go quiet: if both were in charge, the node would jump between one and the other.
+      // The threshold is 8 SCREEN px: with little zoom it snaps just as easily.
       const w = item.w !== undefined ? item.w : defaultDims(item.type).w;
       const h = item.h !== undefined ? item.h : defaultDims(item.type).h;
       let activeGuidesX = [];
@@ -4266,8 +4285,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
             finalDx = 0;
           }
         } else if (iman) {
-          // El nodo pulsado cae en la cuadrícula y los demás se mueven lo
-          // mismo: así no se descoloca lo que ya estaba ordenado entre sí.
+          // The pressed node lands on the grid and the others move by the
+          // same amount: this way what was already arranged among themselves isn't thrown off.
           finalDx = targetX - startItemX;
           finalDy = targetY - startItemY;
         }
@@ -4371,9 +4390,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       wasSnappedX = currentlySnappedX;
       wasSnappedY = currentlySnappedY;
     };
-    // Escape a mitad de arrastre lo deshace: todo vuelve a donde estaba y no
-    // queda ningún paso en el historial. Antes solo quitaba la selección y el
-    // nodo seguía pegado al ratón.
+    // Escape mid-drag undoes it: everything goes back to where it was and no
+    // step is left in the history. Before, it only cleared the selection and the
+    // node stayed stuck to the mouse.
     const onKey = (ev) => {
       if (ev.key !== 'Escape') return;
       ev.preventDefault(); ev.stopPropagation();
@@ -4410,7 +4429,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       }
 
       if (isMultiDrag) {
-        // Un clic sin mover sobre un grupo que ya estaba cogido: ese nodo solo.
+        // A click without moving on a group that was already grabbed: just that node.
         if (!moved && grupoYaCogido) {
           setSelectedIds([]); setSelected(itemId);
           return;
@@ -4467,7 +4486,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         });
         setSelected(null);
       } else if (currentDropTodo && item.type === 'todo') {
-        // ABSORB todo tasks into another todo card
+        // ABSORB all tasks into another todo card
         setCanvases(prev => {
           const c = prev[currentId];
           const draggedTodo = c.items.find(i => i.id === itemId);
@@ -4598,7 +4617,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         const ow = other.w || 200;
         const oh = other.h || 120;
 
-        // Solo alinear en X (guías verticales) si la distancia vertical entre centros es menor al umbral
+        // Only align on X (vertical guides) if the vertical distance between centers is less than the threshold
         const centerY = ny + h / 2;
         const otherCenterY = other.y + oh / 2;
         const isNearY = Math.abs(centerY - otherCenterY) < MAX_ALIGN_DIST;
@@ -4626,7 +4645,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           }
         }
 
-        // Solo alinear en Y (guías horizontales) si la distancia horizontal entre centros es menor al umbral
+        // Only align on Y (horizontal guides) if the horizontal distance between centers is less than the threshold
         const centerX = nx + w / 2;
         const otherCenterX = other.x + ow / 2;
         const isNearX = Math.abs(centerX - otherCenterX) < MAX_ALIGN_DIST;
@@ -4787,9 +4806,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
 
     let currentDropTodoId = null;
 
-    // Posición en la que caería la tarea. La misma cuenta se hacía solo al
-    // soltar, así que durante el arrastre no había forma de saber si la tarea
-    // iba a quedar por encima o por debajo de la de al lado.
+    // Position where the task would land. The same calculation used to be done only
+    // on drop, so during the drag there was no way to know whether the task
+    // would end up above or below the neighboring one.
     const insertIndexAt = (destId, clientY) => {
       const destEl = destId && document.querySelector(`[data-item-id="${destId}"]`);
       if (!destEl) return 0;
@@ -4801,9 +4820,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       return rows.length;
     };
 
-    // La línea se pinta tocando el DOM en vez de con estado de React: durante
-    // un arrastre esto se ejecuta en cada movimiento del dedo y re-renderizar
-    // el nodo entero cada vez lo volvería lento.
+    // The line is drawn by touching the DOM instead of with React state: during
+    // a drag this runs on every finger movement, and re-rendering
+    // the whole node each time would make it slow.
     const paintDropLine = (destId, clientY) => {
       document.querySelectorAll('.todo-row.drop-before, .todo-row.drop-after')
         .forEach(r => r.classList.remove('drop-before', 'drop-after'));
@@ -4872,8 +4891,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           let newSrcItems = [...srcTodo.items];
           let insertIdx = (destTodo.items || []).length; // default to end
 
-          // Misma cuenta que pinta la línea guía, para que caiga exactamente
-          // donde el usuario ha visto que iba a caer.
+          // Same calculation that draws the guide line, so it lands exactly
+          // where the user saw it was going to land.
           if (document.querySelector(`[data-item-id="${currentDropTodoId}"]`)) {
             insertIdx = insertIndexAt(currentDropTodoId, ev.clientY);
           }
@@ -4975,10 +4994,10 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     const startPos = anchorPos(fromRect, fromAnchor);
     setPendingConn({ fromId, fromAnchor, fromX: startPos.x, fromY: startPos.y, mx: startPos.x, my: startPos.y });
 
-    // Nodo que hay bajo el puntero mientras se arrastra la flecha. En escritorio
-    // esto se ve solo, porque al pasar por encima de un nodo se encienden sus
-    // puntos de anclaje; con el dedo no existe "pasar por encima", así que sin
-    // esto no hay forma de saber si la flecha va a engancharse o a quedar suelta.
+    // Node under the pointer while the arrow is dragged. On desktop
+    // this shows up by itself, because hovering over a node lights up its
+    // anchor points; with a finger there's no "hovering", so without
+    // this there's no way to know whether the arrow will attach or end up loose.
     const highlightUnder = (ev) => {
       const el = document.elementFromPoint(ev.clientX, ev.clientY);
       const itemEl = el && el.closest ? el.closest('.item, .col-child-wrap') : null;
@@ -5032,10 +5051,10 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     }
     if (!fromEnd) return;
 
-    // Nodo que hay bajo el puntero mientras se arrastra la flecha. En escritorio
-    // esto se ve solo, porque al pasar por encima de un nodo se encienden sus
-    // puntos de anclaje; con el dedo no existe "pasar por encima", así que sin
-    // esto no hay forma de saber si la flecha va a engancharse o a quedar suelta.
+    // Node under the pointer while the arrow is dragged. On desktop
+    // this shows up by itself, because hovering over a node lights up its
+    // anchor points; with a finger there's no "hovering", so without
+    // this there's no way to know whether the arrow will attach or end up loose.
     const highlightUnder = (ev) => {
       const el = document.elementFromPoint(ev.clientX, ev.clientY);
       const itemEl = el && el.closest ? el.closest('.item, .col-child-wrap') : null;
@@ -5093,8 +5112,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       if (item) {
         nextItems = c.items.filter(i => i.id !== itemId);
       } else {
-        // La tarjeta puede vivir DENTRO de una columna: antes estos nodos no se
-        // podían eliminar porque solo se buscaba en el primer nivel del lienzo
+        // The card can live INSIDE a column: before, these nodes couldn't
+        // be deleted because only the first level of the canvas was searched
         nextItems = c.items.map(it => {
           if (it.type === 'column' && it.children) {
             const found = it.children.find(ch => ch.id === itemId);
@@ -5151,7 +5170,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       copy.id = `it-${Date.now()}-${Math.floor(Math.random()*9999)}`;
       copy.x += 28; copy.y += 28;
       copy._new = true;
-      // La copia de uno solo no entra en el grupo del original ni lleva candado.
+      // The copy of a single node doesn't join the original's group or carry its lock.
       delete copy.grupo;
       delete copy.bloqueado;
       const next = { ...prev, [currentId]: { ...c, items: [...c.items, copy] } };
@@ -5172,17 +5191,17 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   const setItemColor = (itemId, color) => updateItem(itemId, { color });
 
   // ───── Resize ─────
-  // ───── Girar un nodo ─────
+  // ───── Rotating a node ─────
   //
-  // Se gira arrastrando el tirador de abajo a la izquierda. El ángulo sale de
-  // la línea que va del centro del nodo al puntero, así que el nodo "sigue" al
-  // ratón sin saltos, empiece el gesto donde empiece.
+  // It's rotated by dragging the bottom-left handle. The angle comes from
+  // the line going from the node's center to the pointer, so the node "follows"
+  // the mouse without jumps, wherever the gesture starts.
   //
-  // Enclaje: al pasar cerca de un múltiplo de 90° se pega a él (hay más
-  // tolerancia PARA entrar que para salir, si no el nodo se despega solo con
-  // el pulso de la mano). Con Shift se gira fino, sin enclajes.
+  // Snapping: when passing near a multiple of 90° it sticks to it (there is more
+  // tolerance to ENTER than to LEAVE, otherwise the node would come loose on its own
+  // with the hand's tremor). With Shift it rotates finely, without snapping.
   const ANCLA_GIRO = 90;
-  const TOLERANCIA_GIRO = 7;      // grados para pegarse a un múltiplo de 90
+  const TOLERANCIA_GIRO = 7;      // degrees to snap to a multiple of 90
   const startRotate = (e, itemId) => {
     { const it0 = current.items.find(i => i.id === itemId); if (it0 && it0.bloqueado) return; }
     if (panearSiEspacio(e)) return;
@@ -5210,8 +5229,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         const cercano = Math.round(rot / ANCLA_GIRO) * ANCLA_GIRO;
         if (Math.abs(rot - cercano) <= TOLERANCIA_GIRO) rot = cercano;
       }
-      // Se normaliza a [0, 360) para que no se acumulen vueltas y "0" siga
-      // siendo 0 después de dar tres giros completos.
+      // Normalized to [0, 360) so turns don't accumulate and "0" stays
+      // 0 after three full rotations.
       ultimoRot = ((Math.round(rot * 10) / 10) % 360 + 360) % 360;
       updateItemSilent(itemId, { rot: ultimoRot });
     };
@@ -5219,8 +5238,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
       document.body.classList.remove('odi-busy');
-      // El giro entra en el historial como UN paso, no como cien: durante el
-      // arrastre se escribe en silencio y solo al soltar se apunta.
+      // The rotation enters the history as ONE step, not a hundred: during the
+      // drag it's written silently and only on release is it recorded.
       updateItem(itemId, { rot: ultimoRot });
     };
     window.addEventListener('mousemove', onMove);
@@ -5236,14 +5255,14 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     document.body.classList.add('odi-busy');
     const startX = e.clientX, startY = e.clientY;
     const sx = item.x, sy = item.y, sw = item.w, sh = item.h;
-    // Una imagen se encoge todo lo que quieras (lo pidió quien probó): el tope
-    // de 100×50 es para los nodos con texto, que por debajo ya no se leen.
-    // Hacia arriba no hay tope: el lienzo crece con lo que tiene dentro.
+    // An image can shrink as much as you want (requested by testers): the 100×50
+    // minimum is for nodes with text, which are unreadable below that.
+    // There's no upper limit: the canvas grows with what it holds.
     const libre = item.type === 'image';
     const minW = libre ? 8 : 100, minH = libre ? 8 : 50;
     const aspectRatio = sw / sh;
-    // Nodos en modo compacto (sin vista previa): el redimensionado mantiene la
-    // proporción (no se puede poner "más gordo o más flaco"), igual que con Shift.
+    // Nodes in compact mode (no preview): resizing keeps the
+    // proportion (you can't make it "fatter or thinner"), same as with Shift.
     const aspectLocked = item.showPreview === false && ['board','doc','link'].includes(item.type);
     
     // Multi-resize logic setup
@@ -5282,8 +5301,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       });
     }
     
-    // Desde el primer momento marcamos la altura como manual en los nodos que se
-    // auto-ajustan al texto, para que dejen de imponer su propia altura.
+    // From the very first moment we mark the height as manual on nodes that
+    // auto-fit to their text, so they stop imposing their own height.
     if (['note', 'comment', 'todo'].includes(item.type) && !item.manualH) {
       updateItemSilent(itemId, { manualH: true });
     }
@@ -5292,13 +5311,13 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     let wasSnappedX = false;
     let wasSnappedY = false;
 
-    // Un nodo girado se redimensiona por su propio eje, no por el de la
-    // pantalla: tirando de la esquina de un nodo puesto de lado, "más ancho"
-    // va en la dirección en la que APUNTA el nodo. Se lleva el gesto al eje
-    // del nodo, se calcula el tamaño ahí, y luego se recoloca el centro para
-    // que la esquina de enfrente se quede clavada donde estaba. Las guías de
-    // alineación se saltan mientras está girado: comparan bordes rectos, y
-    // aquí ya no hay bordes rectos que comparar.
+    // A rotated node is resized along its own axis, not the screen's:
+    // pulling the corner of a node lying on its side, "wider"
+    // goes in the direction the node POINTS. The gesture is brought to the node's
+    // axis, the size is computed there, and then the center is repositioned so
+    // the opposite corner stays pinned where it was. Alignment guides
+    // are skipped while it's rotated: they compare straight edges, and
+    // here there are no straight edges left to compare.
     const rotGrados = item.rot || 0;
     const girado = !!rotGrados;
     const signoX = corner === 'tr' || corner === 'br' ? 1 : -1;
@@ -5318,8 +5337,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         else nw = Math.max(minW, nh * aspectRatio);
       }
 
-      // El centro se desplaza la mitad de lo que crece el nodo, en el eje del
-      // propio nodo; llevado a coordenadas del lienzo con el mismo giro.
+      // The center shifts by half of what the node grows, along the node's
+      // own axis; taken to canvas coordinates with the same rotation.
       const cxIni = sx + sw / 2, cyIni = sy + sh / 2;
       const despl = giraPunto(signoX * (nw - sw) / 2, signoY * (nh - sh) / 2, 0, 0, rotGrados);
       const cx = cxIni + despl.x, cy = cyIni + despl.y;
@@ -5346,8 +5365,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       let activeGuidesY = [];
       const snapThreshold = 10;
       const MAX_ALIGN_DIST = 99999;
-      // Con el imán, el borde que se estira cae en la cuadrícula y las guías
-      // de otros nodos se callan (como al mover).
+      // With magnet on, the edge being stretched lands on the grid and the guides
+      // from other nodes go quiet (as when moving).
       const iman = imanActivo(ev);
       const C = window.OdiCuadricula;
       const currentItems = iman ? [] : (current.items || []);
@@ -5577,8 +5596,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     const onUp = () => {
       document.body.classList.remove('odi-busy');
       setGuides(null);
-      // Marcar que la altura la fijó el usuario, para que el auto-ajuste al
-      // contenido (notas/comentarios) deje de pisar el tamaño elegido.
+      // Mark that the height was set by the user, so that auto-fit to
+      // content (notes/comments) stops overriding the chosen size.
       const manualPatch = ['note', 'comment', 'todo'].includes(item.type) ? { manualH: true } : {};
       updateItem(itemId, manualPatch);
       window.removeEventListener('mousemove', onMove);
@@ -5590,8 +5609,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
 
   // ───── Nested board open ─────
   const openBoard = (canvasId, fromItemId) => {
-    // La profundidad dice si la gente llega a usar los tableros dentro de
-    // tableros, que es lo que diferencia a Odinote de lo demás.
+    // Depth tells whether people end up using boards inside
+    // boards, which is what sets Odinote apart from the rest.
     window.odiTrack && window.odiTrack('tablero_abierto', { profundidad: stack.length });
     if (!canvases[canvasId]) {
       let fromItem = current.items.find(i => i.id === fromItemId);
@@ -5651,23 +5670,23 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
 
   const [editingChild, setEditingChildState] = useStateCanvas(null); // {colId, childId} | null
 
-  // ── Un tablero que pasa a ser su propio proyecto ──
+  // ── A board that becomes its own project ──
   //
-  // Pedido por el usuario: un botón en el tablero para que ese tablero, con
-  // todo lo que tiene dentro, se convierta en un proyecto aparte, "con una
-  // animación bacana, como una teletransportación, o que se vaya para la
-  // izquierda". Se va volando a la flecha de volver, que es donde viven los
-  // proyectos, así que la animación dice a dónde ha ido.
+  // Requested by users: a button on the board so that this board, with
+  // everything inside it, turns into a separate project, "with a cool
+  // animation, like a teleport, or flying off to the
+  // left". It flies off to the back arrow, which is where projects live,
+  // so the animation says where it went.
   //
-  // Lo que pasa con los datos: el lienzo del tablero pasa a ser el lienzo raíz
-  // del proyecto nuevo (misma información, con la clave del proyecto), y los
-  // tableros que tuviera dentro se van con él solos, porque un proyecto es todo
-  // lo que se alcanza desde su raíz (collectProjectCanvases). Del lienzo de
-  // aquí se quita el nodo y sus flechas. El historial de deshacer se empieza de
-  // nuevo: un Ctrl+Z que devolviera el tablero dejaría el proyecto nuevo sin su
-  // lienzo. Las imágenes siguen en la carpeta del proyecto de antes hasta que,
-  // al guardar la bóveda, se copian a la del nuevo (Boveda.reparaMedios); entre
-  // tanto el servidor las encuentra allí (Boveda.buscaMedio).
+  // What happens to the data: the board's canvas becomes the root canvas
+  // of the new project (same information, under the project's key), and the
+  // boards it contained go along with it on their own, because a project is everything
+  // reachable from its root (collectProjectCanvases). The node and its arrows are
+  // removed from the canvas here. The undo history starts
+  // over: a Ctrl+Z that brought the board back would leave the new project without its
+  // canvas. The images stay in the old project's folder until,
+  // on saving the vault, they're copied to the new one (Boveda.reparaMedios); in the
+  // meantime the server finds them there (Boveda.buscaMedio).
   const projectsRef = useRefCanvas(projects);
   projectsRef.current = projects;
   const reiniciaHistorial = () => {
@@ -5689,8 +5708,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     const d = destino.getBoundingClientRect();
     const ancho = el.offsetWidth || r.width, alto = el.offsetHeight || r.height;
     const escala = r.width / ancho;
-    // Una copia del nodo, fuera del lienzo, es la que viaja: así no la corta el
-    // borde del lienzo ni la mueve el zoom.
+    // A copy of the node, outside the canvas, is the one that travels: this way the
+    // canvas edge doesn't clip it and the zoom doesn't move it.
     const copia = el.cloneNode(true);
     copia.querySelectorAll('.handle, .anchors, .connect-handle, .crop-handle').forEach(n => n.remove());
     copia.classList.remove('selected');
@@ -5703,7 +5722,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     });
     document.body.appendChild(copia);
     el.style.visibility = 'hidden';
-    // El anillo del portal, donde estaba el tablero.
+    // The portal ring, where the board was.
     const anillo = document.createElement('div');
     anillo.className = 'teleporte-anillo';
     const lado = Math.max(r.width, r.height) * 1.1;
@@ -5714,16 +5733,16 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     const dy = d.top + d.height / 2 - (r.top + r.height / 2);
     const vuelo = copia.animate([
       { transform: `translate(0, 0) scale(${escala})`, opacity: 1, offset: 0 },
-      // Se carga un instante, como quien coge impulso.
+      // It charges up for a moment, like taking a run-up.
       { transform: `translate(0, 0) scale(${escala * 1.06})`, opacity: 1, offset: 0.16 },
-      // Y sale en arco, hacia arriba y a la izquierda, encogiéndose.
+      // And it leaves in an arc, up and to the left, shrinking.
       { transform: `translate(${dx * 0.42}px, ${dy * 0.3 - 60}px) scale(${escala * 0.42}) rotate(-8deg)`, opacity: 0.95, offset: 0.58 },
       { transform: `translate(${dx}px, ${dy}px) scale(0.03) rotate(-18deg)`, opacity: 0.15, offset: 1 },
     ], { duration: 950, easing: 'cubic-bezier(0.55, 0, 0.3, 1)', fill: 'forwards' });
     const termina = () => {
       copia.remove();
       anillo.remove();
-      // La flecha de volver "recibe" el proyecto con un saltito.
+      // The back arrow "receives" the project with a little hop.
       destino.classList.add('recibe');
       setTimeout(() => destino.classList.remove('recibe'), 650);
       window.playAudioTone && window.playAudioTone('board_open');
@@ -5751,8 +5770,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
 
     const nuevoId = `proj-${Date.now()}-${Math.floor(Math.random() * 9999)}`;
     const hex = tablero.color && window.resolveStickyColor ? window.resolveStickyColor(tablero.color) : null;
-    // La portada sale del color del tablero, para que se reconozca; uno blanco
-    // se queda con la amarilla de siempre.
+    // The cover comes from the board's color, so it's recognizable; a white one
+    // keeps the usual yellow.
     const cover = hex && String(hex).toUpperCase() !== '#FFFFFF' && String(hex).toUpperCase() !== '#FAF9F6'
       ? `linear-gradient(135deg, ${hex} 0%, color-mix(in srgb, ${hex} 68%, #000) 100%)`
       : 'linear-gradient(135deg, #F7DA84 0%, #F0C24B 100%)';
@@ -5764,16 +5783,16 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       cover,
       updated: { es: 'ahora', en: 'just now' },
       items: 0,
-      // En la misma carpeta de la pantalla de inicio que el proyecto de donde sale.
+      // In the same folder of the home screen as the project it comes from.
       ...(actual && actual.carpeta ? { carpeta: actual.carpeta } : null),
     };
 
-    // Las imágenes viajan solas: el lienzo se lleva sus rutas ('media/…') y el
-    // servidor las busca también en la carpeta de otro proyecto hasta que, al
-    // guardar la bóveda, se copian a la del nuevo (Boveda.reparaMedios). Aquí
-    // antes se copiaban en el acto a la carpeta que tendría el proyecto, pero
-    // si otro proyecto ya se llamaba igual, esa carpeta era la del otro:
-    // se renombraba al guardar y se llevaba las imágenes consigo.
+    // The images travel on their own: the canvas takes its paths ('media/…') and the
+    // server also looks for them in another project's folder until, on
+    // saving the vault, they're copied to the new one (Boveda.reparaMedios). Here
+    // they used to be copied immediately to the folder the project would have, but
+    // if another project was already named the same, that folder was the other's:
+    // it got renamed on save and took the images along.
     setCanvases(prev => {
       const cc = prev[currentId];
       if (!cc || !prev[tablero.canvasId]) return prev;
@@ -5798,22 +5817,22 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       `"${nombre}" is now a project: it's on your home screen.`));
   };
 
-  // Lo que los nodos reciben para hablar con el lienzo. Las FUNCIONES van
-  // por una ref y llaman siempre a la versión más nueva, así que no hace falta
-  // rehacer el objeto cuando cambia `canvases`: antes se rehacía en cada
-  // fotograma de un arrastre y, con él, se volvían a pintar TODOS los nodos
-  // (5 fotogramas por segundo arrastrando uno entre 500, medido). El objeto
-  // solo cambia con los valores que los nodos pintan (lo de abajo, en las
-  // dependencias). El progreso y el tablero, que enseñan cosas de otros
-  // lienzos, reciben aparte lo que miran (ver «lienzos» en ItemRenderer).
+  // What the nodes receive to talk to the canvas. The FUNCTIONS go
+  // through a ref and always call the newest version, so there's no need to
+  // rebuild the object when `canvases` changes: it used to be rebuilt on every
+  // frame of a drag and, with it, ALL nodes were repainted
+  // (5 frames per second dragging one among 500, measured). The object
+  // only changes with the values the nodes paint (the ones below, in the
+  // dependencies). Progress and board, which show things from other
+  // canvases, receive separately what they look at (see «lienzos» in ItemRenderer).
   const callbacksVivos = ({
     convertirEnProyecto: convierteEnProyecto,
     openBoard,
     openDoc: (id, colId) => setDocOpen({ id, colId }),
     openFile: (id) => setFileOpen({ id }),
     updateItem,
-    // Un nodo nuevo a la derecha de otro, a su misma altura (la paleta que se
-    // saca de una imagen). El que estaba elegido sigue elegido.
+    // A new node to the right of another, at the same height (the palette
+    // extracted from an image). The one that was selected stays selected.
     ponNodoAlLado: (itemId, nodo) => {
       const c = canvases[currentId];
       const junto = c && c.items.find(x => x.id === itemId);
@@ -5831,8 +5850,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       });
     },
     getNestedItems,
-    // Lo que cuenta el nodo de progreso: el proyecto entero o este tablero
-    // con lo que tenga dentro (window.OdiProgreso).
+    // What the progress node counts: the whole project or this board
+    // with what it contains (window.OdiProgreso).
     cuentaProgreso: (alcance) => window.OdiProgreso
       ? window.OdiProgreso.cuenta(canvases, alcance === 'tablero' ? currentId : projectId)
       : { hechas: 0, total: 0, porcentaje: 0 },
@@ -5890,7 +5909,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         return nextCanvases;
       });
     },
-    // Modo dibujo (lo consume la barra contextual)
+    // Draw mode (consumed by the contextual bar)
     drawingId,
     enterDrawMode,
     saveDrawing,
@@ -5947,12 +5966,12 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     renameCanvas(cid, newName);
   };
 
-  // ── Tableros favoritos ──
-  // Para saltar a un tablero muy metido sin bajar nivel a nivel. La marca va
-  // en el propio lienzo (`favorito: true`): viaja con su proyecto (bóveda,
-  // Drive, el enlace para ver) sin otra lista que guardar, y si el tablero se
-  // borra, su marca se va con él. Solo se miran los lienzos de ESTE proyecto.
-  // El camino se busca al pulsar, no al pintar: el tablero pudo cambiar de sitio.
+  // ── Favorite boards ──
+  // To jump to a deeply nested board without going down level by level. The mark lives
+  // on the canvas itself (`favorito: true`): it travels with its project (vault,
+  // Drive, the view link) with no other list to store, and if the board is
+  // deleted, its mark goes with it. Only this PROJECT's canvases are checked.
+  // The path is looked up on press, not on paint: the board may have moved.
   const favoritos = useMemoCanvas(() => {
     const lienzos = lienzosDelProyecto(canvases);
     return Object.keys(lienzos)
@@ -5961,7 +5980,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       .sort((a, b) => a.label.localeCompare(b.label));
   }, [canvases, projectId, lang]);
   const esFavorito = (cid) => !!(cid && canvases[cid] && canvases[cid].favorito);
-  // Las etiquetas de todo el proyecto, con cuántos nodos las llevan en cada tablero.
+  // The labels of the whole project, with how many nodes carry each one on every board.
   const etiquetasProyecto = useMemoCanvas(() => {
     if (!window.OdiEtiquetas) return [];
     const titulo = (cid) => {
@@ -5970,7 +5989,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     };
     return window.OdiEtiquetas.recuentoEtiquetas(lienzosDelProyecto(canvases), titulo);
   }, [canvases, projectId, lang]);
-  // El panel de etiquetas del nodo (ContextSidebar) las lee de aquí.
+  // The node's label panel (ContextSidebar) reads them from here.
   window.odiEtiquetasProyecto = etiquetasProyecto;
   const cambiaFavorito = (cid) => {
     if (!cid || cid === projectId) return;
@@ -5981,10 +6000,10 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       ? window.t('Tablero añadido a favoritos: lo tienes en la ruta de arriba.', 'Board added to favourites: find it in the path at the top.')
       : window.t('Tablero quitado de favoritos.', 'Board removed from favourites.'));
   };
-  // ── Pantalla dividida (hasta 4 tableros; ver PanelDividido.jsx) ──
-  // `paneles` guarda el camino de cada panel; el del activo es la pila de
-  // siempre (`stack`), así que su hueco en la lista se pone al día al cambiar
-  // de panel. No se guarda en el proyecto: es cómo miras, no lo que hay.
+  // ── Split screen (up to 4 boards; see PanelDividido.jsx) ──
+  // `paneles` stores each panel's path; the active one's is the usual stack
+  // (`stack`), so its slot in the list is updated when switching
+  // panels. It isn't saved in the project: it's how you look, not what's there.
   const [division, setDivision] = useStateCanvas(null);   // { disp, paneles, camaras, activo }
   const caminoValido = (camino) => {
     const out = [];
@@ -6006,10 +6025,10 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       return { disp, paneles, activo };
     });
   };
-  // cam: lo que enseñaba ese panel (coordenadas del panel entero). El lienzo
-  // lo enseña igual en vez de saltar a la cámara guardada del tablero, que es
-  // la de pantalla completa (el usuario: «me cambia la vista con cada clic»).
-  // Y lo que enseñaba el activo pasa al panel que deja, por lo mismo.
+  // cam: what that panel was showing (whole-panel coordinates). The canvas
+  // shows it the same instead of jumping to the board's saved camera, which is
+  // the full-screen one (users: "it changes my view with every click").
+  // And what the active one was showing passes to the panel it leaves, for the same reason.
   const activaPanel = (i, camino, cam) => {
     if (!division || i === division.activo) return;
     const paneles = division.paneles.slice();
@@ -6043,14 +6062,14 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     paneles.splice(i, 1);
     camaras.splice(i, 1);
     window.playAudioTone && window.playAudioTone('click');
-    // Cerrar el activo: pasa a editarse el que quede en su sitio.
+    // Closing the active one: the one left in its place becomes the one being edited.
     const cerrandoActivo = i === division.activo;
     const activo = cerrandoActivo ? Math.min(i, paneles.length - 1) : (division.activo > i ? division.activo - 1 : division.activo);
     if (cerrandoActivo) setStack(caminoValido(paneles[activo]));
     if (paneles.length <= 1) { setDivision(null); return; }
     setDivision({ disp: window.disposicionPara(paneles.length, division.disp), paneles, camaras, activo });
   };
-  // «Abrir al lado» de un tablero: en el panel que se diga o en uno nuevo.
+  // "Open beside" a board: in the panel given or in a new one.
   const abreEnPanel = (camino, i) => {
     window.playAudioTone && window.playAudioTone('board_open');
     setDivision(d => {
@@ -6078,15 +6097,15 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   if (!current) return <div style={{padding:40}}>Canvas not found</div>;
 
   const matchesSearch = (item) => {
-    // Con una etiqueta elegida, solo se ven encendidos los nodos que la llevan.
+    // With a label picked, only the nodes that carry it are shown lit.
     if (filtroEtiquetas.length && !(item.etiquetas || []).some(t => filtroEtiquetas.includes(window.OdiEtiquetas.limpiaEtiqueta(t)))) return false;
     if (!search.trim()) return true;
     const q = search.toLowerCase();
     return JSON.stringify(item).toLowerCase().includes(q);
   };
 
-  // Con el buscador o el filtro puestos, la flecha que toca un nodo apagado
-  // se apaga también (su texto brillaba encima de todo).
+  // With the search or the filter on, an arrow touching a dimmed node
+  // is dimmed too (its text was glowing on top of everything).
   const filtrando = filtroEtiquetas.length > 0 || !!search.trim();
   const porIdItem = {};
   if (filtrando) (current.items || []).forEach(it => { porIdItem[it.id] = it; });
@@ -6101,12 +6120,12 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   }, [current.items]);
 
   const wrapClass = ['canvas-wrap', `canvas-bg-${current.bgColor || 'default'}`];
-  // Flecha en curso: enciende los puntos de anclaje de todos los nodos
+  // Arrow in progress: lights up the anchor points of all nodes
   if (pendingConn) wrapClass.push('conn-drag');
   if (transition === 'entering') wrapClass.push('entering');
   if (activeTool && activeTool !== 'line') wrapClass.push('placing');
   if (activeTool === 'line') wrapClass.push('linking');
-  // La mano abierta avisa de que el espacio está pulsado antes de arrastrar.
+  // The open hand signals that space is pressed before dragging.
   if (espacio) wrapClass.push(paneando ? 'paneando' : 'con-espacio');
 
   const selectedItem = (() => {
@@ -6146,16 +6165,16 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   const onToolDragStart = (e, toolId) => {
     e.preventDefault();
 
-    // Con el modo dibujo abierto no puede haber ademas una herramienta armada.
-    // La capa de dibujo se come los clics del lienzo, asi que la herramienta se
-    // queda puesta y sin forma de usarla; y al salir del dibujo el lienzo se
-    // queda "colocando" algo que nunca se coloco. Desde fuera se ve como que la
-    // aplicacion se ha muerto: ni pone nodos ni deja mover los que hay.
+    // With draw mode open there can't also be an armed tool.
+    // The drawing layer swallows the canvas clicks, so the tool
+    // stays set with no way to use it; and on leaving the drawing the canvas
+    // stays "placing" something that was never placed. From the outside it looks like the
+    // app has died: it neither places nodes nor lets you move the existing ones.
     //
-    // La barra de arriba sigue clicable mientras se dibuja a proposito —desde
-    // ahi se sale, se deshace y se cambia de lienzo—, asi que la solucion no es
-    // bloquearla: es cerrar el dibujo, que es lo que esa persona esta pidiendo
-    // al coger otra herramienta.
+    // The top bar stays clickable while drawing on purpose —from
+    // there you exit, undo and switch canvases—, so the fix isn't to
+    // block it: it's to close the drawing, which is what that person is asking for
+    // by picking another tool.
     if (drawingId) saveDrawing();
 
     const startX = e.clientX, startY = e.clientY;
@@ -6169,9 +6188,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       if (!dragging && Math.hypot(dx, dy) > 5) dragging = true;
       if (dragging) setToolGhost({ x: ev.clientX, y: ev.clientY, tool: toolId });
     };
-    // Red de seguridad por si el "soltar" nunca llega (ver más abajo): si se
-    // levanta el dedo y nadie lo ha recogido, se cierra igual. El cerrojo evita
-    // que se cree el nodo dos veces cuando llegan los dos avisos.
+    // Safety net in case the "release" never arrives (see below): if
+    // the finger lifts and nobody has picked it up, it closes anyway. The latch prevents
+    // the node from being created twice when both notices arrive.
     let terminado = false;
 
     const onUp = (ev) => {
@@ -6183,15 +6202,15 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       window.removeEventListener('touchcancel', onDedoLevantado);
       setToolGhost(null);
       if (!dragging) {
-        // Dibujar no se "coloca": se empieza a dibujar. Pulsar el botón y
-        // tener que ir a dar otro clic al lienzo para que pase algo se sentía
-        // raro — con el resto de nodos tiene sentido elegir dónde va, pero
-        // aquí el sitio lo decide el propio trazo.
+        // Drawing isn't "placed": you start drawing. Pressing the button and
+        // having to click the canvas again for anything to happen felt
+        // odd — with the other nodes it makes sense to choose where it goes, but
+        // here the stroke itself decides the spot.
         if (toolId === 'draw') {
           setActiveTool(null);
           const wrap = surfaceRef.current;
           const rect = wrap ? wrap.getBoundingClientRect() : { width: 900, height: 600 };
-          // En el centro de lo que se está viendo ahora mismo.
+          // At the center of what is being viewed right now.
           const centro = screenToCanvas(rect.left + rect.width / 2, rect.top + rect.height / 2);
           const def = defaultDims('draw');
           const item = makeNewItem('draw', centro.x - def.w / 2, centro.y - def.h / 2, def.w, def.h, lang);
@@ -6248,9 +6267,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       setActiveTool(null);
     };
 
-    // El dedo levantado, directo del navegador y sin pasar por la traducción a
-    // ratón. Este aviso llega siempre, exista todavía o no el botón del que
-    // estabas arrastrando.
+    // The finger lift, straight from the browser and without going through the mouse
+    // translation. This notice always arrives, whether or not the button you were
+    // dragging from still exists.
     const onDedoLevantado = (ev) => {
       const t = (ev.changedTouches && ev.changedTouches[0]) || null;
       onUp({ clientX: t ? t.clientX : startX, clientY: t ? t.clientY : startY });
@@ -6292,16 +6311,16 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     }
   };
 
-  // ── Foto del lienzo ──
+  // ── Canvas snapshot ──
   //
-  // Se esconden los mandos que viven DENTRO del lienzo —la busqueda, la barra de
-  // estado, el zoom y el selector de fondo— y se captura la ventana de verdad.
-  // La barra de herramientas de arriba no hace falta esconderla: esta fuera de
-  // esta zona y el recorte ya la deja fuera.
+  // The controls that live INSIDE the canvas are hidden —search, status bar,
+  // zoom and the background picker— and the real window is captured.
+  // The top toolbar doesn't need hiding: it's outside
+  // this area and the crop already leaves it out.
   //
-  // `visibility` y no `display`: quitar un elemento del flujo reordena lo que
-  // queda y la foto saldria con el contenido movido respecto a lo que se veia.
-  // Invisible sigue ocupando su sitio.
+  // `visibility` and not `display`: taking an element out of the flow reorders what
+  // remains and the photo would come out with the content moved compared to what was seen.
+  // Invisible still takes up its space.
   const capturaLienzo = async () => {
     const api = window.electronAPI;
     const zona = document.querySelector('.canvas-wrap');
@@ -6311,17 +6330,17 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     mandos.forEach(m => { m.style.visibility = 'hidden'; });
 
     try {
-      // El fogonazo primero: los bordes se encienden en blanco un instante, como
-      // el obturador de una camara. No es adorno — entre pulsar y ver la ventana
-      // de guardar pasa casi un segundo, y sin nada en medio parece que el boton
-      // no ha hecho nada y se pulsa otra vez.
+      // The flash first: the edges light up white for an instant, like
+      // a camera shutter. It's not decoration — between pressing and seeing the save
+      // window almost a second passes, and with nothing in between it seems the button
+      // did nothing and gets pressed again.
       setFogonazo(true);
       await new Promise(r => setTimeout(r, 420));
       setFogonazo(false);
 
-      // Dos fotogramas antes de disparar. Con uno solo, a veces la captura sale
-      // con los mandos todavia puestos: el navegador aun no ha repintado. Y aqui
-      // ademas hace falta que el fogonazo se haya ido, o saldria en la foto.
+      // Two frames before shooting. With just one, sometimes the capture comes out
+      // with the controls still on: the browser hasn't repainted yet. And here
+      // the flash also needs to be gone, or it would show up in the photo.
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
       const r = zona.getBoundingClientRect();
@@ -6335,8 +6354,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       }
     } finally {
       setFogonazo(false);
-      // En un `finally` a proposito: si algo falla a medias, lo que no puede
-      // pasar es que la persona se quede con el lienzo sin mandos.
+      // In a `finally` on purpose: if something fails halfway, what can't
+      // happen is the person being left with a canvas without controls.
       mandos.forEach(m => { m.style.visibility = ''; });
     }
   };
@@ -6382,20 +6401,20 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         volume={volume}
         onChangeVolume={onChangeVolume}
         {...(() => {
-          // El estado de compartir sube a la barra de arriba. Tres estados y no
-          // dos: publicado y "puedo hablar con Drive ahora mismo" son cosas
-          // distintas, y confundirlas dejaba proyectos publicados marcados como
-          // offline para siempre cuando caducaba el permiso.
+          // The sharing state goes up to the top bar. Three states and not
+          // two: published and "I can talk to Drive right now" are different
+          // things, and mixing them up left published projects marked as
+          // offline forever when the permission expired.
           if (!currentProject) return {};
           const publicado = !!currentProject.isPublic;
           const caido = publicado && driveReachable === false;
-          // Estar de invitado en la sala de otro manda sobre todo lo demás.
+          // Being a guest in someone else's room overrides everything else.
           //
-          // Antes ese caso caía en "offline" y el botón salía gris, que es lo
-          // que menos se parece a lo que está pasando: no estás desconectado,
-          // estás dentro del lienzo de otra persona y lo que escribes lo está
-          // viendo ella. Ámbar, como los proyectos prestados del menú; el
-          // verde se queda para quien es el dueño de lo que hay en pantalla.
+          // Before, that case fell into "offline" and the button turned gray, which is
+          // what least resembles what's happening: you're not disconnected,
+          // you're inside someone else's canvas and what you write is being seen
+          // by them. Amber, like the borrowed projects in the menu; green
+          // stays for whoever owns what's on screen.
           const invitado = enSala === 'invitado';
           return {
             estadoCompartir: invitado ? 'invitado' : !publicado ? 'offline' : caido ? 'caido' : 'online',
@@ -6418,10 +6437,10 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       {toolGhost && <ToolGhost {...toolGhost} lang={lang}/>}
 
       {/* Contextual sidebar — hidden while actively editing THIS node's text (format sidebar shows instead) */}
-      {/* El nodo de codigo es la excepcion: mientras se escribe SI se le
-          deja su barra, porque ahi vive el boton de comentar. La de formato
-          de texto (negrita, cursiva, colores) no pinta nada en un bloque de
-          codigo, asi que no la sustituye ninguna. */}
+      {/* The code node is the exception: while typing it DOES keep
+          its bar, because the comment button lives there. The text-format
+          one (bold, italic, colors) paints nothing in a code block, so
+          none replaces it. */}
       {!soloVer && selectedItem && !captionFocusId && (editing !== selectedItem.id || selectedItem.type === 'code') && !selectedItem._editingTitle && (() => {
         const isColChild = editingChild && selectedItem.id === editingChild.childId;
         return (
@@ -6536,8 +6555,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
               <span className="material-symbols-rounded">arrow_back</span>
             </button>
 
-            {/* El candado de la flecha: quieta, sin doblarse ni borrarse. Si
-                lo tiene uno de sus nodos, la flecha va con él. */}
+            {/* The arrow's lock: still, no bending or deleting. If one
+                of its nodes has it, the arrow goes with it. */}
             <button
               className={`ctx-btn ${conCandado ? 'active' : ''}`}
               onClick={()=>alternaBloqueoFlecha(conn.id)}
@@ -6561,8 +6580,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
               <span className="material-symbols-rounded">stairs</span>
               <span>{window.t('Recta', 'Right-angle')}</span>
             </button>
-            {/* Con el recorrido hecho a mano, volver al automático: el que se
-                rehace solo al mover los nodos. */}
+            {/* With the route made by hand, go back to automatic: the one that
+                redoes itself when nodes move. */}
             {shape === 'orthogonal' && !conCandado && window.FlechaRecta && window.FlechaRecta.esAMano(conn) && (
               <button
                 className="ctx-btn"
@@ -6652,19 +6671,19 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         const it = selectedItem;
         if (!it) return null;
         const isEditingMapTitle = it.type === 'map' && it._editingTitle;
-        // El titulo de un bloque de codigo se edita como los demas titulos:
-        // con esta misma barra (color, negrita, cursiva...), no con un menu
-        // aparte inventado solo para el.
+        // A code block's title is edited like the other titles:
+        // with this same bar (color, bold, italic...), not with a separate
+        // menu invented just for it.
         const isEditingCodeTitle = it.type === 'code' && it._editingTitle;
-        // Y el del reloj igual: es un título como el del bloque de código,
-        // guardado en su propio campo y no dentro del texto del nodo.
+        // And the clock's the same: it's a title like the code block's,
+        // stored in its own field and not inside the node's text.
         const isEditingTimerTitle = it.type === 'timer' && it._editingTitle;
-        // Y el nombre de la carpeta: su campo de texto propio, con su color.
+        // And the folder's name: its own text field, with its color.
         const isEditingCarpetaTitle = it.type === 'carpeta' && it._editingTitle;
-        // 'board' entró aquí porque, al empezar a escribir su título, el menú
-        // contextual normal se ocultaba (se oculta siempre que editing===selected)
-        // y esta barra de texto tampoco lo cubría: el panel de la izquierda
-        // desaparecía entero mientras se cambiaba el nombre del tablero.
+        // 'board' got in here because, when starting to type its title, the normal
+        // context menu was hidden (it's always hidden when editing===selected)
+        // and this text bar didn't cover it either: the left panel
+        // vanished entirely while the board's name was being changed.
         const isEditingTextNode = editing && editing === selected && ['note','comment','bigtitle','frame','todo','board','shape','separator'].includes(it.type);
         if (!isEditingTextNode && !isEditingMapTitle && !isEditingCodeTitle && !isEditingTimerTitle && !isEditingCarpetaTitle) return null;
         return (
@@ -6698,10 +6717,10 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         );
       })()}
 
-      {/* Estás mirando, no editando.
-          Sin un cartel, un lienzo donde lo que tocas vuelve a su sitio parece
-          un programa roto. Va arriba y en el centro, donde se mira al no
-          entender qué está pasando, y no tapa ninguna herramienta. */}
+      {/* You're looking, not editing.
+          Without a sign, a canvas where what you touch snaps back looks like
+          a broken program. It goes at the top center, where you look when you
+          don't understand what's happening, and covers no tool. */}
       {(miRol === 'lector' || corte === 'reconectando') && (
         <div style={{
           position: 'fixed', top: 'calc(8px + env(safe-area-inset-top, 0px))', left: '50%',
@@ -6721,17 +6740,17 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           </span>
           <span>
             {corte === 'reconectando'
-              // Lo importante no es que se haya cortado, es que lo que escribas
-              // ahora mismo no lo está viendo nadie.
+              // What matters isn't that it got cut off, it's that what you type
+              // right now isn't being seen by anyone.
               ? window.t('Reconectando… lo que hagas ahora no se está enviando', 'Reconnecting… what you do now is not being sent')
               : window.t('Solo lectura', 'Read only')}
           </span>
         </div>
       )}
 
-      {/* La rejilla de la pantalla dividida. Siempre está, también con un solo
-          panel: si apareciera solo al dividir, el lienzo de abajo se montaría
-          de nuevo y perdería lo que ata a su elemento (la rueda, los gestos). */}
+      {/* The split-screen grid. It's always there, even with a single
+          panel: if it appeared only on split, the canvas below would be mounted
+          again and lose what binds it to its element (the wheel, the gestures). */}
       <div className={'division' + (division ? ' dividida' : '')} style={division ? {
         gridTemplateAreas: window.DISPOSICIONES_DIVISION[division.disp].zonas,
         gridTemplateColumns: window.DISPOSICIONES_DIVISION[division.disp].columnas,
@@ -6743,9 +6762,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         style={{
           gridArea: division ? window.ZONAS_DIVISION[division.activo] : undefined,
           backgroundSize: `${cuadricula.paso * scale}px ${cuadricula.paso * scale}px`,
-          // Medio paso hacia atrás: el triangulito va en el centro de su
-          // baldosa, y así cae en los múltiplos del paso, que es donde se
-          // pegan las esquinas de los nodos.
+          // Half a step back: the little triangle sits at the center of its
+          // tile, so it lands on multiples of the step, which is where
+          // node corners snap.
           backgroundPosition: `${pan.x - cuadricula.paso * scale / 2}px ${pan.y - cuadricula.paso * scale / 2}px`,
           ...(window.OdiCuadricula && cuadricula.paso !== window.OdiCuadricula.PASO_NORMAL ? {
             '--rejilla-claro': window.OdiCuadricula.fondo(cuadricula.paso, false),
@@ -6816,7 +6835,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
               const nodeScale = item.type === 'column'
                 ? 1
                 : 1 + (Math.min(2.25, Math.max(1, rawScale)) - 1) * 0.5;
-              // Tamaño de texto elegido por el usuario con los botones A+ / A−
+              // Text size chosen by the user with the A+ / A− buttons
               const textScale = item.textScale || 1;
               return (
                 <div
@@ -6827,11 +6846,11 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                     left: item.x, top: item.y,
                     width: item.w !== undefined ? item.w : def.w,
                     height: item.h !== undefined ? item.h : def.h,
-                    // El giro se pinta sobre el centro del nodo, que es lo que
-                    // uno espera al arrastrar el tirador: el nodo pivota, no
-                    // se va de paseo. x/y siguen siendo la esquina del nodo
-                    // SIN girar, así que mover, guardar y sincronizar no se
-                    // enteran de que esto existe.
+                    // The rotation is painted around the node's center, which is what
+                    // one expects when dragging the handle: the node pivots, it doesn't
+                    // wander off. x/y remain the node's corner
+                    // UNrotated, so moving, saving and syncing
+                    // don't know this exists.
                     transform: item.rot ? `rotate(${item.rot}deg)` : undefined,
                     '--node-scale': nodeScale,
                     '--text-scale': textScale,
@@ -6839,22 +6858,22 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                     zIndex: (selected === item.id || selectedIds.includes(item.id))
                       ? (item.type === 'frame' ? 1.5 : 100)
                       : (item.type === 'frame' ? 1 : 2),
-                    // El nodo que se está dibujando lo pinta la capa de dibujo:
-                    // dejarlo visible aquí lo mostraría dos veces, uno bajo el velo.
+                    // The node being drawn is painted by the drawing layer:
+                    // leaving it visible here would show it twice, one under the veil.
                     opacity: drawingId === item.id ? 0 : (matches ? 1 : 0.18),
                     transition: item._dragging ? 'none' : 'opacity 200ms ease',
-                    // Un dibujo sin elegir solo responde en sus trazos (ver DrawItem): lo
-                    // vacío de su caja deja pasar el clic a lo que haya debajo. Antes
-                    // un dibujo fino encima de unos nodos los tapaba enteros y había
-                    // que apartarlo para llegar a ellos. Elegido, se agarra por toda la caja.
+                    // An unselected drawing only responds on its strokes (see DrawItem): the
+                    // empty part of its box lets the click through to whatever is underneath. Before,
+                    // a thin drawing on top of some nodes covered them entirely and you had
+                    // to move it aside to reach them. Selected, it's grabbed by the whole box.
                     pointerEvents: (item.type === 'draw' && (item.strokes || []).length && selected !== item.id && !selectedIds.includes(item.id)) ? 'none' : 'auto',
                   }}
-                  // Solo ver: un tablero se abre con un clic. Aquí no hay nada que
-                  // editar con lo que confundirlo, y quien llega con un enlace no
-                  // sabe que en Oddinote se entra con doble clic.
+                  // View only: a board opens with one click. There's nothing here to
+                  // edit it could be confused with, and someone arriving by link
+                  // doesn't know that in Oddinote you enter with a double click.
                   onClick={soloVer && item.type === 'board' && item.canvasId ? (e) => { e.stopPropagation(); openBoard(item.canvasId, item.id); } : undefined}
                   onMouseDown={(e)=>{
-                    // Solo ver: el gesto sigue hasta el lienzo, que lo usa para moverse.
+                    // View only: the gesture carries on to the canvas, which uses it to move.
                     if (soloVer) return;
                     if (croppingId === item.id) { e.stopPropagation(); return; }
                     if (activeTool === 'line') { startLineDrag(e, item.id); return; }
@@ -6867,22 +6886,22 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                     if (item.type === 'board') return;
                     if (['note','comment','todo','column','link','board','bigtitle','frame','shape','code','separator'].includes(item.type)) {
                       e.stopPropagation();
-                      // Los dos modos del bloque de código son excluyentes: al
-                      // entrar a escribir código se cierra el del título. Si no,
-                      // quedaban los dos puestos y entrabas al código con la
-                      // barra del título — o sin barra ninguna.
+                      // The code block's two modes are mutually exclusive: on
+                      // entering to type code, the title's closes. Otherwise
+                      // both stayed on and you'd enter the code with the
+                      // title's bar — or with no bar at all.
                       if (item.type === 'code' && item._editingTitle) updateItemSilent(item.id, { _editingTitle: false });
                       setSelected(item.id);
                       setSelectedIds([]);
                       setSelectedConn(null);
-                      // Con el dedo NO se entra a editar tocando dos veces. Dos
-                      // toques seguidos son lo que uno hace sin querer al
-                      // seleccionar y arrastrar, o al pulsar Eliminar justo
-                      // después de seleccionar, y el editor se abría solo (con
-                      // teclado incluido). En táctil se edita con el botón
-                      // "Editar" de la barra del nodo. Se mira el último gesto
-                      // y no la capacidad del aparato, para que en un portátil
-                      // táctil el doble clic con ratón siga entrando a editar.
+                      // With a finger you do NOT enter edit mode by tapping twice. Two
+                      // taps in a row are what one does by accident when
+                      // selecting and dragging, or when pressing Delete right
+                      // after selecting, and the editor opened by itself (keyboard
+                      // included). On touch, editing is done with the "Editar" button
+                      // of the node's bar. It looks at the last gesture and not at the
+                      // device's capability, so that on a touch laptop a mouse
+                      // double click still enters edit mode.
                       if (!window.odiLastInputWasTouch) setEditing(item.id);
                     }
                   }}
@@ -6905,7 +6924,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                     <window.ItemRenderer item={item} lang={lang} editing={isEditing} callbacks={callbacks} tema={theme}
                       lienzos={item.type === 'progreso' ? canvases : (item.type === 'board' ? canvases[item.canvasId] : undefined)}/>
                   </window.NodeErrorBoundary>
-                  {/* Sus etiquetas, encima del nodo; un clic filtra por esa. */}
+                  {/* Its labels, above the node; one click filters by that one. */}
                   {window.ChipEtiqueta && (item.etiquetas || []).length > 0 && (
                     <div className="item-etiquetas" onMouseDown={(e) => e.stopPropagation()}>
                       {item.etiquetas.slice(0, 6).map(t => (
@@ -6934,9 +6953,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                       {item.comments.length}
                     </div>
                   )}
-                  {/* Puntos de conexión estilo Miro en los cuatro lados del nodo.
-                      Aparecen al pasar el cursor; arrastra cualquiera hasta otro nodo. */}
-                  {/* Fuera mientras se recorta: tapaban los tiradores de los lados. */}
+                  {/* Miro-style connection points on the node's four sides.
+                      They appear on hover; drag any of them to another node. */}
+                  {/* Hidden while cropping: they covered the side handles. */}
                   {!isEditing && !activeTool && item.type !== 'line' && croppingId !== item.id && (
                     <div className="anchors" style={varsTiradoresRef.current}>
                       {['top', 'right', 'bottom', 'left'].map(pos => (
@@ -6951,34 +6970,32 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                       ))}
                     </div>
                   )}
-                  {/* Con el dedo: arrastrar desde CUALQUIER punto del nodo.
-                      Esta lámina existía solo para calendarios y tablas, y el
-                      problema era de todos los nodos. Midiéndolo sobre un nodo
-                      normal, el 45% de su superficie NO lo arrastraba: los
-                      tiradores de tamaño se llevaban el 38% de los toques y los
-                      de conexión otro 7%. En táctil esos tiradores crecen para
-                      poder acertarles con el dedo, y crecen hacia DENTRO: sobre
-                      un nodo de 120x32 en pantalla —lo normal al 40% de zoom—
-                      se comen casi todo el interior. De ahí lo de "no importa
-                      lo que haga, no puedo arrastrarlos": a veces caías en el
-                      trozo bueno y a veces no, sin nada que lo explicara.
+                  {/* With a finger: drag from ANY point of the node.
+                      This overlay existed only for calendars and tables, and the
+                      problem affected all nodes. Measured on a normal node,
+                      45% of its surface did NOT drag it: the size handles
+                      took 38% of the touches and the connection ones another 7%. On touch
+                      those handles grow so a finger can hit them, and they grow INWARD:
+                      on a node of 120x32 on screen —normal at 40% zoom— they
+                      eat almost the whole interior. Hence the "no matter
+                      what I do, I can't drag them": sometimes you landed on the
+                      good part and sometimes not, with nothing to explain it.
 
-                      La regla ahora es una y se entiende sola: dentro del nodo
-                      se mueve, y para cambiar el tamaño o tirar de un conector
-                      se usa la mitad de fuera del tirador, que sobresale del
-                      borde. La lámina va por encima de ellos (ver el z-index en
-                      styles.css) justo para eso.
+                      The rule now is one and explains itself: inside the node it
+                      moves, and to resize or pull a connector you use the outer half of
+                      the handle, which sticks out past the edge. The overlay goes above them (see the z-index in
+                      styles.css) precisely for that.
 
-                      Un toque limpio sin arrastrar entra a editar, pero solo en
-                      los nodos donde eso significaba algo desde siempre; en los
-                      demás no hace nada, que es lo correcto sobre un nodo que
-                      ya está seleccionado.
+                      A clean tap without dragging enters edit mode, but only on
+                      nodes where that has always meant something; on the
+                      others it does nothing, which is right on a node that
+                      is already selected.
 
-                      Y lo de dentro sigue a mano: un toque sin arrastre y el
-                      doble toque se le pasan a lo que hay debajo (ver
-                      bajoElEscudo, arriba del todo). Antes la lámina se los
-                      quedaba y en el teléfono no se podía subir una imagen,
-                      escribir una leyenda ni abrir un tablero (issue 13). */}
+                      And what's inside stays reachable: a tap without dragging and the
+                      double tap are passed to whatever is underneath (see
+                      bajoElEscudo, at the very top). Before, the overlay kept them
+                      and on the phone you couldn't upload an image, write a caption
+                      or open a board (issue 13). */}
                   {window.odiIsTouch && window.odiIsTouch() &&
                    selected === item.id && !isEditing && croppingId !== item.id && (
                     <div
@@ -6996,9 +7013,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                           window.removeEventListener('mousemove', alMover);
                           window.removeEventListener('mouseup', alSoltar);
                           if (gesto.movido) return;
-                          // Sobre un botón, una casilla o la leyenda, el toque es
-                          // para ellos (lo pasa el onClick de abajo), no para
-                          // abrir el nodo.
+                          // On a button, a checkbox or the caption, the tap belongs
+                          // to them (handled by the onClick below), not to
+                          // opening the node.
                           if (editaAlTocar && !control) setEditing(item.id);
                         };
                         window.addEventListener('mousemove', alMover);
@@ -7010,8 +7027,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                         const escudo = e.currentTarget;
                         const debajo = bajoElEscudo(escudo, e.clientX, e.clientY);
                         const control = controlBajoEscudo(debajo, TIPOS_EDITAN_AL_TOCAR.includes(item.type));
-                        // En los nodos que se abren con un toque, solo los
-                        // controles: lo demás ya lo hizo alSoltar.
+                        // On nodes that open with a tap, only the controls:
+                        // the rest was already done by alSoltar.
                         if (!debajo || (TIPOS_EDITAN_AL_TOCAR.includes(item.type) && !control)) return;
                         e.stopPropagation();
                         if (control && esCampoDeTexto(control)) {
@@ -7024,9 +7041,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                         }));
                       }}
                       onDoubleClick={(e) => {
-                        // El doble toque, a lo de debajo: así llega al tablero
-                        // (lo abre BoardItem, no el nodo) y sigue subiendo al
-                        // nodo como antes para todo lo demás.
+                        // The double tap, to what's underneath: this way it reaches the board
+                        // (BoardItem opens it, not the node) and keeps going up to the
+                        // node as before for everything else.
                         const debajo = bajoElEscudo(e.currentTarget, e.clientX, e.clientY);
                         if (!debajo) return;
                         e.stopPropagation();
@@ -7038,8 +7055,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                     />
                   )}
 
-                  {/* El candado: se ve al elegirlo, y es lo que dice por qué no
-                      se deja mover. */}
+                  {/* The lock: shown when selected, and it's what says why it
+                      doesn't let itself be moved. */}
                   {item.bloqueado && (selected === item.id || selectedIds.includes(item.id)) && (
                     <div className="nodo-candado" style={varsTiradoresRef.current} title={window.t('Bloqueado', 'Locked')}>
                       <span className="material-symbols-rounded">lock</span>
@@ -7052,9 +7069,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                       <div className="handle tr" onMouseDown={(e)=>startResize(e, item.id, 'tr')}/>
                       <div className="handle bl" onMouseDown={(e)=>startResize(e, item.id, 'bl')}/>
                       <div className="handle br" onMouseDown={(e)=>startResize(e, item.id, 'br')}/>
-                      {/* Girar. Va fuera de la caja y solo con un nodo
-                          seleccionado: en grupo, cada nodo giraría sobre su
-                          propio centro y el conjunto se desarmaría. */}
+                      {/* Rotate. It sits outside the box and only with a single node
+                          selected: in a group, each node would rotate around its
+                          own center and the set would fall apart. */}
                       {selected === item.id && selectedIds.length <= 1 && (
                         <div
                           className="handle rot"
@@ -7071,8 +7088,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
               );
             })}
 
-            {/* El borde de puntos de cada grupo elegido: dice que esos nodos van
-                juntos y hasta dónde llega el grupo. */}
+            {/* The dotted border of each selected group: it says those nodes go
+                together and how far the group reaches. */}
             {(() => {
               const ids = selectedIds.length ? selectedIds : (selected ? [selected] : []);
               const grupos = [...new Set(current.items.filter(it => ids.includes(it.id) && it.grupo).map(it => it.grupo))];
@@ -7153,11 +7170,11 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
               </svg>
             ) : null}
 
-            {/* Cursores de las otras personas. Van dentro de la capa que se
-                mueve con el lienzo, así que si alguien señala un nodo, su
-                flecha señala ESE nodo aunque cada uno tenga el lienzo en otro
-                sitio o con otro zoom. Solo se ven los que están mirando este
-                mismo tablero. */}
+            {/* Other people's cursors. They go inside the layer that
+                moves with the canvas, so if someone points at a node, their
+                arrow points at THAT node even if each person has the canvas somewhere
+                else or at another zoom. Only those looking at this
+                same board are shown. */}
             {Object.keys(cursoresAjenos).map(uid => {
               const c = cursoresAjenos[uid];
               if (!c || c.lienzo !== currentId) return null;
@@ -7166,9 +7183,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                 <div
                   key={uid}
                   className="odi-cursor"
-                  // El puntero se dibuja siempre del mismo tamaño: se deshace
-                  // el zoom del lienzo para que no acabe siendo una flecha
-                  // gigante al alejarse ni un punto al acercarse.
+                  // The pointer is always drawn at the same size: the canvas zoom is
+                  // undone so it doesn't end up as a giant arrow when zooming out
+                  // or a dot when zooming in.
                   style={{ left: c.x, top: c.y, transform: `scale(${1 / scale})` }}
                 >
                   <svg width="20" height="22" viewBox="0 0 20 22" style={{ display: 'block' }}>
@@ -7184,9 +7201,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           </div>
         </div>
 
-        {/* Capa de dibujo a mano: va fuera de .canvas-surface para poder velar
-            todo el lienzo, y repite su misma transformación para que los
-            trazos queden clavados sobre los nodos. */}
+        {/* Freehand drawing layer: it sits outside .canvas-surface so it can veil
+            the whole canvas, and repeats the same transform so the
+            strokes stay pinned on top of the nodes. */}
         {drawingId && drawSession && (
           <window.DrawOverlay
             strokes={drawSession.strokes}
@@ -7214,9 +7231,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           ref={buscadorRef}
           onMouseDown={(e)=>e.stopPropagation()}
         >
-          {/* La lupa es un botón de verdad, no un adorno: en el móvil es lo
-              único que se ve cuando está plegada, y es lo que la abre y la
-              cierra. En el escritorio no pliega nada, así que da igual. */}
+          {/* The magnifier is a real button, not decoration: on mobile it's the
+              only thing visible when collapsed, and it's what opens and
+              closes it. On desktop it collapses nothing, so it doesn't matter. */}
           <button
             className="mini-search-lupa"
             onClick={() => { setBuscadorAbierto(v => !v); if (buscadorAbierto) setSearch(''); }}
@@ -7225,8 +7242,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
             <span className="material-symbols-rounded" style={{color:'var(--ink-3)', fontSize: 17}}>search</span>
           </button>
           <input ref={buscadorInputRef} placeholder={window.TRANSLATIONS[lang].search_canvas} value={search} onChange={(e)=>setSearch(e.target.value)}/>
-          {/* Puerta al buscador global. En móvil no hay Ctrl+K, así que este
-              botón es el único acceso; en escritorio recuerda el atajo. */}
+          {/* Gateway to the global search. On mobile there's no Ctrl+K, so this
+              button is the only access; on desktop it reminds you of the shortcut. */}
           <button
             className="mini-search-global"
             onClick={() => onSearchClick && onSearchClick()}
@@ -7235,11 +7252,11 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
             <span className="material-symbols-rounded" style={{ fontSize: 16 }}>travel_explore</span>
             <span className="mini-search-kbd">{window.odiTecla ? window.odiTecla('Ctrl') : 'Ctrl'} K</span>
           </button>
-          {/* Filtrar por etiqueta (src/Etiquetas.jsx). */}
+          {/* Filter by label (src/Etiquetas.jsx). */}
           {window.MenuFiltroEtiquetas && (
             <>
-              {/* Con nombre y no solo un icono: el de antes no lo encontraba
-                  nadie. Con un filtro puesto se ve cuál y se quita con la X. */}
+              {/* With a name and not just an icon: nobody found the previous
+                  one. With a filter on, you can see which one and remove it with the X. */}
               <button
                 className={'mini-search-etiquetas' + (filtroEtiquetas.length ? ' activa' : '') + (menuEtiquetas ? ' abierta' : '')}
                 onClick={() => setMenuEtiquetas(v => !v)}
@@ -7271,8 +7288,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           )}
         </div>
 
-        {/* Con varios elegidos no sale la barra lateral (es de un nodo): esta
-            barrita encima de la selección agrupa y bloquea. */}
+        {/* With several selected the side bar doesn't appear (it belongs to one node): this
+            little bar above the selection groups and locks. */}
         {!soloVer && selectedIds.length > 1 && !drawingId && (() => {
           const sel = current.items.filter(it => selectedIds.includes(it.id));
           if (sel.length < 2) return null;
@@ -7301,9 +7318,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           );
         })()}
 
-        {/* La chincheta (siempre encima y sin bordes), en la línea del
-            buscador y a la derecha del todo: arriba a la izquierda, junto al
-            avatar, no gustó. Solo en el escritorio. */}
+        {/* The pin (always on top and borderless), on the search line
+            and at the far right: top left, next to the avatar,
+            wasn't liked. Desktop only. */}
         {window.electronAPI && window.electronAPI.ventana && window.BotonFijar && (
           <div className="fijar-lienzo" onMouseDown={(e) => e.stopPropagation()}>
             <window.BotonFijar/>
@@ -7311,11 +7328,11 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         )}
 
         {/* Place hint
-            Con el dedo decía "clic simple" y ofrecía una tecla `esc` — en un
-            teléfono no hay ni una cosa ni la otra, así que el cartel explicaba
-            el gesto en un idioma que ese aparato no habla y encima dejaba a la
-            vista una salida que no se podía usar. Mismo cartel, dicho como
-            corresponde, y la tecla se convierte en un botón de verdad. */}
+            With a finger it said "simple click" and offered an `esc` key — on a
+            phone there's neither, so the sign explained
+            the gesture in a language that device doesn't speak and on top of that left an
+            exit in view that couldn't be used. Same sign, worded
+            appropriately, and the key becomes a real button. */}
         {activeTool && (() => {
           const dedo = !!(window.odiIsTouch && window.odiIsTouch());
           return (
@@ -7345,15 +7362,15 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
 
         {/* Status pills */}
         <div className="status-bar">
-          {/* La pastilla de Online/Offline se mudó a la barra de arriba,
-              junto al volumen: no era un dato de fondo como "Guardado" o el
-              número de nodos, sino el botón que abre compartir y las
-              sesiones en vivo. Abajo del todo nadie lo miraba. */}
+          {/* The Online/Offline pill moved to the top bar,
+              next to the volume: it wasn't background information like "Saved" or the
+              node count, but the button that opens sharing and the live
+              sessions. At the very bottom nobody looked at it. */}
           {soloVer
             ? <div className="status-pill"><span className="material-symbols-rounded" style={{fontSize:14}}>visibility</span> {window.t('Solo lectura', 'Read only')}</div>
             : <div className="status-pill"><div className="dot-live"/> {window.t('Guardado', 'Saved')}</div>}
-          {/* Vista de conexiones, junto al contador de nodos: es información
-              sobre el lienzo, así que vive con el resto de la información. */}
+          {/* Connections view, next to the node counter: it's information
+              about the canvas, so it lives with the rest of the information. */}
           <button
             className="odi-graph-btn"
             onClick={() => { onGraphClick && onGraphClick(); window.playAudioTone && window.playAudioTone('click'); }}
@@ -7365,7 +7382,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           <div className="status-pill">
             <span className="material-symbols-rounded" style={{fontSize:14}}>category</span>
             {current.items.length} {(() => {
-              // «1 nodos» no: uno en singular. Y el ruso tiene una forma para 2–4.
+              // «1 nodos» no: one in the singular. And Russian has a form for 2–4.
               const T = window.TRANSLATIONS[lang] || window.TRANSLATIONS.en, n = current.items.length;
               if (n === 1) return T.items_count_one || T.items_count;
               if (lang === 'ru' && n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) return 'узла';
@@ -7380,8 +7397,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           )}
         </div>
 
-        {/* Las plantillas: abajo a la derecha, donde las pidió el usuario, a la
-            izquierda de la cámara (o en su sitio, en la web, que no la tiene). */}
+        {/* The templates: bottom right, where users asked for them, to the
+            left of the camera (or in its place, on the web, which doesn't have it). */}
         {window.OdiPlantillas && !drawingId && !soloVer && (
           <div className="plantillas-esquina" style={{ right: (window.electronAPI && window.electronAPI.capturarLienzo) ? 250 : 205 }}
             onMouseDown={(e) => e.stopPropagation()}>
@@ -7419,17 +7436,17 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
             className="zoom-level"
             title={(window.odiIsMobile && window.odiIsMobile()) ? window.t('Ver todo el lienzo', 'Show the whole canvas') : window.t('Volver al 100 %', 'Back to 100 %')}
             onClick={()=>{
-              // En el teléfono, encuadrar todo lo que hay (como «ajustar al
-              // contenido» de Freeform): alejarse a pellizcos para buscar un
-              // nodo perdido es lo más pesado de un lienzo grande en el móvil.
-              // En el escritorio, volver al 100 % como siempre.
+              // On the phone, frame everything there is (like Freeform's "fit to
+              // content"): pinching out to look for a lost
+              // node is the most tedious part of a big canvas on mobile.
+              // On desktop, back to 100% as always.
               if (!(window.odiIsMobile && window.odiIsMobile())) { setScale(1); setPan({x:40, y:20}); return; }
               const its = (current && current.items) || [];
               const r = surfaceRef.current ? surfaceRef.current.getBoundingClientRect() : { width: window.innerWidth, height: window.innerHeight };
               if (!its.length) { setScale(1); setPan({x:40, y:20}); return; }
               const x0 = Math.min(...its.map(i => i.x)), y0 = Math.min(...its.map(i => i.y));
               const x1 = Math.max(...its.map(i => i.x + (i.w || 0))), y1 = Math.max(...its.map(i => i.y + (i.h || 0)));
-              // Lo de abajo (la barra y la fila del zoom) tapa unos 150 px.
+              // What's at the bottom (the bar and the zoom row) covers about 150 px.
               const libreAlto = Math.max(120, r.height - 150);
               const s = Math.max(0.2, Math.min(1.25, Math.min((r.width - 48) / Math.max(1, x1 - x0), (libreAlto - 48) / Math.max(1, y1 - y0))));
               setScale(s);
@@ -7443,7 +7460,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           </button>
         </div>
 
-        {/* El campo de archivo de «Importar Markdown…» (escondido). */}
+        {/* The file field of «Importar Markdown…» (hidden). */}
         <input
           ref={importaMdRef}
           type="file"
@@ -7454,8 +7471,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           onChange={(e) => { importaMarkdown(e.target.files); e.target.value = ''; }}
         />
 
-        {/* El minimapa, encima del zoom (src/Minimapa.jsx). Fuera mientras se
-            dibuja: ahí abajo van los mandos del dibujo. */}
+        {/* The minimap, above the zoom (src/Minimapa.jsx). Hidden while
+            drawing: the drawing controls go down there. */}
         {window.Minimapa && !drawingId && (
           <window.Minimapa
             items={current.items}
@@ -7466,9 +7483,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           />
         )}
 
-        {/* La foto del lienzo. Suelta y no dentro del grupo del zoom: alli
-            quedaba amontonada entre el menos y el mas, y una accion que guarda
-            un archivo no es del mismo tipo que ajustar el aumento. */}
+        {/* The canvas snapshot. Standalone and not inside the zoom group: there
+            it ended up crammed between the minus and the plus, and an action that saves
+            a file isn't the same kind as adjusting magnification. */}
         {window.electronAPI && window.electronAPI.capturarLienzo && (
           <button
             className="icon-btn lift canvas-shot"
@@ -7479,8 +7496,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           </button>
         )}
 
-        {/* El fogonazo. Se enciende justo antes de disparar y se apaga antes de
-            que la camara mire, para que no salga en la foto. */}
+        {/* The flash. It lights up right before shooting and goes off before
+            the camera looks, so it doesn't show up in the photo. */}
         {fogonazo && <div className="canvas-fogonazo" />}
 
         {/* Background Color Selector */}
@@ -7703,7 +7720,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                   {window.t('Abrir tablero', 'Open board')}
                 </button>
               )}
-              {/* Abrir el tablero en otro panel de la pantalla dividida. */}
+              {/* Open the board in another panel of the split screen. */}
               {it.type === 'board' && it.canvasId && canvases[it.canvasId] && !soloVer && window.PanelVista && !(window.odiIsMobile && window.odiIsMobile()) && (() => {
                 const camino = [...stack, it.canvasId];
                 if (!division) return (
@@ -7735,8 +7752,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                   {esFavorito(it.canvasId) ? window.t('Quitar de favoritos', 'Remove from favourites') : window.t('Añadir a favoritos', 'Add to favourites')}
                 </button>
               )}
-              {/* La carpeta donde está el archivo (imagen, audio, vídeo, archivo,
-                  galería): lo mismo que el botón de la barra del nodo. */}
+              {/* The folder where the file is (image, audio, video, file,
+                  gallery): same as the button in the node's bar. */}
               {window.odiPuedeAbrirUbicacion && window.odiPuedeAbrirUbicacion(it) && (
                 <button onClick={()=>{ window.odiAbreUbicacion(it); setContextMenu(null); }}>
                   <span className="material-symbols-rounded">folder_open</span>
@@ -7776,9 +7793,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           onCerrar={() => cierraPanel(i)}
         />
       ))}
-      {/* La cabecera del panel que se edita: la misma que la de los otros, con
-          su «atrás» para subir un nivel SOLO en este panel. Va encima del
-          lienzo, en su misma celda de la rejilla (no dentro: así no se mueve). */}
+      {/* The header of the panel being edited: the same as the others', with
+          its "back" to go up one level ONLY in this panel. It goes on top of the
+          canvas, in its same grid cell (not inside: so it doesn't move). */}
       {division && (
         <div className="panel-vista-cabeza panel-activo-cabeza" style={{ gridArea: window.ZONAS_DIVISION[division.activo] }}>
           {stack.length > 1 && (

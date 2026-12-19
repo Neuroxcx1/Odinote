@@ -1,21 +1,21 @@
 // =====================================================
-// Oddinote — las plantillas de tablero (window.OdiPlantillas)
+// Oddinote — board templates (window.OdiPlantillas)
 //
-// Pedidas por el usuario: cuatro o cinco bien hechas, para que nadie se quede
-// delante de un lienzo en blanco sin saber por dónde empezar. Se abren desde un
-// menú en la esquina de abajo a la derecha (Canvas.jsx). Van sin imágenes a
-// propósito: si las llevaran tendrían que ser CC0, y así no hay nada que
-// comprobar ni que repartir aparte.
+// Requested by users: four or five well-made ones, so nobody is left
+// staring at a blank canvas not knowing where to start. They open from a
+// menu in the bottom-right corner (Canvas.jsx). They ship without images on
+// purpose: if they had them they would have to be CC0, and this way there is
+// nothing to check or distribute separately.
 //
-// Cada plantilla es solo datos: nodos con su posición relativa (la esquina de
-// arriba a la izquierda es 0, 0) y las flechas entre ellos, por su `ref`. El
-// lienzo los crea con makeNewItem —así nacen con todos sus campos de siempre—
-// y les pone encima lo de aquí. Los textos van en español e inglés, como el
-// resto de los nodos.
+// Each template is just data: nodes with their relative position (the
+// top-left corner is 0, 0) and the arrows between them, by their `ref`. The
+// canvas creates them with makeNewItem —so they are born with all their
+// usual fields— and puts what is in here on top. The texts come in Spanish
+// and English, like the rest of the nodes.
 // =====================================================
 (function () {
   const p = (es, en) => ({ es, en });
-  // El texto de una nota: un título en negrita y una línea que ayuda a empezar.
+  // The text of a note: a bold title and one line that helps you get started.
   const nota = (tituloEs, tituloEn, ayudaEs, ayudaEn) => p(
     `<p><b>${tituloEs}</b></p><p>${ayudaEs}</p>`,
     `<p><b>${tituloEn}</b></p><p>${ayudaEn}</p>`
@@ -128,7 +128,7 @@
     },
   ];
 
-  // El tamaño total de una plantilla, para centrarla en la vista.
+  // The total size of a template, to center it in the view.
   function caja(plantilla) {
     let w = 0, h = 0;
     (plantilla.nodos || []).forEach(n => { w = Math.max(w, n.x + (n.w || 0)); h = Math.max(h, n.y + (n.h || 0)); });

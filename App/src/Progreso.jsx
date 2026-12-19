@@ -1,18 +1,18 @@
 // =====================================================
-// Oddinote — el nodo de progreso
+// Oddinote — the progress node
 //
-// Pedido por el usuario: una barra de 0 a 100 de cuánto está hecho del
-// proyecto, que cuente sola las casillas de todas las listas de tareas. Se
-// puede poner varias veces, y cada una puede contar el proyecto entero o solo
-// el tablero donde está (con lo que tenga dentro). Lo que cuenta y cómo vive
-// en progreso-logica.js (window.OdiProgreso), con sus pruebas.
+// Requested: a 0 to 100 bar of how much of the project is done, which counts
+// on its own the checkboxes of all the task lists. It can be placed several
+// times, and each one can count the whole project or only the board it is on
+// (with whatever it contains). What it counts and how lives in
+// progreso-logica.js (window.OdiProgreso), with its tests.
 //
-// No guarda el número: lo calcula al pintarse, así que siempre está al día y
-// no hay nada que sincronizar. Al cambiar, la barra se llena deslizándose y el
-// número sube contando; al llegar al 100 %, confeti.
+// It doesn't store the number: it computes it when painting, so it is always up to date and
+// there is nothing to sync. When it changes, the bar fills sliding and the
+// number climbs counting up; on reaching 100 %, confetti.
 // =====================================================
 
-// El número de la barra sube contando hasta el nuevo, en vez de saltar.
+// The bar's number counts up to the new one, instead of jumping.
 function useNumeroQueCuenta(objetivo) {
   const [mostrado, setMostrado] = React.useState(objetivo);
   const desde = React.useRef(objetivo);
@@ -44,7 +44,7 @@ function ProgresoItem({ item, lang, callbacks }) {
   const numero = useNumeroQueCuenta(pct);
   const cajaRef = React.useRef(null);
 
-  // Confeti la vez que llega al 100 %, no cada vez que se pinta en 100.
+  // Confetti the time it reaches 100 %, not every time it is painted at 100.
   const antes = React.useRef(pct);
   React.useEffect(() => {
     if (pct === 100 && antes.current < 100 && c.total > 0) {
@@ -76,7 +76,7 @@ function ProgresoItem({ item, lang, callbacks }) {
       </div>
       <div className="progreso-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={pct}>
         <div className="progreso-relleno" style={{ width: pct + '%' }}/>
-        {/* Las marcas del 25, 50 y 75 %: se ve de un vistazo por dónde va. */}
+        {/* The 25, 50 and 75 % marks: you see at a glance how far along it is. */}
         <i style={{ left: '25%' }}/><i style={{ left: '50%' }}/><i style={{ left: '75%' }}/>
       </div>
       <div className="progreso-pie">{pie}</div>

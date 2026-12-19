@@ -1,23 +1,24 @@
 // =====================================================
-// Oddinote — compilar lo que se publica en Windows (desde la 1.2.2).
+// Oddinote — build what gets published for Windows (since 1.2.2).
 //
 //   node scripts/compila-publicacion.js
 //
-// 1. Empaqueta como «Odinote» (scripts/empaqueta.js: con el código ya
-//    traducido) en dist/compila-<versión>-<build>/. Se llama Odinote y no
-//    Oddinote a propósito: el instalador busca Odinote.exe (productName de
-//    package.json, que NO se cambia: de él cuelga la carpeta de datos), y
-//    main.js reconoce una copia instalada por «Uninstall Odinote.exe».
-// 2. Hace el instalador con electron-builder sobre esa carpeta
-//    (--prepackaged): NSIS por usuario, sin pedir administrador, con la
-//    pantalla de licencia (instalador/aviso.txt + LICENSE: ahí se aceptan las
-//    estadísticas, lo pidió el usuario) y que también sabe instalarse en
-//    silencio (/S), que es como se actualiza solo.
-// 3. Lo deja en dist/release/Oddinote-Setup-<versión>.exe y dice su sha256.
+// 1. Packages as «Odinote» (scripts/empaqueta.js: with the code already
+//    translated) into dist/compila-<version>-<build>/. It is called Odinote
+//    and not Oddinote on purpose: the installer looks for Odinote.exe
+//    (productName in package.json, which is NOT changed: the data folder
+//    hangs from it), and main.js recognizes an installed copy by
+//    «Uninstall Odinote.exe».
+// 2. Builds the installer with electron-builder on that folder
+//    (--prepackaged): per-user NSIS, without asking for administrator, with
+//    the license screen (instalador/aviso.txt + LICENSE: that is where the
+//    statistics are accepted, as requested) and which can also install
+//    silently (/S), which is how it updates itself.
+// 3. Leaves it in dist/release/Oddinote-Setup-<version>.exe and prints its sha256.
 //
-// No sube nada: publicar es aparte y con el «sí» del usuario. Las notas de
-// la publicación tienen que llevar <!-- odinote-build: N --> (ver
-// src/actualizacion-logica.js): con eso avisa también una sustitución.
+// It uploads nothing: publishing is separate and needs the user's "yes". The
+// release notes must carry <!-- odinote-build: N --> (see
+// src/actualizacion-logica.js): with it a replacement also notifies.
 // =====================================================
 const fs = require('fs');
 const path = require('path');
@@ -34,7 +35,7 @@ const RELEASE = path.join(APP, 'dist', 'release');
   console.log(`\n  Compilando la ${build} para publicar…\n`);
   const carpeta = empaqueta({ nombre: 'Odinote', salida: SALIDA });
 
-  // La licencia del instalador: el aviso y, debajo, la licencia entera.
+  // The installer's license: the notice and, below it, the whole license.
   const licencia = path.join(SALIDA, 'licencia-instalador.txt');
   fs.writeFileSync(licencia, '﻿' + fs.readFileSync(path.join(APP, 'instalador', 'aviso.txt'), 'utf8') + fs.readFileSync(path.join(APP, 'LICENSE'), 'utf8'), 'utf8');
 

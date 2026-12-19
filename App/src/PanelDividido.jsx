@@ -1,23 +1,23 @@
 // =====================================================
-// Oddinote — pantalla dividida: hasta cuatro tableros a la vez.
+// Oddinote — split screen: up to four boards at once.
 //
-// Pedido el 28/11. Solo UN panel es el lienzo de verdad (el que se edita, con
-// sus atajos, su barra y su deshacer); los demás son esta vista: en vivo
-// (enseñan los mismos datos, así que lo que cambias en el activo se ve en
-// ellos al momento), con su propia cámara para moverse y hacer zoom, y con
-// doble clic para entrar en un tablero. Un clic en un panel lo hace el activo.
+// Requested on 28/11. Only ONE panel is the real canvas (the one that is edited, with
+// its shortcuts, its bar and its undo); the others are this view: live
+// (they show the same data, so what you change in the active one shows up in
+// them instantly), with their own camera to move and zoom, and with a
+// double click to enter a board. A click on a panel makes it the active one.
 //
-// Por qué no cuatro lienzos de verdad: el lienzo escucha el teclado, el pegar
-// y el soltar en toda la ventana (58 sitios) y apunta su cámara dentro de
-// cada tablero. Cuatro a la vez se pisarían: un Ctrl+Z desharía en todos y dos
-// paneles en el mismo tablero se pelearían por la cámara.
+// Why not four real canvases: the canvas listens to the keyboard, paste
+// and drop across the whole window (58 places) and stores its camera inside
+// each board. Four at once would step on each other: one Ctrl+Z would undo in all and two
+// panels on the same board would fight over the camera.
 //
-// Esta vista no escribe NADA en los datos: la cámara es suya y se pierde al
-// cerrar el panel, a propósito.
+// This view writes NOTHING to the data: the camera is its own and is lost when
+// the panel closes, on purpose.
 // =====================================================
 
-// Las disposiciones, con el nombre de la zona de la rejilla de cada panel.
-// El orden de las zonas es el orden de los paneles (a, b, c, d).
+// The layouts, with the grid area name for each panel.
+// The order of the areas is the order of the panels (a, b, c, d).
 const DISPOSICIONES_DIVISION = {
   '1': { paneles: 1, zonas: '"a"', columnas: '1fr', filas: '1fr' },
   '2v': { paneles: 2, zonas: '"a b"', columnas: '1fr 1fr', filas: '1fr' },
@@ -26,8 +26,8 @@ const DISPOSICIONES_DIVISION = {
   '4': { paneles: 4, zonas: '"a b" "c d"', columnas: '1fr 1fr', filas: '1fr 1fr' },
 };
 const ZONAS_DIVISION = ['a', 'b', 'c', 'd'];
-// La disposición que toca a un número de paneles, respetando la que se eligió
-// si todavía vale (dos paneles pueden ir lado a lado o uno encima del otro).
+// The layout that fits a number of panels, respecting the chosen one
+// if it still works (two panels can go side by side or one above the other).
 function disposicionPara(n, actual) {
   if (n <= 1) return '1';
   if (n === 2) return actual === '2h' ? '2h' : '2v';
@@ -38,7 +38,7 @@ window.DISPOSICIONES_DIVISION = DISPOSICIONES_DIVISION;
 window.ZONAS_DIVISION = ZONAS_DIVISION;
 window.disposicionPara = disposicionPara;
 
-// El dibujo de cada disposición para el menú: cuadraditos, como en Windows.
+// The drawing of each layout for the menu: little squares, as in Windows.
 function MiniDisposicion({ disp }) {
   const d = DISPOSICIONES_DIVISION[disp];
   return (
@@ -49,24 +49,24 @@ function MiniDisposicion({ disp }) {
 }
 window.MiniDisposicion = MiniDisposicion;
 
-// Un tablero que se ve pero no se edita aquí.
-// camaraInicial: lo que se veía en este sitio cuando era el panel activo, en
-// coordenadas del PANEL entero ({ cid, x, y, s }). Así, al dejar de editarlo,
-// se sigue viendo lo mismo y no salta.
+// A board that is shown but not edited here.
+// camaraInicial: what was visible in this spot when it was the active panel, in
+// coordinates of the whole PANEL ({ cid, x, y, s }). That way, when it stops being edited,
+// it keeps looking the same and doesn't jump.
 function PanelVista({ canvases, trail, lang, theme, numero, onActivar, onTrail, onCerrar, camaraInicial }) {
   const cuerpoRef = React.useRef(null);
   const [tam, setTam] = React.useState({ w: 0, h: 0 });
-  // La cámara de este panel, por tablero: al entrar y volver se recupera.
+  // This panel's camera, per board: when you enter and come back it is recovered.
   const camarasRef = React.useRef({});
   const [cam, setCam] = React.useState(null);
   const gestoRef = React.useRef(null);
-  // El clic que activa el panel espera un poco: si llega el segundo clic de un
-  // doble clic, se cancela (el doble clic entra en el tablero).
+  // The click that activates the panel waits a little: if the second click of a
+  // double click arrives, it is canceled (the double click enters the board).
   const esperaClicRef = React.useRef(null);
   React.useEffect(() => () => clearTimeout(esperaClicRef.current), []);
 
-  // El camino solo vale mientras cada tablero siga existiendo dentro del de
-  // antes (alguien pudo borrar uno desde el panel activo).
+  // The path is only valid while each board still exists inside the previous
+  // one (someone may have deleted one from the active panel).
   const camino = React.useMemo(() => {
     const out = [];
     for (let i = 0; i < (trail || []).length; i++) {
@@ -81,8 +81,8 @@ function PanelVista({ canvases, trail, lang, theme, numero, onActivar, onTrail, 
   const lienzo = cid ? canvases[cid] : null;
   const items = (lienzo && lienzo.items) || [];
 
-  // Medida y cámara ANTES de pintar: si no, el panel salía vacío un fotograma
-  // al dejar de editarlo y luego aparecía de golpe (un brinco).
+  // Size and camera BEFORE painting: otherwise the panel came out empty for one frame
+  // when it stopped being edited and then appeared all at once (a jump).
   React.useLayoutEffect(() => {
     const el = cuerpoRef.current;
     if (!el || !window.ResizeObserver) return;
@@ -92,8 +92,8 @@ function PanelVista({ canvases, trail, lang, theme, numero, onActivar, onTrail, 
     return () => ro.disconnect();
   }, []);
 
-  // Al cambiar de tablero (o al abrir el panel): su cámara de antes o, si no
-  // hay, todo el contenido a la vista.
+  // When switching boards (or opening the panel): its previous camera or, if there
+  // is none, all the content in view.
   React.useLayoutEffect(() => {
     if (!cid || !tam.w || !tam.h) return;
     const guardada = camarasRef.current[cid];
@@ -117,8 +117,8 @@ function PanelVista({ canvases, trail, lang, theme, numero, onActivar, onTrail, 
   }, [cid, tam.w > 0 && tam.h > 0]);
   React.useEffect(() => { if (cid && cam) camarasRef.current[cid] = cam; }, [cid, cam]);
 
-  // La rueda acerca y aleja hacia el puntero, como en el lienzo. Con
-  // passive:false para que la página no se desplace.
+  // The wheel zooms in and out toward the pointer, as on the canvas. With
+  // passive:false so the page doesn't scroll.
   React.useEffect(() => {
     const el = cuerpoRef.current;
     if (!el) return;
@@ -137,8 +137,8 @@ function PanelVista({ canvases, trail, lang, theme, numero, onActivar, onTrail, 
     return () => el.removeEventListener('wheel', rueda);
   }, []);
 
-  // El nodo bajo un punto de la pantalla (para el doble clic), sin depender
-  // del DOM: el contenido de los nodos no recibe eventos aquí.
+  // The node under a point on the screen (for the double click), without relying
+  // on the DOM: the nodes' content receives no events here.
   const nodoEn = (clientX, clientY) => {
     if (!cam || !cuerpoRef.current) return null;
     const r = cuerpoRef.current.getBoundingClientRect();
@@ -149,7 +149,7 @@ function PanelVista({ canvases, trail, lang, theme, numero, onActivar, onTrail, 
       const def = window.defaultDims ? window.defaultDims(it.type) : { w: 200, h: 120 };
       const w = it.w !== undefined ? it.w : def.w, h = it.h !== undefined ? it.h : def.h;
       if (!(x >= it.x && x <= it.x + w && y >= it.y && y <= it.y + h)) continue;
-      // Un tablero gana a lo que tenga alrededor (un marco que lo rodea).
+      // A board wins over whatever surrounds it (a frame around it).
       if (it.type === 'board') return it;
       if (!mejor) mejor = it;
     }
@@ -171,8 +171,8 @@ function PanelVista({ canvases, trail, lang, theme, numero, onActivar, onTrail, 
       window.removeEventListener('pointermove', mueve);
       window.removeEventListener('pointerup', suelta);
       const g = gestoRef.current;
-      // Un clic sin arrastrar hace este panel el activo, salvo que sea el
-      // primero de un doble clic (lo decide onDoubleClick, que va después).
+      // A click without dragging makes this panel the active one, unless it is the
+      // first of a double click (onDoubleClick decides that, and it comes later).
       gestoRef.current = null;
       if (g && !g.movido) {
         clearTimeout(esperaClicRef.current);
@@ -182,7 +182,7 @@ function PanelVista({ canvases, trail, lang, theme, numero, onActivar, onTrail, 
     window.addEventListener('pointermove', mueve);
     window.addEventListener('pointerup', suelta);
   };
-  // Lo que se ve ahora, para que el lienzo de verdad lo enseñe igual.
+  // What is visible now, so the real canvas shows it the same.
   const activa = () => onActivar(camino, cam && cuerpoRef.current
     ? { cid, x: cam.x, y: cam.y + cuerpoRef.current.offsetTop, s: cam.s } : null);
   const dobleClic = (e) => {
@@ -204,8 +204,8 @@ function PanelVista({ canvases, trail, lang, theme, numero, onActivar, onTrail, 
     }
     return window.pickLang(canvases[cidT].title, lang) || window.t('Tablero', 'Board');
   };
-  // Estable: si cambiara con cada edición, todos los nodos del panel se
-  // volverían a pintar en cada tecla que se pulsa en el panel activo.
+  // Stable: if it changed with every edit, all the nodes in the panel would be
+  // repainted on every key pressed in the active panel.
   const canvasesRef = React.useRef(canvases);
   canvasesRef.current = canvases;
   const callbacks = React.useMemo(() => ({
@@ -249,7 +249,7 @@ function PanelVista({ canvases, trail, lang, theme, numero, onActivar, onTrail, 
               </svg>
               {items.map(item => {
                 const def = window.defaultDims ? window.defaultDims(item.type) : { w: 200, h: 120 };
-                // La misma escala de letra que pone el lienzo (Canvas.jsx).
+                // The same font scale the canvas sets (Canvas.jsx).
                 const crudo = Math.min((item.w || def.w) / def.w, (item.h || def.h) / def.h);
                 const nodeScale = item.type === 'column' ? 1 : 1 + (Math.min(2.25, Math.max(1, crudo)) - 1) * 0.5;
                 return (

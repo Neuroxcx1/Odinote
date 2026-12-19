@@ -3,7 +3,7 @@
 // =====================================================
 
 const TOOLS = [
-  // Texto / contenido → verde
+  // Text / content → green
   { id: 'note',     icon: 'sticky_note_2', label: 'tool_note',     bg: '#90B968', fg: 'white' },
   { id: 'todo',     icon: 'checklist',     label: 'tool_todo',     bg: '#90B968', fg: 'white' },
   { id: 'doc',      icon: 'description',   label: 'tool_doc',      bg: '#90B968', fg: 'white' },
@@ -16,43 +16,43 @@ const TOOLS = [
   // Estructura → rojo
   { id: 'board',    icon: 'dashboard',     label: 'tool_board',    bg: '#E6544F', fg: 'white' },
   { id: 'column',   icon: 'view_column',   label: 'tool_column',   bg: '#E6544F', fg: 'white' },
-  // La figura en el sitio de la tabla, que se usa poco (dicho por el usuario):
-  // la tabla sigue en el menú de More.
+  // The shape in the table's place, which is little used:
+  // the table stays in the More menu.
   { id: 'shape',    icon: 'category',      label: 'tool_shape',    bg: '#E6544F', fg: 'white' },
   { id: 'frame',    icon: 'crop_free',     label: 'tool_frame',    bg: '#E6544F', fg: 'white' },
-  // Conector y dibujo a mano → blanco
+  // Connector and freehand drawing → white
   { id: 'line',     icon: 'arrow_outward', label: 'tool_line',     bg: '#FFFFFF', fg: '#1A1A1A' },
   { id: 'draw',     icon: 'gesture',       label: 'tool_draw',     bg: '#FFFFFF', fg: '#1A1A1A' },
 ];
 
-// touch.js marca <html data-mobile="1"> cuando la pantalla es de movil. Se
-// consulta en el momento de dibujar: cambia al girar el aparato o al redimensionar.
+// touch.js marks <html data-mobile="1"> when the screen is a mobile one. It
+// is queried at draw time: it changes when the device rotates or on resize.
 function esMovil() {
   return typeof document !== 'undefined' &&
     document.documentElement.getAttribute('data-mobile') === '1';
 }
 
-// Las de más van en el desplegable y no en la barra: en una pantalla de 1080
-// entran quince botones justos, y meter el dieciséis a la fuerza deja la barra
-// con desplazamiento, que es peor que un clic de más.
-// El mismo orden por colores que la barra de arriba, que es de donde cuelga
-// este menú: primero lo que se escribe (verde), luego los medios y archivos
-// (gris) y al final la estructura (rojo). Estaban en el orden en que se
-// fueron añadiendo —rojo, rojo, verde, gris, gris, verde, rojo— y el menú se
-// leía como un cajón de sastre al lado de una barra ordenada.
+// The extra ones go in the dropdown and not in the bar: on a 1080 screen
+// fifteen buttons fit exactly, and forcing in the sixteenth leaves the bar
+// scrolling, which is worse than one extra click.
+// The same color order as the top bar, which this menu hangs from:
+// first what is written (green), then media and files
+// (gray) and at the end the structure (red). They were in the order they
+// were added —red, red, green, gray, gray, green, red— and the menu
+// read like a junk drawer next to an orderly bar.
 const EXTRA_TOOLS = [
-  // Texto / contenido → verde
+  // Text / content → green
   { id: 'comment',  icon: 'forum',         label: 'tool_comment',  bg: '#90B968', fg: 'white' },
-  // Verde, como el resto de lo que se escribe (nota, to-do, documento,
-  // título). El azul oscuro que tenía era el del PROPIO nodo, y aquí arriba
-  // rompía la baraja: en esta barra solo hay gris, blanco, verde y rojo.
+  // Green, like the rest of what is written (note, to-do, document,
+  // title). The dark blue it had was the NODE's own, and up here
+  // it broke the deck: in this bar there is only gray, white, green and red.
   { id: 'code',     icon: 'code',          label: 'tool_code',     bg: '#90B968', fg: 'white' },
   // Medios / archivos → gris
   { id: 'file',     icon: 'draft',         label: 'tool_file',     bg: '#E1DFE3', fg: '#1A1A1A' },
   { id: 'map',      icon: 'map',           label: 'tool_map',      bg: '#E1DFE3', fg: '#1A1A1A' },
   { id: 'carpeta',  icon: 'folder',        label: 'tool_carpeta',  bg: '#E1DFE3', fg: '#1A1A1A' },
   { id: 'galeria',  icon: 'photo_library', label: 'tool_galeria',  bg: '#E1DFE3', fg: '#1A1A1A' },
-  // Estructura y herramientas → rojo
+  // Structure and tools → red
   { id: 'table',    icon: 'table_chart',   label: 'tool_table',    bg: '#E6544F', fg: 'white' },
   { id: 'separator', icon: 'horizontal_rule', label: 'tool_separator', bg: '#E6544F', fg: 'white' },
   { id: 'calendar', icon: 'calendar_month',label: 'tool_calendar', bg: '#E6544F', fg: 'white' },
@@ -61,10 +61,10 @@ const EXTRA_TOOLS = [
   { id: 'ruleta',   icon: 'pie_chart',     label: 'tool_ruleta',   bg: '#E6544F', fg: 'white' },
 ];
 
-// ── La concha del botón de More ──
-// Pedida por el usuario: un caracol. Una espiral dentro de un círculo, con el
-// trazo de la tinta de siempre. Se calcula una vez: una espiral de Arquímedes
-// de dos vueltas y media, del centro hacia fuera.
+// ── The More button's shell ──
+// Requested: a snail. A spiral inside a circle, with the usual
+// ink stroke. It is computed once: an Archimedean spiral
+// of two and a half turns, from the center outward.
 const CONCHA_ESPIRAL = (() => {
   let d = '';
   const pasos = 64, vueltas = 2.5;
@@ -85,10 +85,10 @@ function ConchaMas() {
   );
 }
 
-// Los nodos de More en sus tres grupos, por el color que ya tienen: lo que se
-// escribe, los medios y archivos, y la estructura.
-// Para la hoja «Añadir» del teléfono: TODOS los nodos (la barra y los de
-// más) en los cuatro grupos de color de la barra, en el mismo orden.
+// The More nodes in their three groups, by the color they already have: what is
+// written, media and files, and structure.
+// For the phone's «Añadir» sheet: ALL the nodes (the bar's and the
+// More ones) in the bar's four color groups, in the same order.
 function gruposDeTodos() {
   const nombre = {
     '#90B968': window.t('Escribir', 'Write'),
@@ -100,7 +100,7 @@ function gruposDeTodos() {
   return orden.map(bg => ({
     bg,
     nombre: nombre[bg],
-    // La carpeta solo existe en el escritorio (lee el disco con main.js).
+    // The folder only exists on desktop (it reads the disk through main.js).
     tools: TOOLS.concat(EXTRA_TOOLS).filter(tool => tool.bg === bg && (tool.id !== 'carpeta' || !!(window.electronAPI && window.electronAPI.carpetaElegir))),
   })).filter(g => g.tools.length);
 }
@@ -120,8 +120,8 @@ function gruposDeMas() {
   return grupos;
 }
 
-// La hoja «Añadir» del teléfono. El tirador de arriba la deja bajar con el
-// dedo: si se suelta pasada una distancia, se cierra; si no, vuelve.
+// The phone's «Añadir» sheet. The handle at the top lets it be pulled down with
+// a finger: if released past a distance, it closes; if not, it springs back.
 function HojaNodos({ t, activeTool, onCierra, onElige, onToca }) {
   const [bajada, setBajada] = React.useState(0);
   const inicio = React.useRef(null);
@@ -190,10 +190,10 @@ function Topbar({
   lang, setLang,
   theme, setTheme,
   crumbs, onCrumb, onCrumbRename,
-  // Tableros favoritos del proyecto (ver Canvas.jsx): la lista sale en el
-  // desplegable de la ruta y la estrella de al lado marca el tablero actual.
+  // Project favorite boards (see Canvas.jsx): the list shows in the
+  // route dropdown and the star next to it marks the current board.
   favoritos, onFavorito, actualFavorito, onCambiaFavorito,
-  // Pantalla dividida: la disposición actual ('1', '2v', '2h', '3', '4').
+  // Split screen: the current layout ('1', '2v', '2h', '3', '4').
   division, onDivision,
   activeTool, setActiveTool,
   onHome,
@@ -210,7 +210,7 @@ function Topbar({
 }) {
   const t = window.TRANSLATIONS[lang];
   const [extraOpen, setExtraOpen] = React.useState(false);
-  // Cerrando: la tira se recoge hacia la concha antes de desaparecer.
+  // Closing: the strip retracts toward the shell before disappearing.
   const [extraCerrando, setExtraCerrando] = React.useState(false);
   const cierraExtras = () => {
     if (!extraOpen || extraCerrando) return;
@@ -218,21 +218,21 @@ function Topbar({
     setExtraCerrando(true);
     setTimeout(() => { setExtraOpen(false); setExtraCerrando(false); }, 260);
   };
-  // Esc la recoge, como cualquier menú.
+  // Esc retracts it, like any menu.
   React.useEffect(() => {
     if (!extraOpen) return;
     const tecla = (e) => { if (e.key === 'Escape') cierraExtras(); };
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
   });
-  // Donde se dibuja el panel de extras. Va en coordenadas de pantalla porque
-  // el panel se pinta fuera de la barra (que recorta), no dentro de ella.
+  // Where the extras panel is drawn. It uses screen coordinates because
+  // the panel is painted outside the bar (which clips), not inside it.
   const [extraPos, setExtraPos] = React.useState({ left: 0, top: 0 });
   const extraBtnRef = React.useRef(null);
 
-  // El alto de esta barra, para la barra de nodos puesta a un lado (Ajustes →
-  // Barra de nodos): empieza justo debajo, y el alto cambia con la escala de
-  // la interfaz y con la ventana fijada (ver styles.css, --alto-topbar).
+  // This bar's height, for the node bar placed on a side (Settings →
+  // Node bar): it starts right below, and the height changes with the interface
+  // scale and with the pinned window (see styles.css, --alto-topbar).
   const topbarRef = React.useRef(null);
   React.useLayoutEffect(() => {
     const el = topbarRef.current;
@@ -245,20 +245,20 @@ function Topbar({
     return () => ro.disconnect();
   }, []);
 
-  // El panel se coloca cuando ya esta en el DOM, con un efecto de disposicion:
-  // se ejecuta despues de que React monte y antes de pintar, sin depender del
-  // bucle de fotogramas. Ademas se encaja en la ventana, para que no se salga
-  // por la derecha cuando el boton queda cerca del borde.
+  // The panel is positioned once it is in the DOM, with a layout effect:
+  // it runs after React mounts and before painting, without depending on the
+  // frame loop. It is also fitted into the window, so it doesn't overflow
+  // on the right when the button is near the edge.
   React.useLayoutEffect(() => {
     if (!extraOpen) return;
-    const ANCHO = 150; // ancho del panel mas su margen
+    const ANCHO = 150; // panel width plus its margin
     const coloca = () => {
       const el = extraBtnRef.current;
       if (!el) return;
       const r = el.getBoundingClientRect();
-      // Con la barra de nodos a un lado o abajo (Ajustes), la tira sale hacia
-      // donde hay sitio: a la derecha de la barra de la izquierda, a la
-      // izquierda de la de la derecha, encima de la de abajo.
+      // With the node bar on a side or at the bottom (Settings), the strip opens toward
+      // where there is room: to the right of the left bar, to the
+      // left of the right one, above the bottom one.
       const sitio = (!(window.odiIsMobile && window.odiIsMobile()) && document.documentElement.getAttribute('data-barra')) || 'top';
       if (sitio === 'left') {
         setExtraPos({ left: r.right + 10, top: Math.max(8, Math.min(r.top - 6, window.innerHeight - 260)), anchoMax: Math.max(220, window.innerWidth - r.right - 20), pico: 20, sitio });
@@ -275,29 +275,29 @@ function Topbar({
       setExtraPos({
         left: Math.max(8, Math.min(r.left, window.innerWidth - ANCHO - 8)),
         top: r.bottom + 8,
-        // La tira del caracol se ancla por la DERECHA, bajo la concha, y
-        // crece hacia la izquierda. Si no cabe entera, se parte en dos filas.
+        // The snail strip is anchored on the RIGHT, below the shell, and
+        // grows to the left. If it doesn't fit whole, it splits into two rows.
         right: Math.max(8, window.innerWidth - r.right),
         anchoMax: Math.max(220, r.right - 8),
         pico: r.width / 2,
       });
     };
     coloca();
-    // Y otra vez en el turno siguiente, por si el navegador movio la barra al
-    // pulsar un boton que estaba a medias fuera (lo hace para traerlo a la
-    // vista, y ocurre despues de este efecto). Es una precaucion barata.
+    // And again on the next tick, in case the browser moved the bar when
+    // clicking a button that was half outside (it does that to bring it into
+    // view, and it happens after this effect). It is a cheap precaution.
     const t = setTimeout(coloca, 0);
     return () => clearTimeout(t);
   }, [extraOpen]);
-  // En móvil la barra no cabe en una fila: las acciones de la derecha se
-  // pliegan en un panel y las herramientas pasan a un raíl vertical.
+  // On mobile the bar doesn't fit in one row: the right-hand actions are
+  // folded into a panel and the tools move to a vertical rail.
   const [moreOpen, setMoreOpen] = React.useState(false);
   const [railOpen, setRailOpen] = React.useState(true);
-  // ── Deslizador de la barra de nodos ──
-  // Solo aparece cuando la barra esta REALMENTE cortada. En una pantalla ancha
-  // no pinta nada y solo seria ruido, asi que se mide el desbordamiento de
-  // verdad en vez de suponerlo por la anchura de la ventana: hay quien tiene la
-  // ventana a medio monitor, o el zoom del sistema al 150%.
+  // ── Node bar slider ──
+  // It only appears when the bar is REALLY clipped. On a wide screen
+  // it paints nothing and would just be noise, so the overflow is really
+  // measured instead of assumed from the window width: some people have the
+  // window at half a monitor, or system zoom at 150%.
   const toolsRef = React.useRef(null);
   const [toolsCortada, setToolsCortada] = React.useState(false);
   const [toolsPos, setToolsPos] = React.useState(0);
@@ -306,8 +306,8 @@ function Topbar({
     const el = toolsRef.current;
     if (!el) return;
     const sobra = el.scrollWidth - el.clientWidth;
-    // 4px de margen: sin el, un redondeo de medio pixel encendia el deslizador
-    // en pantallas donde en realidad cabe todo.
+    // 4px margin: without it, a half-pixel rounding turned the slider on
+    // on screens where everything actually fits.
     setToolsCortada(sobra > 4);
     setToolsPos(sobra > 0 ? el.scrollLeft / sobra : 0);
   }, []);
@@ -328,13 +328,13 @@ function Topbar({
     el.scrollLeft = frac * (el.scrollWidth - el.clientWidth);
   };
 
-  // Desplegable con el camino completo hasta donde estas.
+  // Dropdown with the full path to where you are.
   const [pathOpen, setPathOpen] = React.useState(false);
-  // Menú de la pantalla dividida.
+  // Split screen menu.
   const [divisionAbierta, setDivisionAbierta] = React.useState(false);
   const actual = crumbs[crumbs.length - 1] || { label: window.t('Inicio', 'Home') };
-  // Al cambiar de tablero se cierra solo: si no, se quedaria abierto
-  // enseniando una ruta que ya no es la actual.
+  // It closes by itself when the board changes: otherwise it would stay open
+  // showing a path that is no longer the current one.
   React.useEffect(() => { setPathOpen(false); }, [crumbs.length, actual.id]);
 
   const goBack = () => {
@@ -351,16 +351,16 @@ function Topbar({
   };
 
   return (
-    // data-mueve-ventana: con la ventana fijada (sin barra de título), las
-    // zonas vacías de esta barra la mueven. Ver Ventana.jsx.
+    // data-mueve-ventana: with the window pinned (no title bar), the
+    // empty areas of this bar move it. See Ventana.jsx.
     <div className={'topbar' + (soloVer ? ' solo-ver' : '')} data-mueve-ventana="" ref={topbarRef}>
       <button className="brand press" onClick={onHome} title={t.home}>
         <div className="brand-mark"><window.BrandMark/></div>
       </button>
-      {/* Retroceder un nivel. Antes solo estaba en móvil, porque en escritorio
-          se subía pulsando la miga anterior de la cadena. Al desaparecer esa
-          cadena hace falta en todas partes: es el gesto de subir un nivel de un
-          solo clic, sin abrir el desplegable de la ruta. */}
+      {/* Go back one level. Before it was only on mobile, because on desktop
+          you went up by clicking the previous crumb in the chain. Now that
+          chain is gone it is needed everywhere: it is the one-click gesture to go up a
+          level, without opening the route dropdown. */}
       {crumbs.length > 1 && (
       <button
         className="crumb-back"
@@ -371,12 +371,12 @@ function Topbar({
         <span className="material-symbols-rounded">arrow_back</span>
       </button>
       )}
-      {/* Ruta actual.
-          Antes era la cadena entera separada por "/", y con tableros anidados
-          crecía sin límite: se comía el espacio de la barra de nodos y acababa
-          cortada. Ahora es una sola pastilla con el sitio donde estás, y el
-          camino completo se despliega al pulsarla. Ocupa lo mismo con dos
-          niveles que con diez. */}
+      {/* Current route.
+          Before it was the whole chain separated by "/", and with nested boards
+          it grew without limit: it ate the node bar's space and ended up
+          clipped. Now it is a single pill with the place where you are, and the
+          full path unfolds when it is clicked. It takes the same with two
+          levels as with ten. */}
       <div className="crumb-path">
         <button
           className={`crumb-pill ${pathOpen ? 'open' : ''}`}
@@ -436,7 +436,7 @@ function Topbar({
           </>
         )}
       </div>
-      {/* Marcar el tablero en el que estás como favorito. */}
+      {/* Mark the board you are on as a favorite. */}
       {onCambiaFavorito && (
         <button
           className={`crumb-fav ${actualFavorito ? 'on' : ''}`}
@@ -447,7 +447,7 @@ function Topbar({
           <span className="material-symbols-rounded" style={actualFavorito ? { fontVariationSettings: "'FILL' 1" } : undefined}>star</span>
         </button>
       )}
-      {/* Pantalla dividida: hasta cuatro tableros a la vez. */}
+      {/* Split screen: up to four boards at once. */}
       {onDivision && window.MiniDisposicion && (
         <div className="division-menu-caja">
           <button
@@ -481,8 +481,8 @@ function Topbar({
         </div>
       )}
 
-      {/* Solo ver (el enlace para ver): se dice arriba, donde se mira. Lo que
-          edita (los nodos, deshacer, compartir…) lo esconde styles.css. */}
+      {/* View only (the view link): it is said at the top, where you look. What
+          edits (nodes, undo, share…) is hidden by styles.css. */}
       {soloVer && (
         <span className="vista-chip" title={window.t('Lo estás viendo con un enlace: puedes moverte y entrar en los tableros, pero no cambiar nada.', 'You are viewing this through a link: you can move around and open the boards, but not change anything.')}>
           <span className="material-symbols-rounded">visibility</span>
@@ -492,8 +492,8 @@ function Topbar({
 
       <div className="topbar-spacer" data-mueve-ventana=""/>
 
-      {/* Muestra u oculta el raíl de herramientas (solo visible en móvil, donde
-          el raíl ocupa el borde derecho de la pantalla). */}
+      {/* Shows or hides the tool rail (only visible on mobile, where
+          the rail takes the screen's right edge). */}
       <button
         className={`tools-fab ${railOpen ? 'open' : ''}`}
         onClick={() => { setRailOpen(o => !o); window.playAudioTone && window.playAudioTone('click'); }}
@@ -535,8 +535,8 @@ function Topbar({
           </React.Fragment>
         ))}
 
-        {/* More: una concha de caracol. Al pulsarla da una vuelta y de ella sale
-            la tira con el resto de nodos (ver el portal de más abajo). */}
+        {/* More: a snail shell. When clicked it makes a turn and the strip
+            with the rest of the nodes comes out of it (see the portal below). */}
         <button
           ref={extraBtnRef}
           className={`tool press mas-boton ${extraOpen && !extraCerrando ? 'active abierto' : ''}`}
@@ -553,8 +553,8 @@ function Topbar({
         </button>
       </div>
 
-      {/* Deslizador: solo cuando la barra esta cortada de verdad. Si cabe todo,
-          no se dibuja — no es una barra de scroll permanente. */}
+      {/* Slider: only when the bar is really clipped. If everything fits,
+          it isn't drawn — it is not a permanent scroll bar. */}
       {toolsCortada && (
         <input
           className="tools-slider"
@@ -562,9 +562,9 @@ function Topbar({
           min="0" max="1000" step="1"
           value={Math.round(toolsPos * 1000)}
           onChange={(e) => {
-            // El pulgar se mueve con lo que dice el propio deslizador, sin
-            // esperar al evento de scroll de la barra: asi el control responde
-            // aunque el navegador agrupe o retrase ese evento.
+            // The thumb moves with what the slider itself says, without
+            // waiting for the bar's scroll event: that way the control responds
+            // even if the browser batches or delays that event.
             const frac = Number(e.target.value) / 1000;
             setToolsPos(frac);
             muevaTools(frac);
@@ -575,26 +575,26 @@ function Topbar({
       )}
       </div>
 
-      {/* Panel de herramientas extras.
-          Va con un portal al final de la página, FUERA de la barra. La barra
-          recorta lo que se sale de ella (hace falta para poder desplazarla), y
-          este panel cuelga por debajo: dentro quedaba cortado y no se veía
-          nada al pulsar "Más". Al estar fuera, se coloca en coordenadas fijas
-          calculadas desde el botón. */}
+      {/* Extra tools panel.
+          It goes through a portal at the end of the page, OUTSIDE the bar. The bar
+          clips whatever sticks out of it (needed so it can be scrolled), and
+          this panel hangs below: inside it was clipped and nothing
+          showed on clicking "Más". Being outside, it is placed in fixed coordinates
+          computed from the button. */}
       {extraOpen && !esMovil() && ReactDOM.createPortal(
         <>
-          {/* Mientras se recoge ya no tapa nada: el clic que llega en ese cuarto
-              de segundo es para el lienzo (colocar el nodo elegido, por ejemplo). */}
+          {/* While it retracts it no longer covers anything: the click that arrives in that quarter
+              second is for the canvas (placing the chosen node, for example). */}
           {!extraCerrando && (
             <div
               style={{ position: 'fixed', inset: 0, zIndex: 400 }}
               onClick={cierraExtras}
             />
           )}
-          {/* La tira del caracol. Sale de debajo de la concha y se estira hacia
-              la izquierda; los nodos van de izquierda a derecha, agrupados por
-              su color, y entran uno detrás de otro desde la concha con un
-              pequeño vaivén, como el cuerpo de una serpiente al estirarse. */}
+          {/* The snail strip. It comes out from under the shell and stretches to
+              the left; the nodes go from left to right, grouped by
+              their color, and enter one after another from the shell with a
+              small sway, like a snake's body stretching. */}
           <div
             className={`mas-serpiente ${extraCerrando ? 'cierra' : ''}`}
             style={{ position: 'fixed', ...(extraPos.sitio === 'left' ? { left: extraPos.left, top: extraPos.top } : extraPos.sitio === 'bottom' ? { right: extraPos.right, bottom: extraPos.bottom } : { right: extraPos.right, top: extraPos.top }), maxWidth: extraPos.anchoMax, '--pico': (extraPos.pico || 20) + 'px' }}
@@ -610,7 +610,7 @@ function Topbar({
                   <div className="mas-grupo-nodos">
                     {g.tools.map(tool => {
                       const j = k++;
-                      // Los de la derecha salen antes: la tira nace en la concha.
+                      // The ones on the right come out first: the strip is born at the shell.
                       const retraso = 60 + (total - 1 - j) * 32;
                       const ola = Math.sin(j * 1.1) * 12;
                       return (
@@ -650,11 +650,11 @@ function Topbar({
         document.body
       )}
 
-      {/* En el teléfono, «Más» abre una hoja desde abajo con TODOS los nodos
-          por grupos de color, a tamaño de dedo (como la de Freeform en el
-          iPhone). Se cierra tocando fuera, con la X o bajándola por el
-          tirador. Elegir uno es lo mismo que en la barra: luego se toca el
-          lienzo donde va. */}
+      {/* On the phone, «Más» opens a sheet from the bottom with ALL the nodes
+          by color groups, at finger size (like Freeform's on the
+          iPhone). It closes by tapping outside, with the X or by pulling it down by
+          the handle. Choosing one is the same as in the bar: then you tap the
+          canvas where it goes. */}
       {extraOpen && esMovil() && ReactDOM.createPortal(
         <HojaNodos
           t={t}
@@ -666,9 +666,9 @@ function Topbar({
         document.body
       )}
 
-      {/* Deshacer y rehacer, a la vista en el teléfono (en el escritorio están
-          con las demás acciones). Antes vivían dentro del panel ⋯: dos toques
-          para lo que más se usa. */}
+      {/* Undo and redo, in view on the phone (on desktop they are
+          with the other actions). Before they lived inside the ⋯ panel: two taps
+          for what is used most. */}
       <button
         className="solo-movil movil-deshacer"
         onClick={() => { onUndo && onUndo(); window.playAudioTone && window.playAudioTone('click'); }}
@@ -688,9 +688,9 @@ function Topbar({
         <span className="material-symbols-rounded">redo</span>
       </button>
 
-      {/* Botón "⋯": en móvil despliega todo lo que sigue como panel; en
-          escritorio está oculto y .topbar-tail usa display:contents, así que la
-          barra se ve exactamente igual que antes. */}
+      {/* "⋯" button: on mobile it unfolds everything that follows as a panel; on
+          desktop it is hidden and .topbar-tail uses display:contents, so the
+          bar looks exactly the same as before. */}
       <button
         className="topbar-more"
         onClick={() => { setMoreOpen(o => !o); window.playAudioTone && window.playAudioTone('click'); }}
@@ -777,11 +777,11 @@ function Topbar({
           <span className="material-symbols-rounded">redo</span>
         </button>
 
-        {/* Online / Offline y compartir.
-            Vivía abajo del todo, en la fila de pastillas de estado junto a
-            "Guardado" y "2 nodos" — información de fondo que nadie mira. Pero
-            no es un dato: es el botón que abre el compartir y las sesiones en
-            vivo. Aquí arriba, con el resto de acciones, se ve y se pulsa. */}
+        {/* Online / Offline and share.
+            It used to live at the very bottom, in the row of status pills next to
+            "Guardado" and "2 nodos" — background information nobody looks at. But
+            it is not a datum: it is the button that opens sharing and live
+            sessions. Up here, with the other actions, it is seen and clicked. */}
         {onEstadoCompartir && (
           <button
             className={`odi-share-pill ${estadoCompartir}`}
@@ -835,8 +835,8 @@ function Topbar({
             title={`${Math.round(volume * 100)}%`}
           />
         </div>
-        {/* El estado "sincronizando" se muestra girando el botón ↻ (arriba), sin
-            insertar texto que desplace toda la barra hacia la izquierda */}
+        {/* The "syncing" state is shown by spinning the ↻ button (above), without
+            inserting text that shifts the whole bar to the left */}
         <window.CoronaBoton activo={!!esPatrocinador} onAbrir={onAbrirCorona} />
         <button
           className={`icon-btn lift user-profile-btn ${userProfile ? 'has-name' : 'no-name'}`}

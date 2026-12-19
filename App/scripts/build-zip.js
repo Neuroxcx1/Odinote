@@ -1,15 +1,15 @@
 // =====================================================
-// Oddinote — empaqueta dist/Oddinote-win32-x64 en un .zip listo para repartir.
+// Oddinote — packages dist/Oddinote-win32-x64 into a .zip ready to distribute.
 //
-// Se ejecuta solo, después de electron-packager, como parte de
-// `npm run build:exe`. El zip sale en dist/release/, nunca dentro de la
-// carpeta que node_modules usa para las dependencias (ahí es donde antes se
-// creaba a mano, mezclado con archivos internos del empaquetado).
+// It runs on its own, after electron-packager, as part of
+// `npm run build:exe`. The zip comes out in dist/release/, never inside the
+// folder node_modules uses for dependencies (that is where it used to be
+// created by hand, mixed with internal packaging files).
 //
-// No incluye datos del usuario porque no los hay que incluir: los proyectos y
-// la bóveda viven en app.getPath('userData') (fuera de esta carpeta por
-// completo), así que cada zip es una copia limpia del código sin importar
-// cuántas veces se regenere.
+// It includes no user data because there is none to include: projects and
+// the vault live in app.getPath('userData') (completely outside this
+// folder), so every zip is a clean copy of the code no matter how many
+// times it is regenerated.
 // =====================================================
 
 const path = require('path');
@@ -30,8 +30,8 @@ if (!fs.existsSync(SRC_DIR)) {
 }
 
 fs.mkdirSync(RELEASE_DIR, { recursive: true });
-// Empezar en limpio: si ya existía un zip de esta misma versión, se sustituye
-// entero en vez de mezclarse con él.
+// Start clean: if a zip of this same version already existed, it is replaced
+// entirely instead of being merged with it.
 if (fs.existsSync(ZIP_PATH)) fs.unlinkSync(ZIP_PATH);
 
 const output = fs.createWriteStream(ZIP_PATH);
@@ -45,8 +45,7 @@ archive.on('warning', (err) => { console.warn(err); });
 archive.on('error', (err) => { throw err; });
 
 archive.pipe(output);
-// La carpeta raíz dentro del zip se llama "Odinote", no "Odinote-win32-x64":
-// al extraerlo, el atajo/acceso directo que la gente cree queda con un
-// nombre limpio.
+// The root folder inside the zip is called "Odinote", not "Odinote-win32-x64":
+// when extracted, the shortcut people create ends up with a clean name.
 archive.directory(SRC_DIR, 'Oddinote');
 archive.finalize();

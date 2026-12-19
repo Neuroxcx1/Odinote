@@ -1,13 +1,13 @@
-// Pruebas del nodo de calendario.  node scripts/test-calendario.js
+// Tests for the calendar node.  node scripts/test-calendario.js
 //
-// El calendario se rehízo en la 1.0.9 al estilo de Google Calendar y vive en su
-// propio archivo (src/Calendario.jsx); las fechas se cuentan aparte, en
-// src/calendario-logica.js, y esas tienen sus pruebas en
-// test-calendario-logica.js. Aquí se vigilan las CADENAS: una variable de CSS
-// que tiene que llegar del item a la regla correcta, una clave de día que
-// tienen que mirar igual dos sitios, y que el calendario siga enganchado a la
-// aplicación (su script, la barra, los avisos). Lo que se rompe en algo así es
-// un eslabón suelto que nadie ve hasta que el tamaño deja de moverse.
+// The calendar was redone in 1.0.9 in the style of Google Calendar and lives
+// in its own file (src/Calendario.jsx); dates are counted separately, in
+// src/calendario-logica.js, and those have their tests in
+// test-calendario-logica.js. Here the CHAINS are watched: a CSS variable
+// that must get from the item to the right rule, a day key that two places
+// must read the same way, and that the calendar stays hooked into the
+// application (its script, the bar, the reminders). What breaks in something
+// like this is a loose link nobody sees until the size stops moving.
 const path = require('path');
 const fs = require('fs');
 
@@ -25,7 +25,7 @@ const ctx = fs.readFileSync(ruta('src', 'ContextSidebar.jsx'), 'utf-8');
 const app = fs.readFileSync(ruta('src', 'app.jsx'), 'utf-8');
 const html = fs.readFileSync(ruta('index.html'), 'utf-8');
 
-// ── Enganchado a la aplicación ──
+// ── Hooked into the application ──
 const iLogica = html.indexOf('src/calendario-logica.js');
 const iCal = html.indexOf('src/Calendario.jsx');
 const iColor = html.indexOf('src/ColorPicker.jsx');
@@ -35,27 +35,27 @@ check('y el calendario después del selector de color', iColor < iCal);
 check('el nodo se pinta con el calendario nuevo', /case 'calendar': return window\.CalendarItem \?/.test(items));
 check('y el viejo ya no está en items.jsx', !/function CalendarItem/.test(items));
 
-// ── El nodo pone las variables ──
+// ── The node sets the variables ──
 check('el nodo pasa el tamaño del texto (con su vista previa)', /'--cal-texto': `var\(--vista-escala, \$\{item\.textScale \|\| 1\}\)`/.test(cal));
 check('la cabecera crece con el texto', /'--cal-cabecera': `calc\(\$\{item\.headScale \|\| 1\} \* var\(--cal-texto, 1\)\)`/.test(cal));
 check('el color de los números solo se pone si lo han elegido',
   /\.\.\.\(item\.numberColor \? \{ '--cal-numero': item\.numberColor \} : null\)/.test(cal));
 
-// ── Hoy y el día elegido ──
+// ── Today and the chosen day ──
 check('hoy se marca salvo que lo hayan quitado',
   /const claveHoy = item\.hoyMarcado === false \? null : claveDeHoy;/.test(cal));
-// Las dos marcas tienen que mirar LA MISMA clave. Si una mirara la de hoy sin
-// más, con el verde quitado el día de hoy no se podría elegir en rojo.
+// Both marks must look at THE SAME key. If one looked at today's without
+// more, with the green removed today couldn't be chosen in red.
 check('la casilla de hoy y la elegida miran la misma clave',
   /const esHoy = k === claveHoy;/.test(cal) && /const esSel = k === selectedKey && k !== claveHoy;/.test(cal));
 check('un segundo clic en el día elegido lo suelta',
   /if \(k === selectedKey\) onUpdate\(\{ selectedDay: null, selectedYear: null, selectedMonth: null \}\)/.test(cal));
 
-// ── Lo de Google ──
+// ── The Google stuff ──
 check('las cinco vistas', /const CAL_VISTAS = \['dia', 'semana', 'mes', 'anio', 'agenda'\];/.test(cal));
 check('la vista elegida se guarda en el nodo', /onUpdate\(\{ vista: v \}\)/.test(cal));
-// Con un formateador guardado por idioma y forma (crear uno en cada llamada
-// era lo que más pesaba al panear un lienzo con muchos calendarios).
+// With one formatter stored per language and shape (creating one on every
+// call was what weighed the most when panning a canvas with many calendars).
 check('los nombres de días y meses los da el navegador en el idioma de la aplicación',
   /new Intl\.DateTimeFormat\(lang, opciones\)/.test(cal) && /calFormato\(lang, \{ weekday: forma \|\| 'short' \}\)/.test(cal) &&
   /calFormato\(lang, \{ month: forma \|\| 'long' \}\)/.test(cal));
@@ -70,18 +70,18 @@ check('soltar un arrastre no crea un evento en el hueco',
 check('la hora de ahora se mueve sola cada minuto', /setInterval\(\(\) => setAhora\(new Date\(\)\), 60000\)/.test(cal));
 check('lo que no cabe se resume en "+N más"', /\+\$\{resto\} más/.test(cal));
 
-// ── Las fotos y el color de cada día ──
+// ── The photos and the color of each day ──
 check('la foto de un día se encoge al ponerla', /function calFotoDelDia\(file\)/.test(cal) && /calFotoDelDia\(f\)\.then/.test(cal));
 check('y se pinta pasando por resolveMediaSrc',
   /const fuenteFoto = \(v\) => \(window\.resolveMediaSrc \? window\.resolveMediaSrc\(v\) : v\);/.test(cal));
 check('el color del día usa el selector de color de toda la aplicación',
   /onCambio=\{\(c\) => setDayColor\(k, c\)\}/.test(cal) && !/DAY_COLORS/.test(cal));
 
-// ── La cadena hasta el CSS ──
+// ── The chain down to the CSS ──
 //
-// La regla se busca por su selector AL PRINCIPIO DE UNA LÍNEA. Buscándolo con
-// un indexOf pelado se engancha antes el mismo nombre dentro de otro selector
-// más largo, y se acaba comprobando una regla que no es.
+// The rule is looked up by its selector AT THE START OF A LINE. Looking it up
+// with a bare indexOf, the same name inside another longer selector gets
+// caught first, and a rule that isn't the right one ends up being checked.
 const regla = (sel) => {
   const i = css.indexOf('\n' + sel);
   if (i === -1) return null;
@@ -95,8 +95,8 @@ for (const sel of ['.cal-mb-dow {', '.cal-mb-grid {', '.cal-mb-lista {', '.cal-h
   const linea = regla(sel);
   check('crece con el texto: ' + sel.replace(' {', ''), !!linea && /var\(--cal-texto, 1\)/.test(linea));
 }
-// Dentro de cada parte todo va en em: así la variable de la parte mueve el
-// número, los eventos y las horas a la vez, sin descolocarlos.
+// Inside each part everything is in em: that way the part's variable moves
+// the number, the events and the hours at once, without misplacing them.
 for (const sel of ['.cal-mb-day {', '.cal-mb-event {', '.cal-horas-evento {']) {
   const linea = regla(sel);
   check('va en em, colgando de su parte: ' + sel.replace(' {', ''), !!linea && !/font-size:[^;]*px/.test(linea));
@@ -108,7 +108,7 @@ check('las líneas salen de la tinta del nodo, no de un gris fijo',
 check('ya no quedan los estilos del calendario de antes',
   !/cal-mb-hint|cal-mb-dropdown|cal-mb-drop-item/.test(css));
 
-// ── La barra del nodo ──
+// ── The node's bar ──
 check('un solo tamaño: el del mes ya no tiene botón', !/tamanos\.mes/.test(ctx));
 check('el calendario usa el mismo tamaño de texto que las notas',
   /\['note', 'comment', 'todo', 'calendar'\]\.includes\(item\.type\) \? 13\.5/.test(ctx));
@@ -121,14 +121,14 @@ check('y un interruptor para el verde de hoy', /hoyMarcado: item\.hoyMarcado ===
 check('los dos colores de números se pueden devolver al de siempre',
   (ctx.match(/onUpdate\(\{ numberColor: null \}\)/g) || []).length === 2);
 
-// ── Los avisos ──
+// ── The reminders ──
 check('la aplicación mira los avisos cada medio minuto', /CalLogica\.avisosPendientes\(lienzosParaAvisosRef\.current/.test(app) && /setInterval\(mira, 30000\)/.test(app));
 check('y apunta los ya avisados para no repetirlos', /'odinote\.avisos_dados'/.test(app));
 
-// ── El título de un evento ──
-// Un título { es, en } (el del proyecto de ejemplo) pintado tal cual tumbaba el
-// nodo con el error 31 de React. Todo lo que lo lee pasa por textoEvento; leer
-// `ev.text` a pelo en cualquier vista lo volvería a romper.
+// ── An event's title ──
+// A { es, en } title (the example project's) rendered as is brought the node
+// down with React error 31. Everything that reads it goes through textoEvento;
+// reading `ev.text` bare in any view would break it again.
 check('el calendario no lee el título del evento a pelo', !/\bev\.text\b/.test(cal),
   (cal.match(/.*\bev\.text\b.*/g) || []).map(l => l.trim()).join(' | '));
 check('lo lee con textoEvento, en el idioma del nodo', (cal.match(/CalL\.textoEvento\([^)]*, lang\)/g) || []).length >= 5);

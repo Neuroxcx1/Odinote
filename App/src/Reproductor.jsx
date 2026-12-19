@@ -1,30 +1,30 @@
 // =====================================================
-// Oddinote — reproductor de vídeo del nodo de archivo (y de su vista grande).
+// Oddinote — video player for the file node (and its large view).
 //
-// Pedido el 16/12: el de antes (los controles de Chromium con una capa
-// encima para poder arrastrar el nodo) era «re incómodo»: casi cualquier clic
-// acababa moviendo el nodo, y la barra no dejaba volver atrás (eso era el
-// servidor: no daba el vídeo por trozos; arreglado en main.js).
+// Requested on 16/12: the previous one (Chromium's controls with a layer on
+// top so the node could be dragged) was "very awkward": almost any click
+// ended up moving the node, and the bar wouldn't let you go back (that was the
+// server: it didn't serve the video in chunks; fixed in main.js).
 //
-//   · Clic en el vídeo = reproducir / pausar. Arrastrar desde el vídeo mueve
-//     el nodo (un clic sin moverse NO lo arrastra). Doble clic = pantalla
-//     completa (y otra vez, o Esc, salir).
-//   · Una barra propia abajo, que no deja pasar NINGÚN clic al lienzo, solo
-//     con lo de siempre: play, −10 s, +10 s, la línea de tiempo (se
-//     arrastra), el tiempo, el volumen y la pantalla completa.
-//   · Lo propio de Oddinote (fotogramas y velocidad) va en la barra del nodo,
-//     a la izquierda (ContextSidebar), como lo de los demás nodos: lo pidió
-//     así. Esa barra habla con el reproductor con el evento 'odi-video'
-//     { id, accion: 'fotograma' | 'ir', t }; la velocidad se guarda en el nodo.
+//   · Click on the video = play / pause. Dragging from the video moves
+//     the node (a click without moving does NOT drag it). Double click = full
+//     screen (and again, or Esc, to exit).
+//   · A custom bar at the bottom, which lets NO click through to the canvas, with only
+//     the usual: play, −10 s, +10 s, the timeline (it is
+//     dragged), the time, the volume and full screen.
+//   · What is specific to Oddinote (frames and speed) goes in the node's bar,
+//     on the left (ContextSidebar), like the other nodes' things: requested
+//     that way. That bar talks to the player with the 'odi-video' event
+//     { id, accion: 'fotograma' | 'ir', t }; the speed is stored in the node.
 //
-// FOTOGRAMAS (17/12). Primero se hicieron flechas pintadas DENTRO del vídeo;
-// el usuario las rechazó («se ve feo y no lo puedo cambiar»): quería un
-// analizador de fotogramas con las flechas normales del lienzo. Así que
-// «Fotograma» saca la imagen del segundo en que está el vídeo y avisa con
-// 'odi-fotograma-listo' { id, src, w, h, t, etiqueta }; el lienzo (Canvas.jsx)
-// la pone como nodo de imagen al lado, unido al vídeo con una flecha que
-// lleva el segundo. Esa imagen sabe de qué segundo es (`fotograma`) y su
-// barra tiene «Ir al vídeo».
+// FRAMES (17/12). First, arrows drawn INSIDE the video were made;
+// they were rejected ("it looks ugly and I can't change it"): what was wanted was a
+// frame analyzer with the canvas's normal arrows. So
+// «Fotograma» grabs the image at the second the video is at and announces it with
+// 'odi-fotograma-listo' { id, src, w, h, t, etiqueta }; the canvas (Canvas.jsx)
+// places it as an image node beside it, joined to the video with an arrow that
+// carries the second. That image knows which second it is from (`fotograma`) and its
+// bar has «Ir al vídeo».
 // =====================================================
 
 function formatoTiempo(s) {
@@ -35,7 +35,7 @@ function formatoTiempo(s) {
 }
 window.odiFormatoTiempo = formatoTiempo;
 
-// Que nada de la barra llegue al lienzo (ni a arrastrar el nodo ni a elegirlo).
+// Nothing from the bar reaches the canvas (neither dragging the node nor selecting it).
 const corta = (e) => { e.stopPropagation(); };
 
 function ReproductorVideo({ id, src, onError, autoPlay, velocidad }) {
@@ -53,16 +53,16 @@ function ReproductorVideo({ id, src, onError, autoPlay, velocidad }) {
   const [arrastrando, setArrastrando] = React.useState(false);
   const [destello, setDestello] = React.useState(false);
 
-  // La velocidad la elige la barra del nodo y se guarda en él.
+  // The speed is chosen by the node's bar and stored in it.
   React.useEffect(() => { const el = videoRef.current; if (el) el.playbackRate = Number(velocidad) || 1; }, [velocidad, src]);
 
-  // Pantalla completa de verdad (la de Chromium, sobre la caja entera: así se
-  // ve la barra propia también ahí).
+  // Real full screen (Chromium's, on the whole box: that way the custom
+  // bar shows there too).
   React.useEffect(() => {
     const cambia = () => setCompleta(document.fullscreenElement === cajaRef.current);
     document.addEventListener('fullscreenchange', cambia);
-    // En Electron Esc no saca de la pantalla completa por sí solo (en Chrome
-    // sí, lo hace el navegador): se hace aquí.
+    // In Electron Esc doesn't exit full screen by itself (in Chrome it
+    // does, the browser handles it): it is done here.
     const esc = (e) => {
       if (e.key === 'Escape' && document.fullscreenElement && document.fullscreenElement === cajaRef.current) {
         e.preventDefault(); e.stopPropagation();
@@ -79,7 +79,7 @@ function ReproductorVideo({ id, src, onError, autoPlay, velocidad }) {
     if (c.requestFullscreen) c.requestFullscreen().catch(() => {});
   };
 
-  // Sacar el fotograma que se ve ahora, a su tamaño real (hasta 1600 px).
+  // Grab the frame currently shown, at its real size (up to 1600 px).
   const sacaFotograma = () => {
     const el = videoRef.current;
     if (!el || !el.videoWidth) {
@@ -98,12 +98,12 @@ function ReproductorVideo({ id, src, onError, autoPlay, velocidad }) {
       setDestello(true); setTimeout(() => setDestello(false), 260);
       window.dispatchEvent(new CustomEvent('odi-fotograma-listo', { detail: { id, src: datos, w, h, t, etiqueta: formatoTiempo(t) } }));
     } catch (e) {
-      // Un vídeo de otro sitio (Drive sin copia local) no deja leer sus píxeles.
+      // A video from elsewhere (Drive without a local copy) doesn't allow reading its pixels.
       window.showToast && window.showToast(window.t('No se puede sacar el fotograma de este vídeo (viene de fuera y no deja leerlo).', 'Cannot take the frame of this video (it comes from elsewhere and does not allow it).'));
     }
   };
 
-  // Las órdenes de la barra del nodo: sacar un fotograma, ir a un segundo.
+  // The node bar's commands: grab a frame, go to a second.
   React.useEffect(() => {
     const oye = (e) => {
       const d = e.detail || {};
@@ -131,8 +131,8 @@ function ReproductorVideo({ id, src, onError, autoPlay, velocidad }) {
     ve(Math.max(0, Math.min(1, (clientX - r.left) / r.width)) * el.duration);
   };
 
-  // Clic en el vídeo: play/pausa solo si el ratón no se movió (si se movió,
-  // era arrastrar el nodo, y eso lo hace el lienzo: el mousedown le llega).
+  // Click on the video: play/pause only if the mouse didn't move (if it moved,
+  // it was dragging the node, and the canvas does that: the mousedown reaches it).
   const abajo = (e) => { pulsadoRef.current = { x: e.clientX, y: e.clientY }; };
   const clic = (e) => {
     const p = pulsadoRef.current;
@@ -175,7 +175,7 @@ function ReproductorVideo({ id, src, onError, autoPlay, velocidad }) {
         onVolumeChange={(e) => { setMudo(e.currentTarget.muted); setVolumen(e.currentTarget.volume); }}
         onError={onError}
       />
-      {/* El «flash» de la cámara al sacar un fotograma. */}
+      {/* The camera "flash" when grabbing a frame. */}
       {destello && <div className="reproductor-destello"/>}
       {!sonando && (
         <button type="button" className="reproductor-grande" onMouseDown={corta} onClick={(e) => { e.stopPropagation(); alterna(); }}

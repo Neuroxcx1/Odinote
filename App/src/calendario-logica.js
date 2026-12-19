@@ -1,26 +1,27 @@
 // =====================================================
-// Oddinote — la lógica de fechas del calendario
+// Oddinote — the calendar's date logic
 //
-// Todo lo que el nodo de calendario sabe de fechas, sin React ni pantalla: qué
-// días caen dentro de una repetición, cómo se reparten los eventos que se pisan
-// en una misma hora, qué avisos tocan ahora, y cómo se escribe y se lee un .ics.
-// Va aparte para poder probarlo con node (scripts/test-calendario-logica.js):
-// una repetición mal contada no se ve hasta que falta un evento meses después.
+// Everything the calendar node knows about dates, with no React or screen: which
+// days fall inside a recurrence, how overlapping events are laid out in the same
+// hour, which reminders are due now, and how an .ics is written and read. It is
+// kept separate so it can be tested with node (scripts/test-calendario-logica.js):
+// a badly counted recurrence goes unnoticed until an event is missing months
+// later.
 //
-// Las claves de día son las que ya usaban los calendarios: "año-mes-día", con el
-// mes EMPEZANDO EN 0 (septiembre es 8). No se cambian: los eventos de todos los
-// calendarios que ya existen están guardados con ellas.
+// The day keys are the ones calendars already used: "year-month-day", with the
+// month STARTING AT 0 (September is 8). They are not changed: the events of all
+// existing calendars are stored with them.
 //
-// Un evento es { id, text, color } como siempre (text puede venir como { es, en }:
-// se lee con textoEvento), y ahora además, si hacen falta:
-//   hora, horaFin      "09:00" / "10:30"; sin hora, es de día entero
-//   fin                clave del último día, si dura varios
+// An event is { id, text, color } as always (text may come as { es, en }:
+// it is read with textoEvento), and now also, if needed:
+//   hora, horaFin      "09:00" / "10:30"; with no time, it is an all-day event
+//   fin                key of the last day, if it spans several
 //   repite             { cada, unidad: 'dia'|'semana'|'mes'|'anio', dias?, modo?, hasta?, veces? }
-//   excepciones        claves de los días en que NO se repite (borrados sueltos)
-//   avisos             minutos antes: [10, 60…]
-//   lugar, notas       texto
-//   tarea, hecho       una tarea de Google: se marca como hecha
-//   hechos             en una tarea que se repite, los días ya hechos
+//   excepciones        keys of the days it does NOT repeat (single deletions)
+//   avisos             minutes before: [10, 60…]
+//   lugar, notas       text
+//   tarea, hecho       a Google task: it is marked as done
+//   hechos             in a repeating task, the days already done
 // =====================================================
 (function () {
   const clave = (y, m, d) => `${y}-${m}-${d}`;
@@ -30,11 +31,11 @@
   };
   const claveDe = (f) => clave(f.getFullYear(), f.getMonth(), f.getDate());
   const sumaDias = (f, n) => new Date(f.getFullYear(), f.getMonth(), f.getDate() + n);
-  // Días enteros entre dos fechas, contando por calendario y no por horas: con
-  // el cambio de hora un día puede tener 23 o 25 horas.
+  // Whole days between two dates, counted by calendar and not by hours: with
+  // the clock change a day can have 23 or 25 hours.
   const diasEntre = (a, b) => Math.round(
     (Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000);
-  // Lunes = 0 … domingo = 6, que es como se piensa una semana aquí.
+  // Monday = 0 … Sunday = 6, which is how a week is thought of here.
   const diaSemana = (f) => (f.getDay() + 6) % 7;
 
   const minutosDe = (h) => {
@@ -45,7 +46,7 @@
     const t = Math.max(0, Math.min(24 * 60 - 1, Math.round(min)));
     return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
   };
-  // "9:00" o "9:00 a. m." según el reloj que se haya elegido en el calendario.
+  // "9:00" or "9:00 a. m." depending on the clock chosen in the calendar.
   const textoHora = (h, en24) => {
     const min = minutosDe(h);
     if (min == null) return '';
@@ -55,15 +56,16 @@
     return h12 + (mm ? ':' + String(mm).padStart(2, '0') : '') + (hh < 12 ? ' am' : ' pm');
   };
 
-  // ── El título de un evento, SIEMPRE como cadena ──
-  // El calendario guarda `text` como cadena desde siempre, pero el proyecto de
-  // ejemplo (odinote-showcase-demo.json) y algún proyecto viejo lo traen como
-  // { es, en }, igual que el resto de textos de la aplicación. React no sabe
-  // pintar un objeto: lanzaba el error 31 y el nodo entero se quedaba en «Error
-  // al mostrar este nodo» en cuanto uno de esos eventos caía en un día a la
-  // vista. Y fuera de React salía «[object Object]» (el aviso, el .ics). Todo lo
-  // que lee el título pasa por aquí. El orden es el de pickLang (items.jsx): el
-  // idioma de la aplicación, luego el inglés, luego el español.
+  // ── An event's title, ALWAYS as a string ──
+  //
+  // The calendar has always stored `text` as a string, but the example project
+  // (odinote-showcase-demo.json) and some old projects bring it as { es, en },
+  // like the rest of the application's texts. React can't render an object: it
+  // threw error 31 and the whole node was left on "Error al mostrar este nodo"
+  // as soon as one of those events fell on a visible day. And outside React it
+  // came out as "[object Object]" (the reminder, the .ics). Everything that
+  // reads the title goes through here. The order is that of pickLang
+  // (items.jsx): the application's language, then English, then Spanish.
   function textoEvento(ev, lang) {
     const t = ev && ev.text;
     if (t == null) return '';
@@ -73,19 +75,19 @@
     for (const k of [l, 'en', 'es']) {
       if (k && typeof t[k] === 'string' && t[k]) return t[k];
     }
-    // Solo en otro idioma ({ fr: '…' }): mejor ese que un evento sin título.
+    // Only in another language ({ fr: '…' }): better that than an event with no title.
     return Object.values(t).find(v => typeof v === 'string' && v) || '';
   }
 
   const esDeDiaEntero = (ev) => !ev || minutosDe(ev.hora) == null;
-  // Cuántos días DE MÁS dura (0 = cabe en su día).
+  // How many EXTRA days it lasts (0 = fits in its day).
   const diasDeMas = (ev, claveInicio) => {
     if (!ev || !ev.fin) return 0;
     return Math.max(0, diasEntre(deClave(claveInicio), deClave(ev.fin)));
   };
 
-  // El n-ésimo día de la semana de un mes ("el cuarto jueves"). null si ese
-  // mes no tiene tantos.
+  // The nth weekday of a month ("the fourth Thursday"). null if that month
+  // doesn't have that many.
   function enesimoDia(y, m, ds, n) {
     const primero = new Date(y, m, 1);
     const d = 1 + ((ds - diaSemana(primero) + 7) % 7) + (n - 1) * 7;
@@ -93,12 +95,13 @@
     return f.getMonth() === m ? f : null;
   }
 
-  // ── Las fechas en que empieza cada vez un evento, dentro de [desde, hasta] ──
-  // Devuelve las que tocan el rango aunque empiecen antes (un evento de varios
-  // días que empezó el domingo sigue viéndose el lunes). Como Google, un
-  // "cada mes el 31" se salta los meses que no tienen 31, y "cada año el 29 de
-  // febrero" los años que no son bisiestos. "veces" cuenta también los días
-  // borrados sueltos, como hace el estándar de los .ics.
+  // ── The dates on which an event starts each time, within [desde, hasta] ──
+  //
+  // Returns those that touch the range even if they start earlier (a multi-day
+  // event that started on Sunday is still visible on Monday). Like Google, an
+  // "every month on the 31st" skips months that don't have a 31st, and "every
+  // year on February 29" skips non-leap years. "veces" also counts days deleted
+  // individually, as the .ics standard does.
   function ocurrencias(ev, claveInicio, desde, hasta) {
     const ini = deClave(claveInicio);
     const mas = diasDeMas(ev, claveInicio);
@@ -112,7 +115,7 @@
     const fuera = new Set(ev.excepciones || []);
     const res = [];
     let cuenta = 0;
-    // Devuelve false cuando ya no hay que seguir buscando.
+    // Returns false when there is no need to keep searching.
     const mira = (f) => {
       if (f < ini) return true;
       if (tope && f > tope) return false;
@@ -123,8 +126,8 @@
       return true;
     };
 
-    // Sin límite de veces se puede saltar directamente cerca del rango: un
-    // evento diario que empezó hace diez años no necesita contar los diez años.
+    // With no limit on repetitions we can jump straight to near the range: a daily
+    // event that started ten years ago doesn't need to count the ten years.
     const puedeSaltar = !veces;
     let guardia = 0;
     if (r.unidad === 'semana') {
@@ -173,7 +176,7 @@
         if (!mira(f)) break;
       }
     } else {
-      // Cada día (o cada N días).
+      // Every day (or every N days).
       let k = 0;
       if (puedeSaltar) {
         const dias = diasEntre(ini, sumaDias(desde, -mas));
@@ -186,9 +189,9 @@
     return res;
   }
 
-  // Todas las veces de todos los eventos de un calendario que tocan [desde,
-  // hasta], ya ordenadas como las ordena Google: primero los de día entero (los
-  // que duran más, antes) y después por hora.
+  // All the occurrences of all the events of a calendar that touch [desde,
+  // hasta], already sorted the way Google sorts them: all-day events first
+  // (longer ones before), then by time.
   function eventosEnRango(eventos, desde, hasta) {
     const lista = [];
     for (const origen of Object.keys(eventos || {})) {
@@ -210,15 +213,16 @@
     return (minutosDe(a.ev.hora) || 0) - (minutosDe(b.ev.hora) || 0);
   }
 
-  // Lo que se ve en un día concreto, contando los que empezaron antes y duran.
+  // What is seen on a given day, counting those that started earlier and are still going.
   function delDia(ocus, f) {
     return ocus.filter(o => o.inicio <= f && o.fin >= f);
   }
 
-  // ── Los eventos con hora que se pisan, uno al lado del otro ──
-  // Como en Google: los que coinciden en el tiempo se reparten el ancho en
-  // columnas, y un grupo acaba cuando llega uno que ya no se pisa con ninguno.
-  // Recibe [{ desde, hasta }] en minutos y devuelve cada uno con col y cols.
+  // ── Timed events that overlap, side by side ──
+  //
+  // As in Google: those that coincide in time share the width in columns, and a
+  // group ends when one arrives that no longer overlaps any of them. Takes [{
+  // desde, hasta }] in minutes and returns each one with col and cols.
   function reparteColumnas(bloques) {
     const orden = bloques.map((b, i) => ({ ...b, i })).sort((a, b) => a.desde - b.desde || b.hasta - a.hasta);
     const res = new Array(bloques.length);
@@ -239,8 +243,9 @@
     return res;
   }
 
-  // Número de semana ISO (la que empieza en lunes y cuenta desde la del primer
-  // jueves del año), el que enseña Google con "Mostrar números de semana".
+  // ISO week number (the one that starts on Monday and counts from the week of
+  // the first Thursday of the year), the one Google shows with "Show week
+  // numbers".
   function semanaISO(f) {
     const d = new Date(Date.UTC(f.getFullYear(), f.getMonth(), f.getDate()));
     const dia = d.getUTCDay() || 7;
@@ -249,17 +254,18 @@
     return Math.ceil(((d - inicio) / 86400000 + 1) / 7);
   }
 
-  // El primer día de la semana que contiene f, empezando en el día elegido
-  // (1 = lunes, 0 = domingo, 6 = sábado: los valores de getDay).
+  // The first day of the week that contains f, starting on the chosen day (1 =
+  // Monday, 0 = Sunday, 6 = Saturday: the getDay values).
   function inicioSemana(f, primerDia) {
     const p = primerDia == null ? 1 : primerDia;
     return sumaDias(f, -((f.getDay() - p + 7) % 7));
   }
 
-  // ── Los avisos que tocan ahora ──
-  // Recorre los calendarios de todos los lienzos cargados y devuelve los avisos
-  // cuya hora cae entre (ahora − ventana) y ahora. Un evento de día entero avisa
-  // tomando como hora las 9 de la mañana de ese día, como Google.
+  // ── The reminders due now ──
+  //
+  // Goes through the calendars of all loaded canvases and returns the reminders
+  // whose time falls between (now − window) and now. An all-day event reminds
+  // at 9 in the morning of that day, like Google.
   function avisosPendientes(canvases, ahora, ventanaMs) {
     const res = [];
     const desde = sumaDias(ahora, -1), hasta = sumaDias(ahora, 8);
@@ -284,13 +290,13 @@
     return res;
   }
 
-  // ── .ics: el formato con el que se pasan calendarios de un programa a otro ──
+  // ── .ics: the format used to move calendars from one program to another ──
   const ics = {
     escapa: (t) => String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'),
     desescapa: (t) => String(t || '').replace(/\\n/gi, '\n').replace(/\\([,;\\])/g, '$1'),
     fecha: (f) => f.getFullYear() + String(f.getMonth() + 1).padStart(2, '0') + String(f.getDate()).padStart(2, '0'),
-    // Las líneas de un .ics no pasan de 75 caracteres: lo que sobra sigue en la
-    // siguiente, empezando por un espacio.
+    // The lines of an .ics don't exceed 75 characters: the excess continues on
+    // the next line, starting with a space.
     pliega: (l) => {
       const trozos = [];
       let resto = l;
@@ -301,8 +307,8 @@
   };
   const DIAS_ICS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 
-  // `lang` elige el idioma de los títulos guardados como { es, en }: un .ics
-  // solo tiene un SUMMARY por evento.
+  // `lang` chooses the language of titles stored as { es, en }: an .ics only
+  // has one SUMMARY per event.
   function aICS(eventos, nombre, lang) {
     const l = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Oddinote//Calendario//ES', 'CALSCALE:GREGORIAN'];
     if (nombre) l.push('X-WR-CALNAME:' + ics.escapa(nombre));
@@ -319,7 +325,7 @@
         l.push('SUMMARY:' + ics.escapa(titulo));
         if (esDeDiaEntero(ev)) {
           l.push('DTSTART;VALUE=DATE:' + ics.fecha(ini));
-          // En los .ics el final de un evento de día entero es el día SIGUIENTE.
+          // In .ics files the end of an all-day event is the NEXT day.
           if (!ev.tarea) l.push('DTEND;VALUE=DATE:' + ics.fecha(sumaDias(ultimo, 1)));
         } else {
           const hi = ev.hora.replace(':', '') + '00';
@@ -352,9 +358,9 @@
     return l.map(ics.pliega).join('\r\n') + '\r\n';
   }
 
-  // Lee un .ics (de Google, Outlook, Apple…) y devuelve los eventos con las
-  // claves de este calendario. Lo que no se entiende se deja fuera sin romper
-  // nada: un .ics trae muchas cosas que aquí no tienen sitio.
+  // Reads an .ics (from Google, Outlook, Apple…) and returns the events with
+  // this calendar's keys. What isn't understood is left out without breaking
+  // anything: an .ics brings many things that have no place here.
   function deICS(texto) {
     const lineas = String(texto || '').replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
     const eventos = {};
@@ -365,8 +371,8 @@
       let f = m[4] != null
         ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]))
         : new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-      // En UTC ("Z"): se pasa a la hora de aquí. Con zona propia (TZID) se toma
-      // tal cual, que para un calendario personal es casi siempre lo correcto.
+      // In UTC ("Z"): it is converted to local time. With its own zone (TZID) it is
+      // taken as is, which for a personal calendar is almost always right.
       if (m[7]) f = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5])));
       return { f, conHora: m[4] != null && !/VALUE=DATE(?!-)/.test(params || '') };
     };
@@ -403,7 +409,7 @@
               if (diasEntre(ev.ini.f, ev.finF.f) > 0) nuevo.fin = claveDe(ev.finF.f);
             }
           } else if (ev.finF) {
-            // El final de un día entero en un .ics es el día siguiente al último.
+            // The end of an all-day event in an .ics is the day after the last one.
             const ultimo = sumaDias(ev.finF.f, -1);
             if (diasEntre(ev.ini.f, ultimo) > 0) nuevo.fin = claveDe(ultimo);
           }

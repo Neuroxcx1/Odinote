@@ -1,33 +1,33 @@
 // =====================================================
-// Oddinote — publicar una versión en GitHub, de una vez.
+// Oddinote — publish a version on GitHub, in one go.
 //
-//   node scripts/publica.js --notas notas.md                 (solo dice lo que haría)
-//   node scripts/publica.js --notas notas.md --de-verdad     (lo hace)
+//   node scripts/publica.js --notas notas.md                 (only says what it would do)
+//   node scripts/publica.js --notas notas.md --de-verdad     (does it)
 //   node scripts/publica.js --sustituye [--notas linea.md] [--de-verdad]
 //
-// Por defecto NO publica nada: enseña lo que haría. Publicar es algo que ve
-// todo el mundo y que avisa a quien tenga la aplicación instalada, así que
-// hace falta pedirlo con --de-verdad (y el «sí» del usuario cada vez).
+// By default it publishes NOTHING: it shows what it would do. Publishing is
+// something everyone sees and that notifies anyone with the app installed, so
+// it has to be requested with --de-verdad (and the user's "yes" each time).
 //
-// Desde la 1.2.2 (lo pidió el usuario): NADA de zips. Se reparte:
-//   · Windows: dist/release/Oddinote-Setup-<versión>.exe (scripts/compila-publicacion.js)
-//   · Android: dist/release/Oddinote-<versión>.apk (npm run apk, desde Movil/)
-//   · Linux (AppImage) y Mac (.dmg): los compilan y suben solos los flujos de
-//     GitHub (.github/workflows/linux.yml y mac.yml) al publicarse la versión;
-//     en una sustitución se relanzan con la etiqueta.
+// Since 1.2.2 (requested): NO zips. What is distributed:
+//   · Windows: dist/release/Oddinote-Setup-<version>.exe (scripts/compila-publicacion.js)
+//   · Android: dist/release/Oddinote-<version>.apk (npm run apk, from Movil/)
+//   · Linux (AppImage) and Mac (.dmg): built and uploaded by the GitHub
+//     workflows (.github/workflows/linux.yml and mac.yml) when the version is
+//     published; on a replacement they are relaunched with the tag.
 //
-// Y SIEMPRE con la marca de build en las notas (<!-- odinote-build: N -->,
-// src/actualizacion-logica.js): sin ella, una mini actualización de la misma
-// versión no avisaría a nadie. La marca sale de la build compilada.
+// And ALWAYS with the build marker in the notes (<!-- odinote-build: N -->,
+// src/actualizacion-logica.js): without it, a mini update of the same version
+// would notify nobody. The marker comes from the compiled build.
 //
-// --sustituye: otra build de la MISMA versión (una mini actualización). Mueve
-// la etiqueta a lo compilado (guarda la de antes como respaldo/v<versión>-build<N>),
-// cambia los archivos de la publicación, pone la marca nueva en sus notas
-// (añadiendo lo de --notas, si se da) y relanza Linux y Mac.
+// --sustituye: another build of the SAME version (a mini update). Moves the
+// tag to what was compiled (saves the previous one as respaldo/v<version>-build<N>),
+// swaps the release files, puts the new marker in its notes (adding what
+// --notas gives, if any) and relaunches Linux and Mac.
 //
-// La sesión de gh la abre quien publica, una sola vez: `gh auth login`. Este
-// script no toca credenciales. Y la web (GitHub Pages) sirve main: después de
-// publicar, `git push origin main`.
+// The gh session is opened by whoever publishes, just once: `gh auth login`.
+// This script doesn't touch credentials. And the website (GitHub Pages)
+// serves main: after publishing, `git push origin main`.
 // =====================================================
 const { execFileSync } = require('child_process');
 const fs = require('fs');
@@ -35,7 +35,7 @@ const path = require('path');
 const A = require('../src/actualizacion-logica.js');
 
 const APP = path.join(__dirname, '..');
-const REPO = 'Neuroxcx1/Odinote';   // el repositorio se sigue llamando así (no renombrar)
+const REPO = 'Neuroxcx1/Odinote';   // the repository is still called that (don't rename)
 
 const args = process.argv.slice(2);
 const deVerdad = args.includes('--de-verdad');
@@ -51,15 +51,15 @@ const build = (fs.readFileSync(path.join(APP, 'src', 'app.jsx'), 'utf8').match(/
 const fallo = (texto) => { console.error('\n  ✗ ' + texto + '\n'); process.exit(1); };
 const paso = (texto) => console.log('  · ' + texto);
 
-// gh puede no estar en el PATH de una consola abierta antes de instalarlo.
+// gh may not be in the PATH of a console opened before installing it.
 function rutaGh() {
   for (const c of ['gh', 'C:\\Program Files\\GitHub CLI\\gh.exe']) {
     try { execFileSync(c, ['--version'], { stdio: 'ignore' }); return c; } catch (e) {}
   }
   return null;
 }
-// git con safe.directory: tras formatear el PC la carpeta quedó a nombre del
-// usuario de Windows de antes y git no quiere tocarla sin esto.
+// git with safe.directory: after the PC was reformatted the folder ended up
+// owned by the previous Windows user and git won't touch it without this.
 const corre = (exe, a, opciones) => execFileSync(exe, exe === 'git' ? ['-c', 'safe.directory=*'].concat(a) : a, Object.assign({ cwd: APP, encoding: 'utf8' }, opciones || {}));
 
 console.log(`\n  ${sustituye ? 'Sustituir' : 'Publicar'} Oddinote ${version} (build ${build}, ${etiqueta}) en ${REPO}${deVerdad ? '' : '  —  PRUEBA: no se publica nada'}\n`);
@@ -74,11 +74,11 @@ try { corre(gh, ['auth', 'status'], { stdio: 'pipe' }); } catch (e) { conSesion 
 if (!conSesion && deVerdad) fallo('gh no tiene la sesión abierta. Ábrela una vez con: gh auth login');
 paso(conSesion ? 'gh listo y con la sesión abierta' : 'gh instalado, SIN sesión (antes de publicar: gh auth login)');
 
-// Los archivos: el instalador (obligatorio) y el APK. Nada de zips.
+// The files: the installer (required) and the APK. No zips.
 const dirRelease = path.join(APP, 'dist', 'release');
 const setup = path.join(dirRelease, `Oddinote-Setup-${version}.exe`);
 if (!fs.existsSync(setup)) fallo(`No está el instalador: ${setup}\n    Se hace con: node scripts/compila-publicacion.js`);
-// Que el instalador sea de ESTA build: compila-publicacion.js deja su carpeta.
+// The installer must be from THIS build: compila-publicacion.js leaves its folder.
 if (!fs.existsSync(path.join(APP, 'dist', `compila-${build}`))) fallo(`El instalador no es de la build ${build} (no está dist/compila-${build}). Vuelve a compilarlo: node scripts/compila-publicacion.js`);
 const archivos = [setup];
 const apk = path.join(dirRelease, `Oddinote-${version}.apk`);
@@ -91,7 +91,7 @@ const sucio = corre('git', ['status', '--porcelain', '--', '.']).trim();
 if (sucio) fallo('Hay cambios sin guardar en git dentro de App/. La etiqueta tiene que apuntar a lo que se compiló:\n' + sucio);
 paso('git sin cambios pendientes');
 
-// Las notas, con su marca de build.
+// The notes, with their build marker.
 const tmpNotas = path.join(require('os').tmpdir(), `oddinote-notas-${build}.md`);
 let textoNotas;
 if (sustituye) {
@@ -124,13 +124,13 @@ if (sustituye) {
   ordenes.push(['git', ['push', '-f', 'origin', 'refs/tags/' + etiqueta]]);
   ordenes.push([gh, ['release', 'upload', etiqueta, '--repo', REPO, '--clobber'].concat(archivos)]);
   ordenes.push([gh, ['release', 'edit', etiqueta, '--repo', REPO, '--notes-file', tmpNotas]]);
-  // Editar una publicación no lanza los flujos: se lanzan a mano.
+  // Editing a release doesn't launch the workflows: they are launched by hand.
   ordenes.push([gh, ['workflow', 'run', 'linux.yml', '--repo', REPO, '-f', 'etiqueta=' + etiqueta]]);
   ordenes.push([gh, ['workflow', 'run', 'mac.yml', '--repo', REPO, '-f', 'etiqueta=' + etiqueta]]);
 } else {
   if (!tieneEtiqueta) ordenes.push(['git', ['tag', '-a', etiqueta, '-m', 'Oddinote ' + version]]);
   ordenes.push(['git', ['push', 'origin', etiqueta]]);
-  // Al publicarse, los flujos de Linux y Mac salen solos (release: published).
+  // When published, the Linux and Mac workflows start on their own (release: published).
   ordenes.push([gh, ['release', 'create', etiqueta, '--repo', REPO, '--title', 'Oddinote ' + version, '--notes-file', tmpNotas, '--latest', '--verify-tag'].concat(archivos)]);
 }
 

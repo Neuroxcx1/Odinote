@@ -1,18 +1,18 @@
 // =====================================================
-// Oddinote — exportar varios tableros de un proyecto en UN PDF.
+// Oddinote — export several boards of a project into ONE PDF.
 //
-// Pedido el 2/12: exportar tablero por tablero para mandárselos a alguien era
-// poco práctico. Esta ventana lista todos los tableros del proyecto (con su
-// sangría, como están anidados), todos marcados de entrada, y saca un PDF con
-// una página por tablero (src/exporta.js, OdiExporta.varios).
+// Requested on 2/12: exporting board by board to send them to someone was
+// impractical. This window lists all the project's boards (indented
+// as they are nested), all ticked by default, and produces a PDF with
+// one page per board (src/exporta.js, OdiExporta.varios).
 //
-// Los tableros que no están abiertos no existen en la página: cada uno se
-// monta un momento detrás de la aplicación (ContenidoParaExportar, con los
-// mismos nodos y flechas que el lienzo), se pinta y se quita.
-// Se abre desde «Editar proyecto» en el inicio y desde el clic derecho del lienzo.
+// Boards that aren't open don't exist on the page: each one is
+// mounted for a moment behind the application (ContenidoParaExportar, with the
+// same nodes and arrows as the canvas), painted and removed.
+// It opens from "Edit project" on the home screen and from the canvas right click.
 // =====================================================
 
-// Un tablero tal cual, sin cámara ni nada que editar: solo para pintarlo.
+// A board as is, with no camera or anything to edit: only to paint it.
 function ContenidoParaExportar({ lienzo, canvases, lang, theme }) {
   const items = (lienzo && lienzo.items) || [];
   const callbacks = React.useMemo(() => ({ getNestedItems: (c) => (canvases[c] && canvases[c].items) || [] }), [canvases]);
@@ -57,8 +57,8 @@ function ContenidoParaExportar({ lienzo, canvases, lang, theme }) {
   );
 }
 
-// Los tableros del proyecto en orden de lectura: el proyecto, y cada tablero
-// seguido de los suyos (también los que van dentro de una columna).
+// The project's boards in reading order: the project, and each board
+// followed by its own (including those inside a column).
 function tablerosDelProyecto(projectId, canvases, lang, nombreProyecto) {
   const out = [];
   const visto = new Set();
@@ -92,12 +92,12 @@ function ModalExportaProyecto({ projectId, canvases, lang, theme, nombreProyecto
       titulo: t.titulo,
       prepara: async () => {
         const caja = document.createElement('div');
-        // Detrás de la aplicación, en 0,0 (html2canvas no pinta lo de fuera de la pantalla).
+        // Behind the application, at 0,0 (html2canvas doesn't paint what is off screen).
         caja.style.cssText = 'position:fixed;left:0;top:0;width:10px;height:10px;overflow:hidden;z-index:-2000;pointer-events:none;';
         document.body.appendChild(caja);
         const raiz = ReactDOM.createRoot(caja);
         raiz.render(<ContenidoParaExportar lienzo={canvases[t.id]} canvases={canvases} lang={lang} theme={theme}/>);
-        // Dos fotogramas para que React lo pinte, y un poco para las imágenes.
+        // Two frames for React to paint it, and a little for the images.
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
         await new Promise(r => setTimeout(r, 350));
         return { wrap: caja.firstElementChild, items: canvases[t.id].items || [], quita: () => { raiz.unmount(); caja.remove(); } };

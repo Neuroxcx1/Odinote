@@ -1,22 +1,23 @@
 // =====================================================
-// Odinote — modo instantáneo (window.OdiNube)
+// Odinote — instant mode (window.OdiNube)
 //
-// Dos personas editando el mismo proyecto sin que ninguna tenga que estar de
-// anfitrión. El contenido va y viene por Firestore; las imágenes y los audios
-// NO — esos siguen en el Drive de quien comparte y aquí solo viaja su
-// dirección, que es lo que mantiene el documento pequeño.
+// Two people editing the same project without either having to be the host.
+// The content goes back and forth through Firestore; images and audio do NOT
+// — those stay in the sharer's Drive and only their address travels here,
+// which is what keeps the document small.
 //
-// Está apagado de fábrica y se enciende proyecto por proyecto: quien no lo
-// encienda no manda ni un byte de contenido a ningún servidor.
+// It is off by default and is turned on project by project: whoever doesn't
+// turn it on sends not a single byte of content to any server.
 //
-// Lo delicado no es subir, es RECIBIR. La versión anterior de esto hacía
-// `setCanvases(lo que llegó)`, y como el estado son todos los proyectos de una
-// persona, un solo mensaje del otro lado borraba el resto. Aquí no se sustituye
-// nunca: se calcula qué cambió al otro lado desde la última vez que miramos, y
-// se aplica solo eso. Si tú mueves una nota y el otro escribe en otra, las dos
-// sobreviven — es el mismo motor que usan las sesiones en vivo (src/sync.js).
+// The delicate part isn't uploading, it's RECEIVING. The previous version of
+// this did `setCanvases(what arrived)`, and since the state is all of a
+// person's projects, a single message from the other side wiped out the rest.
+// Here nothing is ever replaced: what changed on the other side since the
+// last time we looked is computed, and only that is applied. If you move one
+// note and the other person writes in another, both survive — it is the same
+// engine the live sessions use (src/sync.js).
 //
-// Sin React ni DOM: se prueba entero desde Node (scripts/test-nube.js).
+// No React or DOM: it is tested entirely from Node (scripts/test-nube.js).
 // =====================================================
 (function () {
   'use strict';
@@ -26,17 +27,18 @@
     return require('./sync.js');
   }
 
-  // Un documento de Firestore no puede pasar de 1 MiB. Se corta antes, con
-  // sitio de sobra: pasarse no da un aviso suave, da un error que tiraría la
-  // subida entera y dejaría a los dos lados desincronizados sin saberlo.
+  // A Firestore document can't exceed 1 MiB. It is cut off earlier, with plenty
+  // of room: going over doesn't give a soft warning, it gives an error that
+  // would knock down the whole upload and leave both sides out of sync without
+  // knowing it.
   const TOPE = 900 * 1024;
 
-  // Los lienzos de UN proyecto: el suyo y los tableros que cuelgan de él.
+  // The canvases of ONE project: its own and the boards that hang from it.
   //
-  // Que esto sea así de estricto es media razón de ser del módulo. Antes se
-  // subía el estado entero —todos los proyectos, también los privados— dentro
-  // del documento del que se estaba compartiendo, así que invitar a alguien a
-  // un tablero le entregaba el resto del trabajo.
+  // This being so strict is half the reason for the module's existence. Before,
+  // the whole state —all projects, private ones too— was uploaded inside the
+  // document of the one being shared, so inviting someone to one board handed
+  // them the rest of the work.
   function soloDelProyecto(canvases, raiz) {
     const out = {};
     if (!canvases || !raiz) return out;
@@ -58,9 +60,9 @@
     return pesa(lienzos) <= TOPE;
   }
 
-  // Quién puede entrar: el dueño y las cuentas a las que compartió la carpeta.
-  // En minúsculas y sin repetidos, porque el correo del token de Google viene
-  // en minúsculas y la comparación en las reglas es exacta.
+  // Who can get in: the owner and the accounts the folder was shared with.
+  // Lowercase and without duplicates, because the email in Google's token comes
+  // in lowercase and the comparison in the rules is exact.
   function correosDe(proyecto, correoDueno) {
     const lista = [];
     const mete = (c) => {
@@ -72,19 +74,20 @@
     return lista;
   }
 
-  // ── Recibir sin pisar ──
+  // ── Receiving without overwriting ──
   //
-  // `locales`      : TODOS mis lienzos (todos mis proyectos).
-  // `ultimoRemoto` : la última foto del otro lado que ya apliqué, o null.
-  // `remoto`       : la foto que acaba de llegar.
+  // `locales`      : ALL my canvases (all my projects).
+  // `ultimoRemoto` : the last snapshot from the other side that I already applied, or null.
+  // `remoto`       : the snapshot that just arrived.
   //
-  // Se compara remoto contra remoto, nunca contra lo mío: así salen los
-  // cambios DEL OTRO y solo esos se aplican. Comparando contra lo mío, todo lo
-  // que yo hubiera tocado y él todavía no tuviera saldría como "cambio suyo" y
-  // se desharía solo.
+  // Remote is compared against remote, never against mine: this way the OTHER
+  // PERSON's changes come out and only those are applied. Comparing against
+  // mine, everything I had touched and they didn't have yet would come out as
+  // "their change" and undo itself.
   //
-  // La primera vez no hay foto anterior. Ahí sí se compara contra la mía, que
-  // es lo correcto al llegar a un proyecto: te pones al día con lo que hay.
+  // The first time there is no previous snapshot. Then it is compared against
+  // mine, which is correct when arriving at a project: you catch up with what
+  // is there.
   function fusiona({ locales, ultimoRemoto, remoto, raiz }) {
     const S = sync();
     const mios = locales || {};
@@ -94,9 +97,10 @@
     return { ops, lienzos: S.aplica(mios, ops), cambio: true };
   }
 
-  // ¿Hay algo que subir? Se compara con lo último que quedó acordado —lo que
-  // mandé o lo que recibí—, y no con la última subida a secas: sin eso, un
-  // cambio que llega del otro lado rebotaría de vuelta hacia él para siempre.
+  // Is there anything to upload? It is compared with the last agreed state
+  // —what I sent or what I received—, and not with simply the last upload:
+  // without that, a change that arrives from the other side would bounce back
+  // to them forever.
   function hayQueSubir(lienzos, ultimoAcordado) {
     if (!ultimoAcordado) return true;
     return pesa(lienzos) !== pesa(ultimoAcordado) ||

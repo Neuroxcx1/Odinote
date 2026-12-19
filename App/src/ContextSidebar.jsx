@@ -6,7 +6,7 @@ const EMOJI_OPTIONS = ['👍','❤️','🔥','💡','✨','🎉','👀','🤔',
 
 // Icon choices for boards (Material Symbols names) — uses the shared list defined in items.jsx
 const BOARD_ICON_CHOICES = [
-  // General / organización
+  // General / organization
   'dashboard','folder','folder_open','category','widgets','grid_view','space_dashboard','inventory_2','label','bookmark','push_pin','tag','workspaces','topic',
   // Trabajo / productividad
   'work','business_center','lightbulb','rocket_launch','trending_up','target','task_alt','checklist','event','schedule','calendar_month','timeline','flag','priority_high',
@@ -22,7 +22,7 @@ const BOARD_ICON_CHOICES = [
   'group','person','groups','diversity_3','handshake','forum','chat','campaign','volunteer_activism',
   // Naturaleza / elementos
   'eco','local_florist','pets','water_drop','local_fire_department','bolt','wb_sunny','dark_mode','cloud','ac_unit','spa',
-  // Objetos / símbolos
+  // Objects / symbols
   'star','favorite','diamond','emoji_objects','emoji_events','military_tech','workspace_premium','shield','key','lock','visibility','build','construction','settings','tune','rocket','flight','directions_car','sailing','anchor','restaurant','local_cafe','sports_bar','cake','redeem',
 ];
 
@@ -43,10 +43,10 @@ const STICKY_PALETTE = [
   { key: 'dark',   hex: '#595459', label: 'Gris oscuro' },
 ];
 
-// Los colores de las franjas de antes. Ya no se ofrecen —la franja se elige con
-// el selector de siempre, cuatro y el arcoíris— pero hay tableros y columnas
-// guardados con estos nombres, y sin esta lista se pintarían de blanco. Se queda
-// como diccionario de lo antiguo, no como paleta.
+// The colors of the former stripes. They're no longer offered —the stripe is chosen with
+// the usual picker, four and the rainbow— but there are boards and columns
+// stored with these names, and without this list they'd be painted white. It stays
+// as a dictionary of the old, not as a palette.
 const STRIP_PALETTE = [
   { key: 'navy',   hex: '#3D5A80' },
   { key: 'indigo', hex: '#6C5FAF' },
@@ -61,8 +61,8 @@ const STRIP_PALETTE = [
   { key: 'black',  hex: '#1A1A1A' },
 ];
 
-// El nombre de cada color de la paleta, en el idioma de la interfaz (en
-// STICKY_PALETTE solo estaba en español).
+// The name of each palette color, in the interface language (in
+// STICKY_PALETTE it was only in Spanish).
 function nombreColorPaleta(p) {
   const nombres = {
     white: window.t('Blanco', 'White'), mist: window.t('Gris', 'Gray'), cream: window.t('Crema', 'Cream'),
@@ -74,21 +74,21 @@ function nombreColorPaleta(p) {
   return nombres[p.key] || p.label || p.key;
 }
 
-// ── Dónde está en el disco el archivo de un nodo ──
+// ── Where a node's file is on the disk ──
 //
-// Para «Abrir la carpeta» (la barra del nodo y el clic derecho). Sirve para
-// todo lo que viene de fuera: imagen, audio, vídeo y archivo, una tarjeta de
-// columna, y la galería (la primera de sus fotos que esté en el disco).
+// For «Abrir la carpeta» (the node's bar and the right click). It works for
+// everything that comes from outside: image, audio, video and file, a column
+// card, and the gallery (the first of its photos that's on the disk).
 //
-// Hay tres sitios donde puede estar, y el proceso principal prueba los que
-// se le den (ver mostrar-en-carpeta en main.js):
-//   · la ruta de donde salió (rutaOrigen, si se apuntó al añadirlo);
-//   · la copia de la bóveda (src = 'media/…' o 'file:///…');
-//   · la copia local de lo que está en Google Drive (srcLocal): ahí src es la
-//     dirección de Drive. Antes solo se miraba src y, en una bóveda con Drive,
-//     el botón no salía en casi ninguna imagen (193 de 209 en la del usuario).
-// Un data: es el archivo metido dentro de la nota, y una dirección de internet
-// no está en ninguna carpeta: esos no cuentan.
+// There are three places it can be, and the main process tries the ones
+// it's given (see mostrar-en-carpeta in main.js):
+//   · the path it came from (rutaOrigen, if it was recorded when adding it);
+//   · the vault copy (src = 'media/…' or 'file:///…');
+//   · the local copy of what's on Google Drive (srcLocal): there src is the
+//     Drive address. Before only src was looked at and, in a vault with Drive,
+//     the button didn't show on almost any image (193 of 209 in one real vault).
+// A data: is the file embedded in the note, and an internet address
+// isn't in any folder: those don't count.
 function odiArchivoDe(it) {
   if (!it) return null;
   if (Array.isArray(it.fotos)) {
@@ -126,17 +126,17 @@ function odiAbreUbicacion(it) {
     );
   });
 }
-// ── Copiar la imagen al portapapeles del sistema ──
-// Para pegarla en otro programa (Photoshop, un chat, Word) sin ir a buscar el
-// archivo a la carpeta. Se copia la imagen entera, sin el recorte ni el espejo
-// del nodo: es «la imagen», no cómo se ve aquí. Los portapapeles solo entienden
-// PNG de verdad, así que se pasa siempre a PNG (un GIF pierde la animación).
-// En Electron se le da al proceso principal (clipboard.writeImage), que no pide
-// permisos ni que la página tenga el foco; en la web, navigator.clipboard.
+// ── Copying the image to the system clipboard ──
+// To paste it in another program (Photoshop, a chat, Word) without going to look for the
+// file in the folder. The whole image is copied, without the node's crop or mirror:
+// it's "the image", not how it looks here. Clipboards only really understand
+// PNG, so it's always converted to PNG (a GIF loses its animation).
+// In Electron it's handed to the main process (clipboard.writeImage), which doesn't ask
+// for permissions or for the page to have focus; on the web, navigator.clipboard.
 async function odiPngDeImagen(src) {
   const url = window.resolveMediaSrc ? window.resolveMediaSrc(src) : src;
   const blob = await (await fetch(url)).blob();
-  // Con createImageBitmap el lienzo no queda «manchado» aunque venga de fuera.
+  // With createImageBitmap the canvas isn't "tainted" even if it comes from outside.
   const bmp = await createImageBitmap(blob);
   const c = document.createElement('canvas');
   c.width = bmp.width; c.height = bmp.height;
@@ -171,39 +171,39 @@ function resolveStickyColor(key) {
   const found = STICKY_PALETTE.find(p => p.key === key);
   if (found) return found.hex;
   if (key && key.startsWith('#')) return key;
-  // Y si no está, se mira en los nombres viejos de las franjas antes de
-  // rendirse. Quien tenga una columna guardada como 'navy' de hace meses la
-  // sigue viendo azul en lugar de descubrirla en blanco un día cualquiera.
+  // And if it isn't there, the old stripe names are checked before
+  // giving up. Whoever has a column saved as 'navy' from months ago
+  // still sees it blue instead of discovering it white one day.
   const antiguo = STRIP_PALETTE.find(p => p.key === key);
   if (antiguo) return antiguo.hex;
   return '#FFFFFF';
 }
 
-// ── El tamaño de letra, en un desplegable como el de Word ──
+// ── The font size, in a dropdown like Word's ──
 //
-// Antes eran dos botones, "aumentar" y "disminuir", en tres sitios distintos y
-// con tres listas de pasos distintas: el título de un marco saltaba de 14 a 18,
-// una leyenda de 11 a 13, y el texto de una nota iba por multiplicadores (1,15;
-// 1,35…). Para llegar a un tamaño concreto había que ir pulsando y mirando, y
-// no se sabía nunca en qué número se estaba.
+// Before there were two buttons, "increase" and "decrease", in three different places and
+// with three different lists of steps: a frame's title jumped from 14 to 18,
+// a caption from 11 to 13, and a note's text went by multipliers (1.15;
+// 1.35…). To reach a specific size you had to keep pressing and looking, and
+// you never knew which number you were at.
 //
-// Ahora es un número a la vista y una lista para elegir, como en cualquier
-// procesador de textos: un botón con el número, y al tocarlo un panel AL LADO de
-// la barra, como el del color. Al principio era un <select> del sistema, pero su
-// lista se abría hacia abajo tapando los botones de debajo, no se parecía en nada
-// al resto de la aplicación y no dejaba pasar de 72. Ahora el panel trae un campo
-// donde cabe cualquier tamaño y enseña cada tamaño en el nodo al pasar el ratón.
+// Now it's a visible number and a list to choose from, as in any
+// word processor: a button with the number, and tapping it opens a panel BESIDE
+// the bar, like the color one. At first it was a system <select>, but its
+// list opened downward covering the buttons below, looked nothing like
+// the rest of the app and wouldn't go past 72. Now the panel has a field
+// where any size fits and shows each size on the node on hover.
 //
-// Cada nodo sigue guardando su tamaño como lo guardaba (píxeles o
-// multiplicador); esto solo traduce. Así los tableros que ya existen se ven
-// exactamente igual que antes.
+// Each node still stores its size the way it did (pixels or
+// multiplier); this only translates. This way existing boards look
+// exactly the same as before.
 const TAMANOS_LETRA = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 60, 72];
 
-// Un tamaño con decimales se enseña con uno solo (13,5), y uno entero, entero.
+// A size with decimals is shown with just one (13.5), and a whole one, whole.
 const numeroTamano = (px) => (Math.abs(px - Math.round(px)) < 0.05 ? String(Math.round(px)) : px.toFixed(1));
 
-// Lo que se escriba en el campo, dentro de lo razonable: por debajo de 1 no se
-// lee nada, y por encima de 400 una sola letra ya no cabe en ningún nodo.
+// What's typed in the field, within reason: below 1 nothing can be
+// read, and above 400 a single letter no longer fits in any node.
 const TAMANO_MIN = 1;
 const TAMANO_MAX = 400;
 const leeTamano = (t) => {
@@ -212,14 +212,14 @@ const leeTamano = (t) => {
   return Math.round(px * 10) / 10;
 };
 
-// ── La vista previa al pasar el ratón ──
-// Enseñar un tamaño NO puede pasar por onUpdate: cada paso quedaría en el
-// historial de deshacer (que junta lo que pasa en 450 ms) y se mandaría a
-// guardar y a la nube. Así que se pinta directamente en el nodo, con una
-// variable CSS que solo existe mientras dura la vista previa: cada nodo lee su
-// tamaño como var(--vista-…, lo guardado), y al quitarla vuelve solo a lo suyo.
-// El atributo es para las leyendas, cuyo tamaño normal no está en el nodo sino
-// en la hoja de estilos (y cambia de un tipo de nodo a otro).
+// ── The preview on hover ──
+// Showing a size must NOT go through onUpdate: each step would end up in the
+// undo history (which merges what happens within 450 ms) and would be sent
+// to be saved and to the cloud. So it's painted directly on the node, with a
+// CSS variable that only exists while the preview lasts: each node reads its
+// size as var(--vista-…, what's stored), and when it's removed it goes back to its own.
+// The attribute is for captions, whose normal size isn't on the node but
+// in the stylesheet (and changes from one node type to another).
 function nodoEnPantalla(itemId) {
   return document.querySelector(`[data-item-id="${String(itemId).replace(/"/g, '\\"')}"]`);
 }
@@ -257,10 +257,10 @@ function SelectorTamano({ clave, spec, pane, setPane }) {
 function PanelTamano({ spec, itemId, onCerrar }) {
   const actual = Math.round(spec.valor * 10) / 10;
   const [texto, setTexto] = React.useState(numeroTamano(actual));
-  // Lo escrito en el campo y todavía no guardado. Se guarda con Enter, al salir
-  // del campo o al cerrarse el panel por lo que sea (cambiar de nodo, ponerse a
-  // escribir): un panel que se desmonta no avisa con ningún blur, y lo escrito
-  // se perdería sin más.
+  // What's typed in the field and not yet saved. It's saved with Enter, on leaving
+  // the field or when the panel closes for whatever reason (switching node, starting to
+  // type): an unmounted panel doesn't signal with any blur, and what was typed
+  // would be lost for nothing.
   const pendiente = React.useRef(null);
   const specRef = React.useRef(spec);
   specRef.current = spec;
@@ -307,8 +307,8 @@ function PanelTamano({ spec, itemId, onCerrar }) {
               else quitaVistaTamano(itemId, spec);
             }}
             onKeyDown={(e) => {
-              // Que no llegue al lienzo: Supr o Retroceso aquí borran una
-              // cifra, no el nodo.
+              // Keep it from reaching the canvas: Del or Backspace here erase a
+              // digit, not the node.
               e.stopPropagation();
               if (e.key === 'Enter') {
                 const px = leeTamano(texto);
@@ -358,19 +358,19 @@ function ContextSidebar({
   onClose, isColChild, onStartEdit, callbacks, editando,
 }) {
   const [pane, setPane] = React.useState(null); // 'color' | 'emoji' | 'comments' | 'rename' | null
-  // El lienzo pide abrir un panel de este nodo (clic derecho → Etiquetas…).
+  // The canvas asks to open a panel of this node (right click → Etiquetas…).
   React.useEffect(() => {
     const abre = (e) => { const d = e.detail || {}; if (d.id === item.id && d.pane) setPane(d.pane); };
     window.addEventListener('odi-panel-nodo', abre);
     return () => window.removeEventListener('odi-panel-nodo', abre);
   }, [item.id]);
-  // «Listo» del panel de color: se cierra el panel que lo contiene.
+  // «Listo» of the color panel: the panel that contains it closes.
   React.useEffect(() => {
     const cierra = () => setPane(null);
     window.addEventListener('odi-color-listo', cierra);
     return () => window.removeEventListener('odi-color-listo', cierra);
   }, []);
-  // En la ruleta, el elemento cuyo selector de color está abierto.
+  // In the roulette, the element whose color picker is open.
   const [colorRuleta, setColorRuleta] = React.useState(null);
   const [focusedRowVersion, setFocusedRowVersion] = React.useState(0);
   const [iconQuery, setIconQuery] = React.useState('');
@@ -380,19 +380,19 @@ function ContextSidebar({
     return () => { window._notifyFocusedRowChanged = null; };
   }, []);
 
-  // El panel abierto (la lista de lenguajes, un color…) se cierra al cambiar de
-  // nodo o al entrar o salir de escribir. Antes se quedaba colgado ahí: elegías
-  // un lenguaje, te ibas a otra cosa y la lista seguía puesta encima del
-  // lienzo, tapando, sin nada que la cerrara.
+  // The open panel (the language list, a color…) closes on switching
+  // node or on entering or leaving typing. Before it stayed hanging there: you picked
+  // a language, went off to something else and the list stayed on top of the
+  // canvas, covering things, with nothing to close it.
   const modo = `${item ? item.id : ''}|${editando ? 1 : 0}|${item && item._editingTitle ? 1 : 0}`;
   const modoPrevio = React.useRef(modo);
   React.useEffect(() => {
     if (modoPrevio.current !== modo) {
       const mismoNodo = modoPrevio.current.split('|')[0] === modo.split('|')[0];
       modoPrevio.current = modo;
-      // Las etiquetas no dependen de estar escribiendo:
-      // pulsar su botón con el nodo en modo escribir sale de escribir, y eso
-      // cerraba el panel en el mismo instante en que se abría.
+      // Tags don't depend on being in typing mode:
+      // pressing their button while the node is in edit mode exits edit mode, and that
+      // used to close the panel the very instant it opened.
       if (mismoNodo && pane === 'etiquetas') return;
       setPane(null);
     }
@@ -400,9 +400,9 @@ function ContextSidebar({
 
   if (!item || window._calendarDayMenuOpen) return null;
 
-  // Cada tamaño que se puede tocar en este nodo: qué número enseñar, cómo
-  // guardarlo en el campo de siempre (píxeles o multiplicador) y con qué
-  // variable se previsualiza. El botón y el panel leen los dos de aquí.
+  // Every size that can be adjusted on this node: which number to show, how
+  // to store it in the usual field (pixels or multiplier) and which
+  // variable previews it. The button and the panel both read from here.
   const tamanos = {};
   if (item.type === 'frame') {
     tamanos.marco = {
@@ -413,9 +413,9 @@ function ContextSidebar({
     };
   }
   if (item.showCaption === true) {
-    // Sin tamaño propio, la leyenda mide lo que diga la hoja de estilos para
-    // ese tipo de nodo (11 en una imagen, 15 en una nota…): se enseña el que
-    // se ve de verdad, no un número inventado.
+    // Without its own size, the caption measures whatever the stylesheet says for
+    // that node type (11 on an image, 15 on a note…): we show the one that is
+    // actually rendered, not a made-up number.
     let visto = item.captionSize;
     if (!visto) {
       const el = nodoEnPantalla(item.id);
@@ -429,9 +429,9 @@ function ContextSidebar({
       etiqueta: window.t('Leyenda', 'Caption'), titulo: window.t('Tamaño de la leyenda', 'Caption size'),
     };
   }
-  // Por dentro sigue siendo un multiplicador de la letra base de cada nodo (13,5
-  // en notas, comentarios, tareas y calendario; 15 en la figura), que es lo que
-  // ya tienen guardado los tableros. Aquí se enseña en píxeles.
+  // Internally it is still a multiplier of each node's base font size (13.5
+  // on notes, comments, tasks and calendar; 15 on the shape), which is what
+  // boards already have saved. Here it is shown in pixels.
   const baseTexto = item.type === 'shape' || item.type === 'carpeta' ? 15 : item.type === 'separator' ? 18
     : ['note', 'comment', 'todo', 'calendar'].includes(item.type) ? 13.5 : null;
   if (baseTexto) {
@@ -468,28 +468,28 @@ function ContextSidebar({
   const isProgreso = item.type === 'progreso';
   const isCode = item.type === 'code';
   const isTimer = item.type === 'timer';
-  // Mientras se escribe código, la barra se queda en lo justo: volver, y
-  // comentar lo que esté seleccionado. Todo lo demás (colores, duplicar,
-  // eliminar) estorba con las manos en el teclado, y una de esas es
+  // While code is being typed, the bar keeps only the essentials: back, and
+  // comment out the selection. Everything else (colors, duplicate,
+  // delete) gets in the way with your hands on the keyboard, and one of those is
   // irreversible.
   const editandoCodigo = isCode && editando;
 
-  // ── "Abrir la carpeta del archivo" ──
+  // ── "Open the file's folder" ──
   //
-  // Aparece cuando hay algún archivo de verdad al que llevar, y hay dos formas
-  // de tenerlo: la ruta de donde salió (se apunta al añadirlo, ver
-  // window.rutaDeArchivo en items.jsx) o la copia que la bóveda escribe en su
-  // carpeta `media`. El proceso principal prueba las dos y abre la primera que
-  // exista, así que aquí basta con saber que hay algo que probar.
+  // Shown when there is a real file to go to, and there are two ways to
+  // have one: the path it came from (recorded when it was added, see
+  // window.rutaDeArchivo in items.jsx) or the copy the vault writes into its
+  // `media` folder. The main process tries both and opens the first one that
+  // exists, so all that matters here is that there is something to try.
   //
-  // Con la imagen en Google Drive también vale la copia de este equipo
-  // (srcLocal): ver odiArchivoDe, arriba del todo.
+  // With the image on Google Drive, the copy on this machine also works
+  // (srcLocal): see odiArchivoDe, at the very top.
   const puedeAbrirCarpeta = odiPuedeAbrirUbicacion(item);
   const abreLaCarpeta = () => odiAbreUbicacion(item);
   const isDraw = item.type === 'draw';
   const isCurrentlyCropping = isImage && callbacks?.croppingId === item.id;
-  // Dibujando: la barra se convierte en la caja de herramientas del lápiz y
-  // nada más. Es el mismo patrón del recorte de una imagen.
+  // Drawing: the bar becomes the pencil's toolbox and nothing
+  // else. It is the same pattern as cropping an image.
   const isDrawingNow = isDraw && callbacks?.drawingId === item.id;
 
   const DRAW_COLORS = [
@@ -499,7 +499,7 @@ function ContextSidebar({
   ];
   const DRAW_WIDTHS = [2, 4, 8, 14, 22];
 
-  // html2pdf ya no viene cargado de serie (window.odiLib en index.html).
+  // html2pdf is no longer loaded by default (window.odiLib in index.html).
   const downloadDocPdf = () => {
     if (!window.html2pdf && window.odiLib) {
       window.odiLib('html2pdf').then(downloadDocPdf).catch(() => {});
@@ -516,8 +516,8 @@ function ContextSidebar({
   const tableCell = isTable && window._focusedTableCell && window._focusedTableCell.itemId === item.id
     ? window._focusedTableCell : null;
 
-  // "Estirar": ajusta la altura del nodo a la de su contenido real (para
-  // comentarios/notas largos que se cortan). Mide con la altura en auto.
+  // "Stretch": fits the node's height to its real content height (for long
+  // comments/notes that get cut off). It measures with the height set to auto.
   const fitHeightToContent = () => {
     const wrap = document.querySelector(`.item[data-item-id="${item.id}"]`) ||
                  document.querySelector(`[data-item-id="${item.id}"]`);
@@ -528,7 +528,7 @@ function ContextSidebar({
     wrap.style.height = 'auto';
     const target = Math.max(60, Math.round(card.scrollHeight + 6));
     wrap.style.height = prev;
-    // Además devuelve la nota al ajuste automático (deshace el tamaño manual)
+    // It also returns the note to automatic fitting (undoes the manual size)
     onUpdate({ h: target, manualH: false });
     window.playAudioTone && window.playAudioTone('click');
   };
@@ -564,9 +564,9 @@ function ContextSidebar({
               callbacks.setCroppingId(null);
               return;
             }
-            // Dibujando, "atrás" guarda: salir tirando lo dibujado sin avisar
-            // sería la peor forma de perder un rato de trabajo. Para tirarlo
-            // está el botón de descartar, que sí pregunta.
+            // While drawing, "back" saves: leaving and throwing away the drawing without
+            // asking would be the worst way to lose a stretch of work. To discard it
+            // there is the discard button, which does ask.
             if (isDrawingNow) {
               if (pane) { setPane(null); return; }
               callbacks.saveDrawing();
@@ -585,8 +585,8 @@ function ContextSidebar({
         </button>
 
         {editandoCodigo ? (
-          /* Escribiendo código: solo volver (el botón de arriba) y comentar.
-             Nada más, que con las manos en el teclado el resto sobra. */
+          /* Typing code: only back (the button above) and comment out.
+             Nothing else, since with your hands on the keyboard the rest is noise. */
           <button
             className="ctx-btn"
             onClick={()=>{ const f = window[`__codigoComentar_${item.id}`]; if (f) f(); }}
@@ -717,8 +717,8 @@ function ContextSidebar({
           </>
         ) : (
           <>
-            {/* Un fotograma sacado de un vídeo: volver a ese segundo del vídeo.
-                Lo primero de la barra: es lo que se busca en una imagen así. */}
+            {/* A frame taken from a video: go back to that second of the video.
+                First on the bar: it is what you look for in an image like this. */}
             {item.fotograma && item.fotograma.video && (
               <button className="ctx-btn" onClick={() => { const fo = item.fotograma; window.dispatchEvent(new CustomEvent('odi-video', { detail: { id: fo.video, accion: 'ir', t: fo.t } })); callbacks && callbacks.selectItem && callbacks.selectItem(fo.video); }}
                 title={window.t('Llevar el vídeo a este fotograma', 'Take the video to this frame')}>
@@ -726,10 +726,10 @@ function ContextSidebar({
                 <span>{window.t('Ir al vídeo', 'Go to video')}{window.odiFormatoTiempo ? ' ' + window.odiFormatoTiempo(item.fotograma.t) : ''}</span>
               </button>
             )}
-            {/* Botón de editar universal: entra al modo edición del nodo (para las
-                notas, títulos, comentarios, etc. muestra las opciones de texto).
-                Se omite en imagen (se edita con doble clic / recorte) y en nodos
-                sin edición de contenido (color, audio, archivo). */}
+            {/* Universal edit button: enters the node's edit mode (for
+                notes, titles, comments, etc. it shows the text options).
+                Omitted on image (edited with double click / crop) and on nodes
+                with no editable content (color, audio, file). */}
             {!tableCell && onStartEdit && ['note','comment','bigtitle','todo','link','board','column','frame','shape','separator'].includes(item.type) && (
               <button
                 className="ctx-btn"
@@ -740,11 +740,11 @@ function ContextSidebar({
                 <span>{window.t('Editar', 'Edit')}</span>
               </button>
             )}
-            {/* Un dibujo no tiene fondo de tarjeta: su color es el de la tinta,
-                y va en su propio botón (abajo) porque se aplica a los trazos.
-                Y un bloque de código tampoco: su azul oscuro con el degradado
-                es lo que lo hace reconocible de un vistazo. Ahí se cambia el
-                título y su barra, que van en sus propios botones. */}
+            {/* A drawing has no card background: its color is the ink's,
+                and it goes in its own button (below) because it applies to the strokes.
+                Nor does a code block: its dark blue with the gradient
+                is what makes it recognizable at a glance. There you change the
+                title and its bar, which have their own buttons. */}
             {!tableCell && !isImage && !isDraw && !isCode && !isRuleta && (
               <button
             className={`ctx-btn ${(pane === 'color' || pane === 'colorHex') ? 'active' : ''}`}
@@ -771,10 +771,10 @@ function ContextSidebar({
           <button
             className="ctx-btn"
             onClick={() => {
-              // La media de los dos lados, no el mayor ni el menor: subir al
-              // mayor se come lo que haya al lado y bajar al menor encoge tanto
-              // que parece que se ha roto algo. Con la media la figura se queda
-              // donde estaba y del tamaño que ya tenía.
+              // The average of the two sides, not the larger or the smaller: growing to the
+              // larger swallows whatever is next to it, and shrinking to the smaller makes it
+              // so small it looks broken. With the average the shape stays
+              // where it was, at the size it already had.
               const lado = Math.max(80, Math.round(((item.w || 200) + (item.h || 160)) / 2));
               onUpdate({ w: lado, h: lado, manualH: true });
               window.playAudioTone && window.playAudioTone('click');
@@ -786,17 +786,17 @@ function ContextSidebar({
           </button>
         )}
 
-        {/* La carpeta: cambiarla, abrirla en el Explorador y volver a mirarla. El
-            nodo escucha estos avisos por su id (ver Carpeta.jsx). */}
+        {/* The folder: change it, open it in Explorer and look at it again. The
+            node listens for these notices by its id (see Carpeta.jsx). */}
         {isCarpeta && window.electronAPI && window.electronAPI.carpetaLeer && (
           <>
             <button className="ctx-btn" onClick={() => window.dispatchEvent(new CustomEvent('odi-carpeta-elegir', { detail: item.id }))} title={window.t('Elegir otra carpeta', 'Choose another folder')}>
               <span className="material-symbols-rounded">folder_open</span>
               <span>{window.t('Carpeta', 'Folder')}</span>
             </button>
-            {/* El nombre tiene MENÚ PROPIO, como el título del reloj: se pulsa
-                aquí, se pasa a escribirlo y a la izquierda sale la barra de
-                texto, con su color y su negrita. */}
+            {/* The name has its OWN MENU, like the clock's title: you press
+                here, switch to typing it, and the text bar appears on the left,
+                with its color and bold. */}
             <button
               className="ctx-btn"
               onClick={() => { setPane(null); onUpdate({ _editingTitle: true }); }}
@@ -822,9 +822,9 @@ function ContextSidebar({
               <button
                 className="ctx-btn"
                 onClick={(e) => {
-                  // La flecha da una vuelta entera con rebote: sin eso, leer
-                  // una carpeta que no ha cambiado no se notaba y parecía que
-                  // el botón no hacía nada.
+                  // The arrow does a full spin with a bounce: without it, reading
+                  // a folder that hasn't changed went unnoticed and it looked like
+                  // the button did nothing.
                   const flecha = e.currentTarget.querySelector('.material-symbols-rounded');
                   if (flecha && flecha.animate) {
                     flecha.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }],
@@ -842,8 +842,8 @@ function ContextSidebar({
           </>
         )}
 
-        {/* La galería: añadir fotos, verlas en grande, cambiar entre rejilla y
-            pila, y ordenarlas. El nodo escucha los avisos por su id (ver
+        {/* The gallery: add photos, view them large, switch between grid and
+            stack, and sort them. The node listens for these notices by its id (see
             Galeria.jsx). */}
         {isGaleria && (() => {
           const nFotos = (item.fotos || []).length;
@@ -878,7 +878,7 @@ function ContextSidebar({
           );
         })()}
 
-        {/* La ruleta: girarla y editar sus elementos. */}
+        {/* The roulette: spin it and edit its items. */}
         {isRuleta && (
           <>
             {(window.ruletaActivos ? window.ruletaActivos(item) : (item.elementos || [])).length >= 2 && (
@@ -898,8 +898,8 @@ function ContextSidebar({
           </>
         )}
 
-        {/* El progreso: qué cuenta, el proyecto entero o este tablero con lo que
-            tenga dentro. Un solo botón que cambia de uno a otro. */}
+        {/* Progress: what to count, the whole project or this board with everything
+            inside it. A single button that toggles between the two. */}
         {isProgreso && (
           <button
             className="ctx-btn"
@@ -913,7 +913,7 @@ function ContextSidebar({
           </button>
         )}
 
-        {/* El separador: el estilo de la línea y dónde va el título. */}
+        {/* The separator: the line style and where the title goes. */}
         {isSeparator && (
           <>
             <button
@@ -1052,9 +1052,9 @@ function ContextSidebar({
             <button
               className={`ctx-btn ${item.showPreview !== false ? 'active' : ''}`}
               onClick={()=>{
-                // Igual que el documento: al quitar la vista previa el nodo se
-                // vuelve compacto (fila tipo marcador), y al activarla recupera
-                // altura para que la miniatura no quede aplastada.
+                // Same as the document: when the preview is removed the node becomes
+                // compact (a bookmark-style row), and when it is enabled it regains
+                // height so the thumbnail doesn't get squashed.
                 const turningOff = item.showPreview !== false;
                 if (isColChild) {
                   onUpdate({ showPreview: !turningOff });
@@ -1108,8 +1108,8 @@ function ContextSidebar({
               title={window.t('Seguir dibujando', 'Keep drawing')}
             >
               <span className="material-symbols-rounded">gesture</span>
-              {/* "Editar" y no "Dibujar": el mismo botón que en el resto de
-                  nodos, porque hace lo mismo — entrar a modificarlo. */}
+              {/* "Edit" and not "Draw": the same button as on the rest of the
+                  nodes, because it does the same thing — enter to modify it. */}
               <span>{window.t('Editar', 'Edit', 'Modifier', 'Bearbeiten', 'Modifica', 'Editar', '编辑', '編集', '편집', 'تعديل', 'Изменить')}</span>
             </button>
             <button
@@ -1191,11 +1191,11 @@ function ContextSidebar({
           </button>
         )}
 
-        {/* Nodo de tiempo: qué cuenta, el nombre, y los dos colores que se
-            tocan. La DURACIÓN ya no está aquí a propósito: se escribe en el
-            propio reloj del nodo. Poner tres minutos es lo más corto que se
-            hace con este nodo y mandarlo a un panel lateral lo convertía en
-            lo más largo. */}
+        {/* Time node: what it counts, the name, and the two colors that can be
+            changed. The DURATION is deliberately no longer here: it is typed in the
+            node's own clock. Setting three minutes is the shortest thing you do
+            with this node, and sending it to a side panel turned it into
+            the longest. */}
         {isTimer && (
           <>
             <button
@@ -1206,9 +1206,9 @@ function ContextSidebar({
               <span className="material-symbols-rounded">timer</span>
               <span>{window.nombreModoTiempo ? window.nombreModoTiempo(item.modoTiempo) : 'Tiempo'}</span>
             </button>
-            {/* El título tiene MENÚ PROPIO, como el del bloque de código: se
-                pulsa aquí, se pasa a escribirlo, y al lado salen su color, su
-                negrita y su alineación. */}
+            {/* The title has its OWN MENU, like the code block's: you
+                press here, switch to typing it, and its color, bold and
+                alignment appear next to it. */}
             <button
               className="ctx-btn"
               onClick={()=>{
@@ -1239,10 +1239,10 @@ function ContextSidebar({
           </>
         )}
 
-        {/* Nodo de calendario: lo que se puede ajustar a gusto. El tamaño del
-            texto de los días usa el mismo botón que las notas (item.textScale);
-            el del mes y el año va aparte porque se leen a distancias distintas
-            —los días de cerca, la cabecera de un vistazo desde lejos. */}
+        {/* Calendar node: what can be adjusted to taste. The text size of the
+            days uses the same button as notes (item.textScale); the month and
+            year size is separate because they are read from different distances
+            —days up close, the header at a glance from afar. */}
         {isCalendar && (
           <>
             <button
@@ -1253,9 +1253,9 @@ function ContextSidebar({
               <div className="ctx-color-chip" style={{ background: item.numberColor || '#595459', border: '1.5px solid var(--line-soft)' }}/>
               <span>{window.t('Números', 'Numbers')}</span>
             </button>
-            {/* Encendido por defecto, como estaba. Quitarlo deja el día de hoy
-                como cualquier otro: en un calendario que se usa para planear
-                otro mes, ese verde es una mancha que no dice nada. */}
+            {/* On by default, as it was. Turning it off leaves today
+                like any other day: in a calendar used to plan another
+                month, that green is a stain that says nothing. */}
             <button
               className={`ctx-btn ${item.hoyMarcado !== false ? 'active' : ''}`}
               onClick={()=>{ onUpdate({ hoyMarcado: item.hoyMarcado === false }); window.playAudioTone && window.playAudioTone('click'); }}
@@ -1264,8 +1264,8 @@ function ContextSidebar({
               <span className="material-symbols-rounded">today</span>
               <span>{window.t('Hoy', 'Today')}</span>
             </button>
-            {/* Los ajustes de Google que tienen sentido aquí, y el .ics para
-                pasar el calendario a Google, Outlook o Apple, o traerlo. */}
+            {/* The Google settings that make sense here, and the .ics for
+                moving the calendar to Google, Outlook or Apple, or bringing one in. */}
             <button
               className={`ctx-btn ${pane === 'calAjustes' ? 'active' : ''}`}
               onClick={() => setPane(pane === 'calAjustes' ? null : 'calAjustes')}
@@ -1277,9 +1277,9 @@ function ContextSidebar({
           </>
         )}
 
-        {/* Nodo de código: el lenguaje, y los dos colores que sí se tocan.
-            El del fondo no está a propósito: el azul oscuro con su degradado
-            ES el nodo, y dejarlo cambiar lo convierte en otra cosa. */}
+        {/* Code node: the language, and the two colors that can be changed.
+            The background is deliberately not included: the dark blue with its gradient
+            IS the node, and letting it change turns it into something else. */}
         {isCode && (
           <>
             <button
@@ -1298,18 +1298,18 @@ function ContextSidebar({
               <span className="material-symbols-rounded">edit</span>
               <span>{window.t('Escribir', 'Edit')}</span>
             </button>
-            {/* El título tiene MENÚ PROPIO: se pulsa aquí y se pasa a
-                escribirlo, con su color y su negrita al lado. Antes había dos
-                botones de color sueltos en este mismo menú —uno para el título
-                y otro para la barra— y no se sabía cuál era cuál. Aquí queda
-                uno solo, el de la barra, y lo del título vive dentro del
-                título. */}
+            {/* The title has its OWN MENU: you press here and switch to
+                typing it, with its color and bold next to it. Before, there were two
+                loose color buttons in this same menu —one for the title
+                and one for the bar— and it was unclear which was which. Now there is
+                just one, the bar's, and the title's lives inside the
+                title. */}
             <button
               className="ctx-btn"
               onClick={()=>{
                 setPane(null);
-                // Los dos modos no pueden estar a la vez: si se venía de
-                // escribir código, se sale de ahí antes de entrar al título.
+                // The two modes can't be active at once: if we came from
+                // typing code, we leave that before entering the title.
                 callbacks && callbacks.endEdit && callbacks.endEdit();
                 onUpdate({ _editingTitle: true });
               }}
@@ -1344,8 +1344,8 @@ function ContextSidebar({
         {/* File node: preview + info toggles (Info only matters with preview on) */}
         {isFile && (
           <>
-            {/* Vídeo (16-17/12): lo propio de Oddinote va aquí y no en la barra
-                del reproductor, que se queda con lo de siempre. */}
+            {/* Video (16-17/12): what is specific to Oddinote goes here and not on the player's
+                bar, which keeps the usual controls. */}
             {esVideo && item.showPreview === true && (
               <>
                 <button className="ctx-btn" onClick={() => { setPane(null); window.dispatchEvent(new CustomEvent('odi-video', { detail: { id: item.id, accion: 'fotograma' } })); }}
@@ -1390,8 +1390,8 @@ function ContextSidebar({
                 <span>{window.t('Info', 'Info')}</span>
               </button>
             )}
-            {/* Cambiar el archivo se pide desde aquí. El doble clic sobre la
-                tarjeta ahora abre el archivo, que es lo que uno espera. */}
+            {/* Changing the file is requested from here. Double clicking the
+                card now opens the file, which is what you'd expect. */}
             {item.src && (
               <button
                 className="ctx-btn"
@@ -1535,9 +1535,9 @@ function ContextSidebar({
             <span>{window.t('Abrir', 'Open')}</span>
           </button>
         )}
-        {/* Sacar el tablero a su propio proyecto (ver convierteEnProyecto en
-            Canvas.jsx). No dentro de una columna: ahí el tablero no es un nodo
-            del lienzo y no tiene de dónde salir volando. */}
+        {/* Take the board out into its own project (see convierteEnProyecto in
+            Canvas.jsx). Not inside a column: there the board is not a node
+            of the canvas and has nowhere to fly out from. */}
         {isBoard && !isColChild && callbacks && callbacks.convertirEnProyecto && (
           <button
             className="ctx-btn"
@@ -1571,15 +1571,15 @@ function ContextSidebar({
               <span className="material-symbols-rounded">crop</span>
               <span>{window.t('Recortar', 'Crop')}</span>
             </button>
-            {/* ── Ajustar: la imagen recupera su proporción ──
-                Estirar la caja de una imagen la estira (a propósito: se pidió
-                poder deformarlas). Esto la devuelve a su forma real: el lado que
-                sobra se recorta hasta la proporción de la imagen —tal como esté
-                recortada— y la caja conserva su centro, así que no salta de sitio.
+            {/* ── Fit: the image recovers its proportion ──
+                Stretching an image's box stretches it (on purpose: being able to
+                distort them was requested). This returns it to its real shape: the extra
+                side is trimmed down to the image's proportion —as it is
+                cropped— and the box keeps its center, so it doesn't jump.
 
-                Antes este botón se llamaba "Restaurar" y además borraba el
-                recorte, así que para arreglar la proporción había que perder
-                el recorte. Eso ahora es un botón aparte, justo aquí debajo. */}
+                This button used to be called "Restore" and it also erased the
+                crop, so fixing the proportion meant losing the crop.
+                That is now a separate button, right below. */}
             <button
               className="ctx-btn"
               onClick={() => {
@@ -1588,12 +1588,12 @@ function ContextSidebar({
                 const c = item.crop || { x: 0, y: 0, w: 100, h: 100 };
                 const aspecto = ratio * (c.w / c.h);
                 let w = item.w, h = item.h;
-                // El lado que sobra es el que se recorta; el otro no se toca.
+                // The extra side is the one that gets trimmed; the other is untouched.
                 if (aspecto > item.w / item.h) h = Math.max(20, Math.round(item.w / aspecto));
                 else w = Math.max(20, Math.round(item.h * aspecto));
                 if (w === item.w && h === item.h) return;
-                // Centrada: la imagen estaba en medio de su caja, así que la
-                // caja nueva se queda con el mismo centro y la imagen no se mueve.
+                // Centered: the image sat in the middle of its box, so the
+                // new box keeps the same center and the image doesn't move.
                 onUpdate({
                   w, h,
                   x: Math.round((item.x || 0) + (item.w - w) / 2),
@@ -1606,8 +1606,8 @@ function ContextSidebar({
               <span className="material-symbols-rounded">aspect_ratio</span>
               <span>{window.t('Ajustar', 'Fit')}</span>
             </button>
-            {/* Quitar el recorte: lo que hacía el antiguo "Restaurar". Solo sale
-                si la imagen está recortada, que es cuando tiene sentido. */}
+            {/* Remove the crop: what the old "Restore" did. Only shown
+                if the image is cropped, which is when it makes sense. */}
             {item.crop && (item.crop.x !== 0 || item.crop.y !== 0 || item.crop.w !== 100 || item.crop.h !== 100) && (
               <button
                 className="ctx-btn"
@@ -1625,7 +1625,7 @@ function ContextSidebar({
                 <span>{window.t('Sin recorte', 'Uncrop')}</span>
               </button>
             )}
-            {/* La imagen al portapapeles, para pegarla en otro programa. */}
+            {/* The image to the clipboard, to paste into another program. */}
             {item.src && (
               <button
                 className="ctx-btn"
@@ -1636,9 +1636,9 @@ function ContextSidebar({
                 <span>{window.t('Copiar', 'Copy')}</span>
               </button>
             )}
-            {/* Sacar la paleta de la imagen: se guarda entre las paletas del
-                selector de color (para usarla en cualquier proyecto) y se deja
-                al lado un nodo de paleta, para tenerla a la vista en el tablero. */}
+            {/* Extract the image's palette: it is saved among the color picker's
+                palettes (to use in any project) and a palette node is left
+                beside it, to keep it in view on the board. */}
             {window.odiPaletaDeImagen && item.src && (
               <button
                 className="ctx-btn"
@@ -1699,8 +1699,8 @@ function ContextSidebar({
 
         {isFrame && (
           <>
-            {/* (El botón "Editar" universal ya entra a editar el título del marco,
-                así que aquí solo queda el tamaño del título.) */}
+            {/* (The universal "Edit" button already enters editing of the frame's title,
+                so only the title size remains here.) */}
             <SelectorTamano clave="marco" spec={tamanos.marco} pane={pane} setPane={setPane}/>
           </>
         )}
@@ -1781,14 +1781,14 @@ function ContextSidebar({
           </>
         )}
 
-        {/* Tamaño de letra de la leyenda, en cualquier nodo que la tenga puesta. */}
+        {/* Caption font size, on any node that has one. */}
         <SelectorTamano clave="leyenda" spec={tamanos.leyenda} pane={pane} setPane={setPane}/>
 
-        {/* Tamaño del texto del nodo: multiplica todo el texto y convive con
-            los títulos, las negritas y demás formato. En la figura también. */}
+        {/* Node text size: multiplies all the text and coexists with
+            titles, bold and other formatting. On the shape too. */}
         <SelectorTamano clave="texto" spec={tamanos.texto} pane={pane} setPane={setPane}/>
 
-        {/* Estirar: ajustar altura al contenido (útil en comentarios/notas largos) */}
+        {/* Stretch: fit height to content (useful on long comments/notes) */}
         {['note','comment','todo','link'].includes(item.type) && (
           <button className="ctx-btn" onClick={fitHeightToContent} title={window.t('Ajustar la altura al contenido', 'Fit height to content')}>
             <span className="material-symbols-rounded">height</span>
@@ -1798,9 +1798,9 @@ function ContextSidebar({
 
         <div className="ctx-sep-h"/>
 
-        {/* Girar. El tirador redondo del nodo sirve para cualquier ángulo;
-            esto es para el caso de siempre — de 90 en 90 — sin pulso. Doble
-            clic vuelve a dejarlo derecho, igual que el tirador. */}
+        {/* Rotate. The round handle on the node works for any angle;
+            this is for the usual case — in 90 degree steps — with no steady hand needed. Double
+            click straightens it again, just like the handle. */}
         <button
           className={`ctx-btn ${item.rot ? 'active' : ''}`}
           onClick={()=>onUpdate({ rot: (((item.rot || 0) + 90) % 360) })}
@@ -1810,7 +1810,7 @@ function ContextSidebar({
           <span className="material-symbols-rounded">rotate_right</span>
           <span>{item.rot ? `${Math.round(item.rot)}°` : window.t('Girar', 'Rotate')}</span>
         </button>
-        {/* El candado: bloqueado no se mueve, no se estira ni se borra. */}
+        {/* The lock: locked means it can't be moved, resized or deleted. */}
         <button
           className={`ctx-btn ${item.bloqueado ? 'active' : ''}`}
           onClick={() => { onUpdate({ bloqueado: !item.bloqueado }); window.playAudioTone && window.playAudioTone('click'); }}
@@ -1821,7 +1821,7 @@ function ContextSidebar({
           <span className="material-symbols-rounded">{item.bloqueado ? 'lock' : 'lock_open'}</span>
           <span>{item.bloqueado ? window.t('Bloqueado', 'Locked') : window.t('Bloquear', 'Lock')}</span>
         </button>
-        {/* Elegido uno solo de un grupo (segundo clic): sacarlo de él. */}
+        {/* Only one selected from a group (second click): take it out of the group. */}
         {item.grupo && (
           <button className="ctx-btn" onClick={() => { onUpdate({ grupo: null }); window.playAudioTone && window.playAudioTone('click'); }}
             title={window.t('Sacar este nodo de su grupo', 'Take this node out of its group')}>
@@ -1829,7 +1829,7 @@ function ContextSidebar({
             <span>{window.t('Sacar del grupo', 'Ungroup this')}</span>
           </button>
         )}
-        {/* Etiquetas (src/Etiquetas.jsx): su panel, al lado, como los demás. */}
+        {/* Tags (src/Etiquetas.jsx): their panel, beside it, like the others. */}
         {window.PanelEtiquetas && (
           <button className={`ctx-btn ${pane === 'etiquetas' ? 'active' : ''}`} onClick={() => setPane(pane === 'etiquetas' ? null : 'etiquetas')}
             title={window.t('Etiquetas: para encontrarlo junto a otros (Ctrl+Mayús+E)', 'Tags: to find it together with others (Ctrl+Shift+E)')}>
@@ -1846,9 +1846,9 @@ function ContextSidebar({
           <span className="material-symbols-rounded">delete</span>
           <span>{window.t('Eliminar', 'Delete')}</span>
         </button>
-        {/* Quién apunta a este nodo. Es la mitad que le falta a un enlace: sin
-            esto, el origen sabe del destino pero el destino no sabe de nadie, y
-            no puedes ver de qué depende lo que estás a punto de cambiar. */}
+        {/* What points at this node. It is the missing half of a link: without
+            this, the source knows about the target but the target knows about no one, and
+            you can't see what depends on what you are about to change. */}
         {backlinks && backlinks.length > 0 && (
           <button
             className={`ctx-btn ${pane === 'backlinks' ? 'active' : ''}`}
@@ -1894,7 +1894,7 @@ function ContextSidebar({
         const colores = ['#E6544F', '#F7DA84', '#90B968', '#3D5A80', '#955BA5', '#F2A65A', '#5BB5A2', '#E58FB0'];
         const cambia = (id, patch) => onUpdate({ elementos: elementos.map(e => e.id === id ? { ...e, ...patch } : e) });
         const fuera = elementos.filter(e => e.fuera).length;
-        // Varios de golpe: una lista pegada (uno por línea) entra entera.
+        // Several at once: a pasted list (one per line) goes in whole.
         const anadeVarios = (textos) => {
           const limpios = textos.map(t => String(t || '').trim()).filter(Boolean);
           if (!limpios.length) return;
@@ -1903,12 +1903,12 @@ function ContextSidebar({
             texto: t,
             color: colores[(elementos.length + k) % colores.length],
           }));
-          // Con otros elementos, el elegido de antes ya no dice nada.
+          // With other items, the previously chosen one no longer means anything.
           onUpdate({ ultimo: null, elementos: [...elementos, ...nuevos] });
           window.playAudioTone && window.playAudioTone('create');
         };
-        // Mezclar cambia el orden de las porciones (no quién sale: eso ya es
-        // al azar), para que dos parecidos no queden siempre juntos.
+        // Shuffling changes the order of the slices (not who wins: that is already
+        // random), so that two similar ones don't always end up together.
         const mezcla = () => {
           const c = elementos.slice();
           for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = c[i]; c[i] = c[j]; c[j] = t; }
@@ -1923,19 +1923,19 @@ function ContextSidebar({
                 {elementos.map(el => (
                   <React.Fragment key={el.id}>
                   <div className={`ruleta-fila ${el.fuera ? 'fuera' : ''}`} title={el.fuera ? window.t('Ya salió: no está en la rueda', 'Already out: not on the wheel') : undefined}>
-                    {/* El color abre el selector de toda la aplicación: cualquier
-                        color, con el historial. Antes un toque pasaba al
-                        siguiente de una lista fija y no se podía elegir uno a
-                        gusto (lo pidió el usuario). */}
+                    {/* The color opens the whole application's picker: any
+                        color, with its history. Before, a tap moved to the
+                        next one in a fixed list and you couldn't pick one to
+                        taste (requested by users). */}
                     <button
                       className={`ruleta-fila-color ${colorRuleta === el.id ? 'abierto' : ''}`}
-                      // Como se pinta en la rueda: suavizado (ver ruletaSuave).
+                      // As painted on the wheel: smoothed (see ruletaSuave).
                       style={{ background: window.ruletaSuave ? window.ruletaSuave(el.color) : el.color }}
                       onClick={() => setColorRuleta(colorRuleta === el.id ? null : el.id)}
                       title={window.t('Cambiar el color', 'Change the colour')}
                     />
-                    {/* Una foto para su porción: se encoge y va dentro del
-                        elemento (ver ruletaEncogeFoto en Ruleta.jsx). */}
+                    {/* A photo for its slice: it is shrunk and kept inside the
+                        item (see ruletaEncogeFoto in Ruleta.jsx). */}
                     <label className={`ruleta-fila-foto ${el.imagen ? 'con-foto' : ''}`}
                       title={el.imagen ? window.t('Cambiar la foto', 'Change the photo') : window.t('Poner una foto', 'Add a photo')}
                       style={el.imagen ? { backgroundImage: `url(${el.imagen})` } : undefined}>
@@ -1992,11 +1992,11 @@ function ContextSidebar({
                   e.target.value = '';
                 }}
                 onPaste={(e) => {
-                  // Una lista pegada (de una nota, de Excel…): un elemento por línea.
+                  // A pasted list (from a note, from Excel…): one item per line.
                   const pegado = (e.clipboardData && e.clipboardData.getData('text')) || '';
                   const lineas = pegado.split(/\r?\n|\t/).map(s => s.trim()).filter(Boolean);
                   if (lineas.length < 2) return;
-                  // Que no lo coja también el lienzo como una nota pegada.
+                  // So the canvas doesn't also take it as a pasted note.
                   e.preventDefault(); e.stopPropagation();
                   anadeVarios(lineas);
                 }}
@@ -2037,8 +2037,8 @@ function ContextSidebar({
               </div>
             </div>
             <div className="ctx-pop-section">
-              {/* Para sorteos y turnos: el que sale se va de la rueda al
-                  girar la siguiente vez (se puede volver a meter). */}
+              {/* For raffles and turns: the winner leaves the wheel on
+                  the next spin (it can be put back in). */}
               <label className="ruleta-interruptor">
                 <input type="checkbox" checked={!!item.quitaGanador} onChange={(e) => onUpdate({ quitaGanador: e.target.checked })}/>
                 <span>
@@ -2088,8 +2088,8 @@ function ContextSidebar({
               <div className="galeria-lista">
                 {fotos.map((f, k) => (
                   <div className="galeria-fila" key={f.id}>
-                    {/* Con miniatura: con cien fotos, pintar las enteras aquí
-                        volvía lento el panel. */}
+                    {/* With thumbnail: with a hundred photos, painting the full-size ones here
+                        made the panel slow. */}
                     {window.GaleriaMiniImg
                       ? <window.GaleriaMiniImg foto={f} caja={40} className="galeria-fila-mini"/>
                       : <img className="galeria-fila-mini" src={window.displayMediaSrc ? window.displayMediaSrc(f) : f.src} alt="" draggable={false}/>}
@@ -2127,8 +2127,8 @@ function ContextSidebar({
                   continua: window.t('Continua', 'Solid'),
                   discontinua: window.t('Discontinua', 'Dashed'),
                   punteada: window.t('Punteada', 'Dotted'),
-                  // 'Doble' a secas ya está en el diccionario común como el de las flechas
-                  // de doble sentido, y salía 'Two-way'.
+                  // 'Doble' on its own is already in the common dictionary as the one for
+                  // double-headed arrows, and it came out as 'Two-way'.
                   doble: window.t('Doble línea', 'Double line'),
                 }[e];
                 return (
@@ -2168,10 +2168,10 @@ function ContextSidebar({
         <div className="ctx-popout">
           <div className="ctx-pop-section">
             <div className="ctx-pop-title">{isColumn ? (window.t('Color de la franja', 'Strip color')) : isSeparator ? window.t('Color de la línea', 'Line colour') : isCarpeta ? window.t('Color de la carpeta', 'Folder colour') : (window.t('Color de fondo', 'Background'))}</div>
-            {/* Cuatro y el arcoiris, como la barra de herramientas. Antes eran
-                trece cuadrados: una rejilla de trece colores parecidos obliga a
-                comparar, y comparar cuesta mas que elegir. Los cuatro cubren lo
-                de siempre y el resto esta en la ultima casilla. */}
+            {/* Four and the rainbow, like the toolbar. Before there were
+                thirteen squares: a grid of thirteen similar colors forces you to
+                compare, and comparing costs more than choosing. The four cover the
+                usual ones and the rest is in the last cell. */}
             <window.SelectorColor
               entero
               valor={item.color === 'transparent' ? 'transparent' : (window.resolveStickyColor ? window.resolveStickyColor(item.color || 'white') : item.color)}
@@ -2193,9 +2193,9 @@ function ContextSidebar({
                 <button
                   key={m}
                   className={`ctx-lang-item ${(item.modoTiempo || 'cuentaAtras') === m ? 'active' : ''}`}
-                  /* Cambiar de modo pone el reloj a cero: dejar corriendo la
-                     cuenta de otro modo enseñaría un número que no significa
-                     nada en el que acabas de elegir. */
+                  /* Changing mode resets the clock to zero: leaving the count of
+                     another mode running would show a number that means
+                     nothing in the one you just chose. */
                   onClick={()=>{ onUpdate({ modoTiempo: m, arrancadoEn: null, acumulado: 0, faseDescanso: false, rondas: 0 }); setPane(null); window.playAudioTone && window.playAudioTone('click'); }}
                 >
                   <span>{window.nombreModoTiempo ? window.nombreModoTiempo(m) : m}</span>
@@ -2349,16 +2349,16 @@ function ContextSidebar({
         <div className="ctx-popout">
           <div className="ctx-pop-section">
             <div className="ctx-pop-title">{window.t('Lenguaje', 'Language')}</div>
-            {/* Lista y no rejilla: aquí se busca un nombre concreto, y una
-                lista se lee de un vistazo de arriba abajo. */}
+            {/* A list and not a grid: here you look for a specific name, and
+                a list reads at a glance from top to bottom. */}
             <div className="ctx-lang-list">
               {(window.LENGUAJES_CODIGO || []).map(l => (
                 <button
                   key={l.id}
                   className={`ctx-lang-item ${(item.codeLang || 'javascript') === l.id ? 'active' : ''}`}
-                  /* Se elige y se cierra, como cualquier desplegable. Dejarlo
-                     abierto lo convertía en un panel pegado encima del lienzo
-                     que no se sabía cómo quitar. */
+                  /* You pick and it closes, like any dropdown. Leaving it open
+                     turned it into a panel stuck on top of the canvas
+                     that nobody knew how to dismiss. */
                   onClick={()=>{ onUpdate({ codeLang: l.id }); setPane(null); window.playAudioTone && window.playAudioTone('click'); }}
                 >
                   <span>{window.nombreLenguaje ? window.nombreLenguaje(l) : l.nombre}</span>
@@ -2389,9 +2389,9 @@ function ContextSidebar({
         <div className="ctx-popout">
           <div className="ctx-pop-section">
             <div className="ctx-pop-title">{window.t('Forma', 'Shape')}</div>
-            {/* Las cuatro dibujadas de verdad, no con nombres: "rombo" y
-                "hexágono" hay que traducirlos en la cabeza, y un dibujo de
-                veintiocho píxeles no. */}
+            {/* The four are actually drawn, not named: "diamond" and
+                "hexagon" have to be translated in your head, and a twenty-eight
+                pixel drawing doesn't. */}
             <div className="ctx-figura-grid">
               {(window.FIGURAS || []).map(f => (
                 <button
@@ -2414,9 +2414,9 @@ function ContextSidebar({
         <div className="ctx-popout">
           <div className="ctx-pop-section">
             <div className="ctx-pop-title">{window.t('Color', 'Color')}</div>
-            {/* El selector de toda la aplicación: su arcoíris abre el panel
-                con la rueda, los códigos HEX/RGB/HSL y el cuentagotas. Antes
-                aquí había la ventana de colores de Windows y un campo suelto. */}
+            {/* The whole application's picker: its rainbow opens the panel
+                with the wheel, the HEX/RGB/HSL codes and the eyedropper. Before,
+                there was the Windows color window and a loose field here. */}
             {window.SelectorColor && (
               <window.SelectorColor
                 entero
@@ -2700,7 +2700,7 @@ function ContextSidebar({
         </div>
       )}
 
-      {/* ── Paneles del dibujo ── */}
+      {/* ── Drawing panels ── */}
       {pane === 'drawColor' && isDrawingNow && (
         <div className="ctx-popout">
           <div className="ctx-pop-section">
@@ -2821,8 +2821,8 @@ function ContextSidebar({
           <div className="ctx-pop-section">
             <div className="ctx-pop-title">{window.t('Color de la tinta', 'Ink colour')}</div>
             <div style={{ marginTop: '6px' }}>
-              {/* Recolorea el dibujo entero: es lo que se espera de un nodo ya
-                  guardado. Para teñir un solo trazo se entra a dibujar. */}
+              {/* Recolors the whole drawing: it is what you'd expect from an already
+                  saved node. To tint a single stroke you enter drawing mode. */}
               <window.SelectorColor
                 entero
                 valor={((item.strokes || [])[0] || {}).color || '#1A1A1A'}
@@ -2886,12 +2886,12 @@ function ContextSidebar({
   );
 }
 
-// Aquí vivía ColorTabs: dos pestañas, "Fondo" con trece colores y "Franja" con
-// once, cada una con su rejilla escrita a mano. Se quedó sin usar cuando el
-// color pasó a elegirse con el selector único —cuatro colores y el arcoíris,
-// igual en toda la aplicación— y llevaba tiempo aquí sin que nada la pintara.
-// Un componente que no se usa no es inofensivo: se lee como si fuera la manera
-// de hacer las cosas, y la siguiente pantalla se escribe copiándolo.
+// ColorTabs used to live here: two tabs, "Fondo" with thirteen colors and "Franja" with
+// eleven, each with its hand-written grid. It became unused when
+// color moved to the single picker —four colors and the rainbow,
+// the same across the whole application— and it had been sitting here for a while with nothing painting it.
+// An unused component is not harmless: it reads as if it were the way
+// to do things, and the next screen gets written by copying it.
 
 function CommentComposer({ onSubmit, lang }) {
   const [draft, setDraft] = React.useState('');

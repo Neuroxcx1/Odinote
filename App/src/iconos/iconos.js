@@ -1,24 +1,24 @@
 // ═════════════════════════════════════════════════════════════════════
-// Los iconos de Oddinote, sin licencias que cumplir.
+// Oddinote's icons, with no licenses to comply with.
 //
-// La app escribe sus iconos como siempre, con el nombre de Material Symbols
-// (<span className="material-symbols-rounded">edit</span>). Aquí cada nombre
-// lleva su dibujo: los que tienen pareja salen de System UIcons, de Corey
-// Ginnivan (dominio público, licencia Unlicense), y los demás están dibujados
-// a mano para Oddinote y van en dominio público también (CC0). Así los
-// proyectos guardados, que llevan el icono por su nombre, siguen igual.
+// The app writes its icons as always, with the Material Symbols name
+// (<span className="material-symbols-rounded">edit</span>). Here each name
+// carries its drawing: those that have a match come from System UIcons, by Corey
+// Ginnivan (public domain, Unlicense license), and the others are hand-drawn
+// for Oddinote and are also public domain (CC0). This way saved projects, which
+// carry the icon by its name, stay the same.
 //
-// odiIconoReact cambia el texto del icono por su dibujo al CREAR el elemento
-// (React.createElement), no después en la página: si se tocara el DOM que
-// pinta React, en cuanto el icono cambiara (un candado que se abre) React se
-// encontraría otra cosa y fallaría. Un nombre sin dibujo se queda como antes,
-// con la fuente de Material, que se sigue cargando solo para eso.
+// odiIconoReact swaps the icon's text for its drawing when the element is CREATED
+// (React.createElement), not afterward on the page: if the DOM that React paints
+// were touched, as soon as the icon changed (a padlock that opens) React would
+// find something else and fail. A name with no drawing stays as before,
+// with the Material font, which is still loaded only for that.
 //
-// Rejilla de 21, dibujo entre 3 y 18, trazo redondo del color del texto; el
-// grosor lo pone styles.css (.odi-icono). La clase r marca lo que se rellena
-// cuando el icono va «lleno» (la nube sincronizada, la chincheta fijada…).
-// Para añadir uno: su nombre de Material y su dibujo, y test-iconos.js mira
-// que no falte ninguno de los que usa el código.
+// Grid of 21, drawing between 3 and 18, round stroke in the text color; the
+// thickness is set by styles.css (.odi-icono). The r class marks what gets filled
+// when the icon is "filled" (the synced cloud, the pinned pushpin…).
+// To add one: its Material name and its drawing, and test-iconos.js checks
+// that none of those used by the code is missing.
 // ═════════════════════════════════════════════════════════════════════
 (function () {
   const ICONOS = {
@@ -224,8 +224,8 @@
     palette: "<path d=\"M10.5 3.5a7 7 0 0 0 0 14c.9 0 1.5-.6 1.5-1.4 0-.4-.15-.7-.4-1-.25-.3-.4-.6-.4-1 0-.8.7-1.5 1.5-1.5h1.6a3.7 3.7 0 0 0 3.7-3.7C18 6.6 14.6 3.5 10.5 3.5z\"/><circle fill=\"currentColor\" stroke=\"none\" cx=\"6.8\" cy=\"9.6\" r=\"0.9\"/><circle fill=\"currentColor\" stroke=\"none\" cx=\"8.6\" cy=\"6.7\" r=\"0.9\"/><circle fill=\"currentColor\" stroke=\"none\" cx=\"12.3\" cy=\"6.5\" r=\"0.9\"/><circle fill=\"currentColor\" stroke=\"none\" cx=\"14.7\" cy=\"8.9\" r=\"0.9\"/>",
     park: "<path d=\"M10.5 3.5a4.5 4.5 0 0 1 3.9 6.8 3.5 3.5 0 0 1-1.9 6.2h-4a3.5 3.5 0 0 1-1.9-6.2 4.5 4.5 0 0 1 3.9-6.8zM10.5 10v8M8.5 12.5l2 1.5 2-2\"/>",
     pause: "<path d=\"M8 5v11M13 5v11\"/>",
-    // Un muñeco calvo (cabeza redonda y hombros): el de antes
-    // llevaba melena hasta los hombros y al usuario le parecía una mujer.
+    // A bald figure (round head and shoulders): the previous one
+    // had shoulder-length hair and looked like a woman to some users.
     person: "<g fill=\"none\" fill-rule=\"evenodd\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" transform=\"translate(3 2)\"><circle cx=\"7.5\" cy=\"4.5\" r=\"3.5\"/><path d=\"m14.5 14.5v-.7281753c0-3.1864098-3.6862915-5.2718247-7-5.2718247s-7 2.0854149-7 5.2718247v.7281753c0 .5522847.44771525 1 1 1h12c.5522847 0 1-.4477153 1-1z\"/></g>",
     person_add: "<g fill=\"none\" fill-rule=\"evenodd\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" transform=\"translate(3 2)\"><path d=\"m7.5.5c1.65685425 0 3 1.34314575 3 3v2c0 1.65685425-1.34314575 3-3 3s-3-1.34314575-3-3v-2c0-1.65685425 1.34314575-3 3-3z\"/><path d=\"m14.5 2.5v4\"/><path d=\"m16.5 4.5h-4\"/><path d=\"m14.5 14.5v-.7281753c0-3.1864098-3.6862915-5.2718247-7-5.2718247s-7 2.0854149-7 5.2718247v.7281753c0 .5522847.44771525 1 1 1h12c.5522847 0 1-.4477153 1-1z\"/></g>",
     person_remove: "<g fill=\"none\" fill-rule=\"evenodd\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" transform=\"translate(3 2)\"><path d=\"m7.5.5c1.65685425 0 3 1.34314575 3 3v2c0 1.65685425-1.34314575 3-3 3s-3-1.34314575-3-3v-2c0-1.65685425 1.34314575-3 3-3z\"/><path d=\"m16.5 4.5h-4\"/><path d=\"m14.5 14.5v-.7281753c0-3.1864098-3.6862915-5.2718247-7-5.2718247s-7 2.0854149-7 5.2718247v.7281753c0 .5522847.44771525 1 1 1h12c.5522847 0 1-.4477153 1-1z\"/></g>",
@@ -340,8 +340,8 @@
   };
   window.ODI_ICONOS = ICONOS;
 
-  // El encuadre recorta el margen que deja System UIcons alrededor del dibujo:
-  // así un icono ocupa lo mismo que ocupaba el de Material a su lado.
+  // The framing crops the margin that System UIcons leaves around the drawing:
+  // this way an icon takes up the same as the Material one beside it did.
   const ENCUADRE = '1.5 1.5 18 18';
   const LLENO = /FILL["']?\s*1/;
   window.odiIcono = (nombre) => ICONOS[nombre] || null;
@@ -351,8 +351,8 @@
   const crear = R.createElement;
   const esIcono = (props) => !!props && typeof props.className === 'string' && props.className.indexOf('material-symbols') !== -1;
   const conIconos = function (tipo, props, hijo) {
-    // Solo el caso de siempre: un elemento con la clase del icono y su nombre
-    // como único hijo. Cualquier otra forma pasa tal cual.
+    // Only the usual case: an element with the icon's class and its name
+    // as its only child. Any other shape passes through as is.
     if (arguments.length === 3 && typeof hijo === 'string' && esIcono(props)) {
       const nombre = hijo.trim();
       const dibujo = ICONOS[nombre];
@@ -363,9 +363,9 @@
           className: props.className + ' odi-icono' + (lleno ? ' icono-lleno' : ''),
           'data-icono': nombre,
         });
-        // El nombre se queda escondido al lado del dibujo: el texto del botón
-        // sigue siendo el de siempre para quien lo busque por él (las pruebas,
-        // el buscador de comandos), y no se ve ni se lee en voz alta.
+        // The name stays hidden next to the drawing: the button's text
+        // is still the same for anyone looking it up by it (the tests,
+        // the command search), and it is neither seen nor read aloud.
         return crear(tipo, nuevos, crear('svg', {
           viewBox: ENCUADRE, 'aria-hidden': 'true', focusable: 'false',
           fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round',

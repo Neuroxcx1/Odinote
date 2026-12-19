@@ -1,25 +1,25 @@
 // =====================================================
-// Oddinote — la terminal del nodo de código (window.OdiEjecuta)
+// Oddinote — the code node's terminal (window.OdiEjecuta)
 //
-// Ejecuta el JavaScript de un bloque de código y devuelve lo que imprime. Va
-// en un Web Worker hecho al momento, y eso es lo que lo hace seguro de usar
-// con código pegado de cualquier sitio (o de un tablero compartido):
+// Runs the JavaScript of a code block and returns what it prints. It runs in a
+// Web Worker created on the fly, and that is what makes it safe to use with code
+// pasted from anywhere (or from a shared board):
 //
-//  · no ve la aplicación: ni la página, ni los proyectos, ni electronAPI;
-//  · sin red: fetch, XMLHttpRequest, WebSocket y compañía se quitan antes de
-//    empezar, así que no puede mandar nada a ningún sitio;
-//  · con tiempo límite: un bucle infinito no congela nada (el worker va en su
-//    propio hilo) y a los 5 segundos se para.
+//   · it can't see the application: not the page, nor the projects, nor electronAPI;
+//   · no network: fetch, XMLHttpRequest, WebSocket and company are removed before
+//     starting, so it can't send anything anywhere;
+//   · with a time limit: an infinite loop doesn't freeze anything (the worker runs
+//     in its own thread) and it is stopped after 5 seconds.
 //
-// Solo JavaScript: es lo que el navegador sabe ejecutar sin descargar nada.
-// Lo de formatear valores (formatea) va suelto para poder probarlo con node:
+// JavaScript only: it is what the browser can run without downloading anything.
+// The value formatting (formatea) is kept separate so it can be tested with node:
 // scripts/test-ejecuta-codigo.js.
 // =====================================================
 (function () {
-  // Cómo se escribe un valor en la terminal, a lo console.log: el texto tal
-  // cual, los objetos en una línea, sin colgarse con los que se contienen a sí
-  // mismos ni con los enormes. Esta función viaja al worker como texto
-  // (formatea.toString()), así que no puede usar nada de fuera de ella.
+  // How a value is written in the terminal, console.log style: text as is,
+  // objects on one line, without hanging on self-referencing ones or huge ones.
+  // This function travels to the worker as text (formatea.toString()), so it
+  // can't use anything from outside itself.
   function formatea(v, hondo) {
     const nivel = hondo || 0;
     const vistos = formatea._vistos || (formatea._vistos = []);
@@ -57,28 +57,29 @@
     }
   }
 
-  // El error, con la línea del bloque donde pasó si la pila la trae.
+  // The error, with the line of the block where it happened if the stack has it.
   function describeError(err, desfase, palabra) {
     if (!err || typeof err !== 'object') return 'Error: ' + String(err);
     const base = (err.name || 'Error') + ': ' + (err.message || '');
-    // La posición dentro del eval: «eval at … (…), <anonymous>:3:1)». Sin la
-    // coma se colaba la línea del propio worker.
+    // The position inside the eval: «eval at … (…), <anonymous>:3:1)». Without the
+    // comma, the worker's own line slipped in.
     const m = String(err.stack || '').match(/,\s*<anonymous>:(\d+):(\d+)\)/);
     if (!m) return base;
     const linea = Number(m[1]) - (desfase || 0);
     return linea > 0 ? base + ' (' + (palabra || 'línea') + ' ' + linea + ')' : base;
   }
 
-  // Lo que corre dentro del worker. Se arma como texto: un worker no comparte
-  // nada con la página, y así no hace falta otro archivo.
+  // What runs inside the worker. It is assembled as text: a worker shares
+  // nothing with the page, and this way no other file is needed.
   function fuenteDelTrabajador() {
     return [
       '"use strict";',
       'const formatea = ' + formatea.toString() + ';',
       'const describeError = ' + describeError.toString() + ';',
       'const avisa = postMessage.bind(self);',
-      // Sin red y sin más hilos: se quitan del global y de sus prototipos (si
-      // no, se recuperarían con Object.getPrototypeOf(self).fetch).
+      // No network and no more threads: they are removed from the global and from
+      // their prototypes (otherwise they would be recovered with
+      // Object.getPrototypeOf(self).fetch).
       '(function () {',
       '  const fuera = ["fetch", "XMLHttpRequest", "WebSocket", "WebSocketStream", "EventSource", "importScripts", "Worker", "SharedWorker", "indexedDB", "caches", "BroadcastChannel", "WebTransport", "Request", "navigator"];',
       '  let o = self;',
@@ -119,7 +120,7 @@
       '    try {',
       '      r = (0, eval)(codigo);',
       '    } catch (err) {',
-      // «await» suelto fuera de una función: se envuelve en una async y se espera.
+      // Loose «await» outside a function: it is wrapped in an async and awaited.
       '      if (err instanceof SyntaxError && /await/.test(err.message)) {',
       '        desfase = 1;',
       '        r = (0, eval)("(async () => {\\n" + codigo + "\\n})()");',
@@ -135,12 +136,12 @@
     ].join('\n');
   }
 
-  // Ejecuta y va contando. alLinea recibe { tipo, texto } según llegan.
-  // Devuelve { para, hecho }: hecho se resuelve con { ms, resultado, motivo }.
+  // Runs and keeps counting. alLinea receives { tipo, texto } as they arrive.
+  // Returns { para, hecho }: hecho resolves with { ms, resultado, motivo }.
   //
-  // Lo que se programa para luego (setTimeout, promesas) también se ve: tras
-  // terminar lo de arriba se espera un poco más, y cada línea nueva alarga la
-  // espera. Hasta los 5 segundos en total, que es cuando se para seguro.
+  // What is scheduled for later (setTimeout, promises) is also seen: after the
+  // above finishes it waits a bit longer, and each new line extends the wait.
+  // Up to 5 seconds in total, when it is stopped for sure.
   const MS_MAX = 5000;
   const MS_GRACIA = 800;
   function ejecuta(codigo, alLinea, opciones) {

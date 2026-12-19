@@ -1,54 +1,55 @@
 // =====================================================
-// Odinote — la decisión de si una reclamación es válida
+// Odinote — the decision on whether a claim is valid
 //
-// Vive en su propio archivo y sin depender de Firebase a propósito: es la
-// única parte de todo esto que decide algo, y así se puede probar de verdad
-// con `node scripts/test-reclamacion.js`, sin nube y sin cuentas.
+// It lives in its own file and without depending on Firebase on purpose: it is
+// the only part of all this that decides anything, and this way it can be
+// tested for real with `node scripts/test-reclamacion.js`, with no cloud and
+// no accounts.
 //
-// El problema que resuelve: alguien dona en Ko-fi con su correo de Hotmail y
-// luego entra en Odinote con su Google. Son dos correos distintos, así que la
-// corona no le llega. Para arreglarlo dice con qué correo pagó, y se le apunta
-// también el de Google.
+// The problem it solves: someone donates on Ko-fi with their Hotmail email and
+// then signs in to Odinote with their Google. They are two different emails,
+// so the crown doesn't reach them. To fix it they say which email they paid
+// with, and their Google one is noted too.
 //
-// ── Por qué ya no se pide el importe ──
+// ── Why the amount is no longer asked for ──
 //
-// Se pedía como prueba: el correo de alguien se puede saber, cuánto donó no.
-// Pero esa prueba se la comían los propios donantes. A los tres días nadie
-// recuerda si fueron 3 o 5, el recibo se borró con la promoción de la semana, y
-// Ko-fi cobra en la moneda de quien paga, así que ni el número que uno recuerda
-// tiene por qué ser el que quedó guardado. El resultado era una puerta que
-// dejaba fuera sobre todo a quien tenía derecho a pasar, que es justo el único
-// que iba a llamar a ella.
+// It was asked for as proof: someone's email can be known, how much they
+// donated can't. But that proof was eaten by the donors themselves. After
+// three days nobody remembers whether it was 3 or 5, the receipt was deleted
+// with the week's promotion, and Ko-fi charges in the payer's currency, so
+// not even the number one remembers need be the one that was stored. The
+// result was a door that mostly kept out those entitled to go through, who are
+// precisely the only ones who were going to knock on it.
 //
-// Hasta dónde llega esto, dicho claro: quien sepa con qué correo donó otra
-// persona puede quedarse con su corona si llega antes que ella. No es un
-// candado criptográfico y no pretende serlo — al otro lado hay un adorno, no
-// una función de pago. Lo que sigue en pie es que cada donación se reclama una
-// sola vez: el segundo que llegue se encuentra la puerta cerrada.
+// How far this goes, stated plainly: whoever knows which email another person
+// donated with can take their crown if they get there before them. It isn't a
+// cryptographic lock and doesn't pretend to be — on the other side there is an
+// ornament, not a paid feature. What still stands is that each donation is
+// claimed only once: the second to arrive finds the door closed.
 // =====================================================
 
 (function () {
   'use strict';
 
-  // Los importes llegan de sitios distintos y escritos de formas distintas:
-  // Ko-fi manda "3.00", la persona escribe "3", o "3,00" si tiene el teclado
-  // en español, o "$3" si copia de su recibo. Todos son la misma donación.
+  // Amounts arrive from different places and written in different ways: Ko-fi
+  // sends "3.00", the person types "3", or "3,00" if they have a Spanish
+  // keyboard, or "$3" if they copy from their receipt. They are all the same donation.
   function normalizaImporte(valor) {
     if (typeof valor === 'number') {
       return isFinite(valor) ? valor.toFixed(2) : null;
     }
     if (typeof valor !== 'string') return null;
 
-    // El signo se descarta antes de limpiar, no después. Si se limpiara
-    // primero, "-3" se quedaría en "3" y pasaría como una donación de tres:
-    // el filtro de abajo se come el guion y con él la única señal de que ese
-    // número no era lo que decía.
+    // The sign is discarded before cleaning, not after. If cleaned first, "-3"
+    // would end up as "3" and pass as a donation of three: the filter below
+    // eats the hyphen and with it the only sign that this number wasn't what
+    // it claimed to be.
     if (valor.indexOf('-') !== -1) return null;
 
     var limpio = valor.trim().replace(/[^0-9.,]/g, '');
     if (!limpio) return null;
 
-    // Si lleva las dos, la última es la decimal y la otra separa los miles.
+    // If it carries both, the last one is the decimal and the other separates thousands.
     if (limpio.indexOf(',') !== -1 && limpio.indexOf('.') !== -1) {
       limpio = limpio.lastIndexOf(',') > limpio.lastIndexOf('.')
         ? limpio.replace(/\./g, '').replace(',', '.')
@@ -72,10 +73,10 @@
     return limpio;
   }
 
-  // `ficha` es lo que hay guardado de esa donación, o null si no hay nada.
-  // Devuelve siempre un motivo, porque el de arriba necesita saber qué
-  // decirle a la persona: no es lo mismo "no encuentro esa donación" que
-  // "esa donación ya la reclamó alguien".
+  // `ficha` is what is stored for that donation, or null if there is nothing.
+  // It always returns a reason, because the caller above needs to know what to
+  // tell the person: "I can't find that donation" is not the same as "that
+  // donation was already claimed by someone".
   function evalua(ficha, correoPedido, correoDeSesion) {
     var correo = normalizaCorreo(correoPedido);
     if (!correo) return { ok: false, motivo: 'correo-invalido' };
@@ -83,16 +84,15 @@
     var mio = normalizaCorreo(correoDeSesion);
     if (!mio) return { ok: false, motivo: 'sin-sesion' };
 
-    // Reclamar el correo con el que ya has entrado no tiene sentido: si esa
-    // donación existiera, ya tendrías la corona sin hacer nada.
+    // Claiming the email you already signed in with makes no sense: if that
+    // donation existed, you would already have the crown without doing anything.
     if (correo === mio) return { ok: false, motivo: 'es-el-mismo' };
 
     if (!ficha) return { ok: false, motivo: 'no-existe' };
     if (ficha.reclamadoPor) return { ok: false, motivo: 'ya-reclamado' };
 
-    // Las donaciones viejas, apuntadas antes de que se guardara el importe,
-    // ahora también valen. Antes se quedaban fuera por un dato que no era
-    // culpa de quien pagó.
+    // Old donations, noted before the amount was stored, are now valid too.
+    // Before they were left out over a piece of data that wasn't the payer's fault.
     return { ok: true, motivo: 'vale', correo: correo, mio: mio };
   }
 

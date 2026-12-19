@@ -3,27 +3,27 @@
 // =====================================================
 const { useState: useStateHome, useMemo: useMemoHome, useRef: useRefHome, useEffect: useEffectHome } = React;
 
-// ──────────────── CARPETAS DE PROYECTOS ────────────────
+// ──────────────── PROJECT FOLDERS ────────────────
 //
-// Agrupar los proyectos de la pantalla de inicio, que estaban todos sueltos
-// uno detrás de otro. Es cosa de esta pantalla y de nadie más: NO se toca la
-// sincronización, ni Google Drive, ni dónde vive cada archivo.
+// Grouping the projects on the home screen, which were all loose one after
+// another. This belongs to this screen and nobody else: it does NOT touch
+// syncing, Google Drive, or where each file lives.
 //
-// Una carpeta no es un objeto que se guarde en ninguna lista maestra: existe
-// porque hay proyectos que dicen estar dentro de ella (`p.carpeta`, el nombre
-// tal cual). Eso tiene dos ventajas que se notan: viaja sola con el proyecto
-// —va dentro de él, así que aparece igual en otro equipo sin escribir ni una
-// línea de sincronización— y no puede quedarse una carpeta "fantasma"
-// apuntando a proyectos que ya no están.
+// A folder is not an object saved in any master list: it exists because some
+// projects say they are inside it (`p.carpeta`, the name as is). That has two
+// advantages you can notice: it travels with the project on its own —it is
+// inside it, so it shows up the same on another machine without writing a
+// single line of sync code— and a "ghost" folder can't be left pointing at
+// projects that no longer exist.
 //
-// El único caso que no se puede deducir de los proyectos es una carpeta VACÍA,
-// que por definición no tiene a nadie que la nombre. Esas se apuntan aparte y
-// solo en este equipo: son un cajón que acabas de crear y todavía no has
-// llenado, no información que merezca viajar.
+// The only case that can't be deduced from the projects is an EMPTY folder,
+// which by definition has nobody naming it. Those are recorded separately and
+// only on this machine: they are a drawer you just created and haven't filled
+// yet, not information worth traveling.
 const CARPETAS_VACIAS_KEY = 'odinote.carpetas_vacias';
 
-// El titular de la pantalla de inicio: [antes del salto, antes del resaltado,
-// lo resaltado, después].
+// The home screen headline: [before the line break, before the highlight,
+// the highlighted part, after].
 const HERO_INICIO = {
   es: ['Tu mente, ordenada', 'en ', 'canvases anidados', '.'],
   en: ['Your mind, organized', 'as ', 'nested canvases', '.'],
@@ -38,9 +38,9 @@ const HERO_INICIO = {
   ru: ['Ваши мысли — по полочкам', 'на ', 'вложенных холстах', '.'],
 };
 
-// «Hace cuánto» de una tarjeta: viene guardado en el propio proyecto como
-// {es, en}. Los dos que pone la app pasan por window.t para salir en los
-// otros nueve idiomas; lo demás, como siempre.
+// The "how long ago" of a card: it is stored in the project itself as
+// {es, en}. The two the app sets go through window.t to come out in the
+// other nine languages; the rest, as always.
 function textoActualizado(u, lang) {
   if (!u) return '';
   if (lang !== 'es' && lang !== 'en' && typeof u === 'object') {
@@ -61,9 +61,9 @@ function guardaCarpetasVacias(nombres) {
   try { localStorage.setItem(CARPETAS_VACIAS_KEY, JSON.stringify(nombres)); } catch (e) {}
 }
 
-// La carpeta en la que estabas. Al entrar en un proyecto la pantalla de
-// inicio se desmonta, y al volver siempre salías a la raíz aunque estuvieras
-// trabajando dentro de una carpeta. Solo de este equipo, como las vacías.
+// The folder you were in. When you enter a project the home screen is
+// unmounted, and on coming back you always landed at the root even if you were
+// working inside a folder. This machine only, like the empty ones.
 const CARPETA_ABIERTA_KEY = 'odinote.carpeta_abierta';
 function leeCarpetaAbierta() {
   try { return localStorage.getItem(CARPETA_ABIERTA_KEY) || null; } catch (e) { return null; }
@@ -75,9 +75,9 @@ function guardaCarpetaAbierta(nombre) {
   } catch (e) {}
 }
 
-// El color de una carpeta vive en sus proyectos (carpetaColor, ver app.jsx),
-// que es lo que viaja. Una carpeta vacía no tiene proyectos donde apuntarlo:
-// el suyo se guarda aquí, en este equipo, hasta que entre alguien.
+// A folder's color lives in its projects (carpetaColor, see app.jsx),
+// which is what travels. An empty folder has no projects to store it in:
+// its own is kept here, on this machine, until someone enters it.
 const CARPETAS_COLORES_KEY = 'odinote.carpetas_colores';
 function leeColoresDeVacias() {
   try {
@@ -89,14 +89,14 @@ function guardaColoresDeVacias(o) {
   try { localStorage.setItem(CARPETAS_COLORES_KEY, JSON.stringify(o)); } catch (e) {}
 }
 
-// El nombre de la carpeta de un proyecto, ya limpio. Vale '' si no tiene.
+// A project's folder name, already clean. It is '' if it has none.
 function carpetaDe(p) {
   return typeof p.carpeta === 'string' ? p.carpeta.trim() : '';
 }
 
-// Todas las carpetas que hay que enseñar: las que nombran los proyectos vivos
-// más las vacías de este equipo. Ordenadas como las ordenaría una persona
-// (localeCompare, para que "Ávila" no acabe detrás de "Zamora").
+// All the folders to show: those named by live projects plus this machine's
+// empty ones. Sorted the way a person would sort them
+// (localeCompare, so "Ávila" doesn't end up after "Zamora").
 function carpetasVisibles(projects, vacias) {
   const nombres = new Set();
   for (const n of vacias || []) if (String(n).trim()) nombres.add(String(n).trim());
@@ -108,7 +108,7 @@ function carpetasVisibles(projects, vacias) {
   return [...nombres].sort((a, b) => a.localeCompare(b));
 }
 
-// Cuántos proyectos vivos hay en cada carpeta.
+// How many live projects are in each folder.
 function cuentaPorCarpeta(projects) {
   const cuenta = {};
   for (const p of projects || []) {
@@ -119,9 +119,9 @@ function cuentaPorCarpeta(projects) {
   return cuenta;
 }
 
-// Un nombre libre para la carpeta nueva: "Carpeta", "Carpeta 2", "Carpeta 3"…
-// Repetir nombre no es un detalle estético: como la carpeta ES su nombre, dos
-// carpetas iguales serían la misma y los proyectos se mezclarían.
+// A free name for the new folder: "Carpeta", "Carpeta 2", "Carpeta 3"…
+// Repeating a name is not a cosmetic detail: since the folder IS its name, two
+// equal folders would be the same one and the projects would get mixed.
 function nombreLibreDeCarpeta(existentes, base) {
   const usados = new Set((existentes || []).map(n => n.toLowerCase()));
   if (!usados.has(base.toLowerCase())) return base;
@@ -163,22 +163,22 @@ const COVER_PRESETS = [
   'linear-gradient(135deg, #FFFFFF 0%, #F7DA84 100%)',
 ];
 
-// ── La portada, moviéndose por un degradado ──
+// ── The cover, moving along a gradient ──
 //
-// Los doce de arriba se quedan: son parejas de colores ya escogidas. Debajo,
-// una barra por la que se pasea. Antes había un selector de colores fijos, y
-// para una portada no es lo que se quiere: nadie busca "el #7B3FE4", busca
-// "un poco más morado que eso", y eso se hace arrastrando, no eligiendo entre
-// cuatro casillas y una rueda del sistema que se abre en otra ventana.
+// The twelve above stay: they are pairs of colors already chosen. Below,
+// a bar to slide along. Before there was a fixed-color picker, and for a
+// cover that is not what you want: nobody looks for "#7B3FE4", they look for
+// "a bit more purple than that", and that is done by dragging, not by choosing
+// among four boxes and a system wheel that opens in another window.
 //
-// El tono se guarda dentro del propio degradado —en hsl, que se lee de vuelta—
-// así que no hace falta un campo nuevo en el proyecto: la portada sigue siendo
-// una sola cadena de CSS, como la de los doce.
+// The hue is stored inside the gradient itself —in hsl, which can be read
+// back— so no new field is needed in the project: the cover is still a
+// single CSS string, like the twelve.
 function portadaDeTono(tono) {
   const t = ((Math.round(tono) % 360) + 360) % 360;
-  // El segundo color va veinte grados por detrás y mucho más oscuro: un
-  // degradado entre dos tonos vecinos parece profundidad; entre dos opuestos,
-  // un error de imprenta.
+  // The second color sits twenty degrees behind and much darker: a gradient
+  // between two neighboring hues looks like depth; between two opposite ones,
+  // a printing error.
   const sombra = (t + 340) % 360;
   return 'linear-gradient(135deg, hsl(' + t + ', 72%, 62%) 0%, hsl(' + sombra + ', 62%, 32%) 100%)';
 }
@@ -188,17 +188,17 @@ function tonoDePortada(cover) {
   return m ? Number(m[1]) : null;
 }
 
-// ── Una foto tuya de portada ──
+// ── A photo of your own as the cover ──
 //
-// Lo pidió alguien en GitHub: además de los degradados, poder subir una imagen.
-// La portada sigue siendo una cadena de CSS (un fondo con la imagen dentro), así
-// que viaja como hasta ahora —en la lista de proyectos, en su json de la bóveda
-// y en Drive— sin campos nuevos ni archivos aparte que perder por el camino.
+// Someone asked for it on GitHub: besides the gradients, being able to upload an image.
+// The cover is still a CSS string (a background with the image inside), so
+// it travels as before —in the project list, in its vault json
+// and in Drive— with no new fields or separate files to lose along the way.
 //
-// Por eso se encoge antes de guardarla: una foto del móvil de 4 MB pesaría en
-// todas esas partes a la vez, y la tarjeta donde se ve no pasa de 300 px de
-// ancho. A 720x480 como mucho, en WebP (guarda la transparencia de un PNG y
-// ocupa poco); si el navegador no sabe hacer WebP, en JPEG.
+// That is why it is shrunk before saving: a 4 MB phone photo would weigh on
+// all of those places at once, and the card where it shows is no wider than 300 px.
+// At most 720x480, in WebP (it keeps a PNG's transparency and takes little
+// space); if the browser can't do WebP, in JPEG.
 const PORTADA_ANCHO_MAX = 720;
 const PORTADA_ALTO_MAX = 480;
 function portadaDeImagen(file) {
@@ -225,8 +225,8 @@ function portadaDeImagen(file) {
   });
 }
 
-// Una portada es "tuya" cuando no es ninguna de las doce. Da igual cómo se
-// hiciera: las hay de cuando se elegía un color suelto, y esas también.
+// A cover is "yours" when it is none of the twelve. It doesn't matter how it
+// was made: there are some from when a loose color was chosen, and those count too.
 function esPortadaPropia(cover) {
   return !!cover && COVER_PRESETS.indexOf(cover) === -1;
 }
@@ -250,8 +250,8 @@ function BarraDegradado({ tono, onCambio }) {
       aria-valuemin={0}
       aria-valuemax={360}
       aria-valuenow={tono == null ? 0 : tono}
-      // Con captura del puntero: se sigue arrastrando aunque el ratón se salga
-      // de la barra, que es lo que hace todo el mundo al buscar un tono.
+      // With pointer capture: it keeps dragging even if the mouse leaves
+      // the bar, which is what everyone does when looking for a hue.
       onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); desdeX(e.clientX); }}
       onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) desdeX(e.clientX); }}
       onKeyDown={(e) => {
@@ -267,8 +267,8 @@ function BarraDegradado({ tono, onCambio }) {
   );
 }
 
-// El mismo campo en las dos ventanas —crear y editar—, escrito una sola vez:
-// dos copias del mismo formulario acaban siempre con una arreglada y la otra no.
+// The same field in both windows —create and edit—, written once:
+// two copies of the same form always end up with one fixed and the other not.
 function CampoPortada({ cover, onCambio }) {
   const propia = esPortadaPropia(cover);
   const archivo = useRefHome(null);
@@ -286,7 +286,7 @@ function CampoPortada({ cover, onCambio }) {
     <div className="field">
       <label>{window.t('Portada', 'Cover')}</label>
       <div className="cover-row">
-        {/* La primera, para que se vea: subir una foto propia. */}
+        {/* The first one, so it is visible: upload a photo of your own. */}
         <button
           className="cover-pick cover-subir"
           onClick={() => archivo.current && archivo.current.click()}
@@ -303,10 +303,10 @@ function CampoPortada({ cover, onCambio }) {
             onClick={() => onCambio(c)}
           />
         ))}
-        {/* La portada hecha a mano se pone la última, entre las demás y con su
-            aro. Sin ella, moverse por la barra no se veía por ninguna parte:
-            ningún recuadro quedaba marcado, y el degradado que iba a salir no
-            aparecía hasta después de crear el proyecto. */}
+        {/* The hand-made cover goes last, among the others and with its
+            ring. Without it, moving along the bar was not visible anywhere:
+            no box was marked, and the gradient that was going to result
+            didn't appear until after the project was created. */}
         {propia && (
           <button
             className="cover-pick active"
@@ -329,14 +329,14 @@ function CampoPortada({ cover, onCambio }) {
   );
 }
 
-// Un proyecto sin icono, para quien quiere la portada limpia. Es una palabra y
-// no un campo vacío a propósito: al traer un proyecto de Drive, un icono vacío
-// se rellena con el de por defecto, y el "sin icono" se perdería por el camino.
+// A project without an icon, for whoever wants a clean cover. It is a word and
+// not an empty field on purpose: when bringing a project from Drive, an empty icon
+// is filled in with the default one, and the "no icon" would be lost along the way.
 const SIN_ICONO = 'none';
 
-// Los 3D antiguos ('icon:…') son Fluent Emoji de Microsoft (MIT). Los '3d:…'
-// son 3dicons de Vijay Verma, en dominio público (CC0), en dos estilos del
-// mismo repertorio: color plano y degradado. Ver lib/project-icons/3dicons/ORIGEN.txt.
+// The old 3D ones ('icon:…') are Microsoft's Fluent Emoji (MIT). The '3d:…'
+// ones are 3dicons by Vijay Verma, public domain (CC0), in two styles of the
+// same set: flat color and gradient. See lib/project-icons/3dicons/ORIGEN.txt.
 const EMOJI_PRESETS = [
   'icon:video_game', 'icon:crossed_swords', 'icon:rocket', 'icon:artist_palette',
   'icon:paintbrush', 'icon:puzzle_piece', 'icon:game_die', 'icon:world_map',
@@ -354,9 +354,9 @@ const EMOJI_PRESETS = [
   '3d:gym-gradient', '3d:tea-cup-gradient', '3d:gift-gradient', '3d:key-gradient', '3d:magic-trick-gradient', '3d:fire-gradient'
 ];
 
-// Renderiza el icono del proyecto según su formato:
-//  'icon:nombre' → PNG de Fluent Emoji · '3d:nombre' → PNG de 3dicons ·
-//  snake_case → icono de la interfaz (src/iconos) · otro → emoji de texto
+// Renders the project icon according to its format:
+// 'icon:nombre' → Fluent Emoji PNG · '3d:nombre' → 3dicons PNG ·
+// snake_case → interface icon (src/iconos) · anything else → text emoji
 function renderProjectIcon(icon) {
   if (!icon || icon === SIN_ICONO) return null;
   if (icon && icon.startsWith('icon:')) {
@@ -372,7 +372,7 @@ function renderProjectIcon(icon) {
 }
 window.renderProjectIcon = renderProjectIcon;
 
-// El mismo campo en las dos ventanas, como el de la portada.
+// The same field in both windows, like the cover one.
 function CampoIcono({ emoji, onCambio }) {
   return (
     <div className="field">
@@ -398,9 +398,9 @@ function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, canvase
   const [query, setQuery] = useStateHome('');
   const [modal, setModal] = useStateHome(false);
   const [section, setSection] = useStateHome('all');
-  // La vista elegida se recuerda. Antes era estado suelto: bastaba con entrar
-  // en un proyecto y volver para encontrarse otra vez la cuadricula, y quien
-  // prefiere la lista la volvia a elegir veinte veces al dia.
+  // The chosen view is remembered. Before it was loose state: just entering
+  // a project and coming back meant finding the grid again, and whoever
+  // prefers the list chose it again twenty times a day.
   const [viewMode, setViewMode] = useStateHome(() => {
     try { return localStorage.getItem('odinote.vista_proyectos') === 'list' ? 'list' : 'grid'; }
     catch (e) { return 'grid'; }
@@ -411,8 +411,8 @@ function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, canvase
     try { localStorage.setItem('odinote.vista_proyectos', modo); } catch (e) {}
   };
   const [editProject, setEditProject] = useStateHome(null);
-  // En móvil la barra lateral (con "Nuevo espacio", papelera, bóveda…) no cabe:
-  // se abre como cajón desde el botón ☰. En escritorio esto no se usa.
+  // On mobile the sidebar (with "Nuevo espacio", trash, vault…) doesn't fit:
+  // it opens as a drawer from the ☰ button. On desktop this isn't used.
   const [sideOpen, setSideOpen] = useStateHome(false);
 
   // ── Carpetas ──
@@ -420,22 +420,22 @@ function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, canvase
   const setCarpetaAbierta = (nombre) => { setCarpetaAbiertaCruda(nombre); guardaCarpetaAbierta(nombre); };
   const [carpetasVacias, setCarpetasVacias] = useStateHome(leeCarpetasVacias);
   const [coloresVacias, setColoresVacias] = useStateHome(leeColoresDeVacias);
-  const [moviendo, setMoviendo] = useStateHome(null);      // proyecto que se está moviendo
-  const [nombrando, setNombrando] = useStateHome(null);    // { inicial } al crear o renombrar
-  const [anadiendo, setAnadiendo] = useStateHome(null);    // carpeta a la que se meten varios
+  const [moviendo, setMoviendo] = useStateHome(null);      // project being moved
+  const [nombrando, setNombrando] = useStateHome(null);    // { inicial } when creating or renaming
+  const [anadiendo, setAnadiendo] = useStateHome(null);    // folder that several are being moved into
 
   const carpetas = useMemoHome(() => carpetasVisibles(projects, carpetasVacias), [projects, carpetasVacias]);
   const cuentas = useMemoHome(() => cuentaPorCarpeta(projects), [projects]);
 
-  // Si la carpeta que se recordaba ya no existe (se quitó, o se renombró en
-  // otro equipo), se vuelve a la raíz en vez de enseñar una carpeta vacía.
+  // If the remembered folder no longer exists (it was removed, or renamed on
+  // another machine), go back to the root instead of showing an empty folder.
   useEffectHome(() => {
     if (carpetaAbierta && !carpetas.includes(carpetaAbierta)) setCarpetaAbierta(null);
   }, [carpetaAbierta, carpetas]);
 
-  // Escape cierra la ventana de inicio que esté abierta (proyecto nuevo,
-  // editar, nombrar o llenar una carpeta, mover a carpeta), como en app.jsx.
-  // El panel de color de la portada, si está abierto, se queda su Escape.
+  // Escape closes whichever home-screen window is open (new project,
+  // edit, name or fill a folder, move to folder), as in app.jsx.
+  // The cover's color panel, if open, keeps its own Escape.
   useEffectHome(() => {
     if (!modal && !editProject && !nombrando && !anadiendo && !moviendo) return;
     const alPulsar = (e) => {
@@ -465,33 +465,33 @@ function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, canvase
     guardaColoresDeVacias(siguiente);
   };
 
-  // La lista de vacías es solo para las que todavía no tiene nadie dentro.
-  // En cuanto un proyecto la nombra, se deduce sola y hay que soltarla: si
-  // no, esa lista va creciendo con nombres duplicados que ya no hacen falta.
+  // The list of empty ones is only for those nobody has inside yet.
+  // As soon as a project names it, it is deduced on its own and must be dropped:
+  // otherwise that list keeps growing with duplicate names that are no longer needed.
   const guardaVacias = (siguiente) => { setCarpetasVacias(siguiente); guardaCarpetasVacias(siguiente); };
 
-  // Recalcula la lista de vacías de una sola vez: la carpeta a la que entra
-  // algo sale de ella (ya se deduce sola) y las que se quedan sin nada entran.
+  // Recomputes the list of empty ones in one go: the folder something enters
+  // leaves it (it is already deduced on its own) and the ones left with nothing enter.
   //
-  // Lo segundo es lo que faltaba: al sacar el último proyecto de una carpeta,
-  // nadie la volvía a apuntar y la carpeta desaparecía con él. Una carpeta la
-  // crea una persona a propósito; que se esfume sola es tirarle su trabajo sin
-  // avisar. Ahora solo la quita quien pulsa «quitar la carpeta».
+  // The latter is what was missing: when the last project was taken out of a folder,
+  // nobody recorded the folder again and it vanished along with it. A folder is
+  // created by a person on purpose; letting it disappear on its own throws their work
+  // away without warning. Now only whoever presses «quitar la carpeta» removes it.
   //
-  // `salen` dice cuántos proyectos abandonan cada carpeta, porque `cuentas` es
-  // de antes del cambio: sacando dos de una carpeta que tenía dos, se queda a
-  // cero aunque la cuenta diga dos.
+  // `salen` says how many projects leave each folder, because `cuentas` is
+  // from before the change: taking two out of a folder that had two leaves it at
+  // zero even though the count says two.
   const ajustaVacias = (entra, salen) => {
     let lista = carpetasVacias.filter(c => c !== entra);
     for (const nombre of Object.keys(salen || {})) {
       if (!nombre || nombre === entra) continue;
-      if ((cuentas[nombre] || 0) > salen[nombre]) continue;   // todavía queda gente dentro
+      if ((cuentas[nombre] || 0) > salen[nombre]) continue;   // there are still people inside
       lista = [...lista, nombre];
     }
     guardaVacias([...new Set(lista)]);
   };
 
-  // De qué carpeta sale cada uno de esos proyectos.
+  // Which folder each of those projects comes from.
   const carpetasQueDejan = (ids) => {
     const salen = {};
     for (const id of ids) {
@@ -502,8 +502,8 @@ function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, canvase
     return salen;
   };
 
-  // Una carpeta vacía guardaba su color aquí (no tenía proyectos donde
-  // apuntarlo): en cuanto entra el primero, el color pasa a él y viaja.
+  // An empty folder kept its color here (it had no projects to store it
+  // in): as soon as the first one enters, the color moves to it and travels.
   const heredaColor = (nombre) => {
     const color = nombre && coloresVacias[nombre];
     if (!color) return;
@@ -520,8 +520,8 @@ function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, canvase
     ajustaVacias(nombre, salen);
     window.playAudioTone && window.playAudioTone('click');
   };
-  // Varios de una vez, en un solo cambio de estado: moviéndolos de uno en uno
-  // se repintaba la pantalla una vez por proyecto.
+  // Several at once, in a single state change: moving them one by one
+  // repainted the screen once per project.
   const anadeACarpeta = (ids, nombre) => {
     const salen = carpetasQueDejan(ids);
     onSetFolderMany && onSetFolderMany(ids, nombre);
@@ -529,8 +529,8 @@ function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, canvase
     ajustaVacias(nombre, salen);
     window.playAudioTone && window.playAudioTone('click');
   };
-  // Mandar un proyecto a la papelera tampoco puede llevarse su carpeta por
-  // delante, y es el mismo caso: el último que había dentro se va.
+  // Sending a project to the trash must not take its folder down with it
+  // either, and it is the same case: the last one inside leaves.
   const borraProyecto = (projectId) => {
     const salen = carpetasQueDejan([projectId]);
     onDelete(projectId);
@@ -552,10 +552,10 @@ function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, canvase
     }
     if (carpetaAbierta === viejo) setCarpetaAbierta(nuevo);
   };
-  // Quitar la carpeta no borra nada: sus proyectos vuelven a quedar sueltos.
+  // Removing the folder deletes nothing: its projects go back to being loose.
   const quitaCarpeta = (nombre) => {
     onDeleteFolder && onDeleteFolder(nombre);
-    // Esta sí se olvida: la está quitando una persona a propósito.
+    // This one is forgotten: a person is removing it on purpose.
     guardaVacias(carpetasVacias.filter(c => c !== nombre));
     if (coloresVacias[nombre]) {
       const siguiente = { ...coloresVacias };
@@ -577,14 +577,14 @@ function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, canvase
     if (section === 'trash') list = list.filter(p => p.deleted);
     else list = list.filter(p => !p.deleted);
     if (buscando) {
-      // Buscando NO se agrupa: quien escribe un nombre quiere ese proyecto,
-      // no que le recuerden en qué cajón lo dejó.
+      // While searching, NO grouping: whoever types a name wants that project,
+      // not a reminder of which drawer they left it in.
       const q = query.toLowerCase();
       return list.filter(p => window.pickLang(p.name, lang).toLowerCase().includes(q));
     }
-    // Sin buscar, en "Todos" la rejilla enseña las carpetas y SOLO los
-    // proyectos sueltos; dentro de una carpeta, los suyos. Favoritos y
-    // papelera se quedan planos: ahí lo que importa es la lista corta.
+    // Without searching, in "Todos" the grid shows the folders and ONLY the loose
+    // projects; inside a folder, its own. Favorites and trash stay flat:
+    // there, what matters is the short list.
     if (section === 'all') {
       list = carpetaAbierta
         ? list.filter(p => carpetaDe(p) === carpetaAbierta)
@@ -600,7 +600,7 @@ function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, canvase
       {sideOpen && <div className="ms-side-scrim" onClick={()=>setSideOpen(false)}/>}
       {/* Sidebar */}
       <aside className="ms-side" onClick={(e)=>{ if (e.target.closest('button, a')) setSideOpen(false); }}>
-        {/* data-mueve-ventana: con la ventana fijada, arrastrar aquí la mueve. */}
+        {/* data-mueve-ventana: with the window pinned, dragging here moves it. */}
         <div className="ms-brand" data-mueve-ventana="">
           <div className="brand-mark"><BrandMark/></div>
           <span>Oddinote</span>
@@ -628,9 +628,9 @@ function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, canvase
           cursor: 'pointer',
           transition: 'all 120ms'
         }}>
-          {/* "Puesto de trabajo" era el nombre viejo de lo de Drive. Quien
-              busca entrar con el código de un amigo no lo reconocía como el
-              botón que estaba buscando. */}
+          {/* "Puesto de trabajo" was the old name of the Drive feature. Whoever
+              wants to join with a friend's code didn't recognize it as the
+              button they were looking for. */}
           <span className="material-symbols-rounded" style={{ fontSize: 18 }}>sensors</span>
           <span>{window.t('Unirme a una sesión', 'Join a session')}</span>
         </button>
@@ -670,9 +670,9 @@ function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, canvase
                 <div style={{ fontSize: '11px', color: 'var(--text-soft, #595459)', wordBreak: 'break-all', fontFamily: 'monospace', background: 'var(--bg-main, #FAF8F6)', padding: '6px', borderRadius: '6px', border: '1px solid var(--line-soft, #E5E1DD)' }}>
                   {vaultPath}
                 </div>
-                {/* Abrir la carpeta de la bóveda en el explorador: antes solo
-                    se podía desconectar, y para llegar a los archivos había
-                    que buscar la ruta a mano. */}
+                {/* Open the vault folder in the file explorer: before, it could only
+                    be disconnected, and to reach the files you had to
+                    look up the path by hand. */}
                 {window.electronAPI.carpetaAbrir && (
                   <button
                     className="btn btn-ghost"
@@ -751,12 +751,12 @@ function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, canvase
             {window.t('Oddinote es 100% gratuito. Si te ayuda en tus apuntes, considera hacernos una donación para apoyar el desarrollo independiente.', 'Oddinote is 100% free. If it helps you with your notes, consider supporting independent development.')}
           </p>
 
-          {/* El correo con el que hay que donar, dicho en el momento justo:
-              justo antes de irse a Ko-fi. La corona se enciende comparando el
-              correo del pago con el de la sesion, y en Ko-fi se paga con el de
-              PayPal, que muchas veces es otro. Decirlo aqui evita casi todas
-              las reclamaciones posteriores; para las que queden esta el panel
-              de la ventana de perfil. */}
+          {/* The email to donate with, said at the right moment:
+              right before going to Ko-fi. The crown is lit by comparing the
+              payment email with the session one, and on Ko-fi you pay with the
+              PayPal one, which is often a different one. Saying it here avoids almost all
+              later claims; for those that remain there is the panel
+              in the profile window. */}
           {userProfile && userProfile.email && !esPatrocinador && (
             <div style={{ fontSize: '11px', lineHeight: 1.45, padding: '8px 10px', borderRadius: '6px', background: 'rgba(224, 168, 46, 0.12)', border: '1.5px solid rgba(224, 168, 46, 0.55)', color: 'var(--text, #1A1A1A)' }}>
               {window.t('Dona con este correo y tu corona se activa sola:', 'Donate with this email and your crown turns on by itself:')}
@@ -779,7 +779,7 @@ function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, canvase
       {/* Main */}
       <main className="ms-main">
         <header className="ms-top" data-mueve-ventana="">
-          {/* Abre la barra lateral como cajón. Solo se ve en móvil. */}
+          {/* Opens the sidebar as a drawer. Only visible on mobile. */}
           <button
             className="ms-side-toggle"
             onClick={()=>setSideOpen(true)}
@@ -797,10 +797,10 @@ function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, canvase
             />
           </div>
           <div className="ms-top-actions">
-            {/* Unirse a una sesión, arriba y con texto.
-                Estaba solo en la barra lateral y con el nombre viejo, y nadie
-                lo encontraba: quien llega con el código de un amigo lo busca
-                aquí, entre los botones de siempre. */}
+            {/* Join a session, at the top and with text.
+                It was only in the sidebar and under the old name, and nobody
+                found it: whoever arrives with a friend's code looks for it
+                here, among the usual buttons. */}
             <button
               className="ms-join-top lift"
               title={window.t('Entrar al lienzo de alguien con su código', 'Enter someone\'s canvas with their code')}
@@ -931,10 +931,10 @@ function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, canvase
               </select>
             </div>
           </div>
-          {/* La chincheta: siempre encima y sin bordes (solo en el
-              escritorio). A la derecha del todo, en la línea del buscador:
-              arriba a la izquierda, junto al nombre, no gustó. Fuera del
-              grupo de botones para poder irse al extremo. */}
+          {/* The pin: always on top and borderless (desktop only).
+              Far right, on the search bar's line:
+              top left, next to the name, wasn't liked. Outside the
+              button group so it can go to the far end. */}
           {window.BotonFijar && <window.BotonFijar/>}
         </header>
 
@@ -948,9 +948,9 @@ function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, canvase
                 </div>
                 <h1 className="ms-hero-title">
                   {(() => {
-                    // Cada idioma con su frase entera y su trozo resaltado: no se
-                    // puede montar con trozos sueltos traducidos, porque en
-                    // japonés o coreano el orden de las palabras es otro.
+                    // Each language with its whole sentence and its highlighted piece: it
+                    // can't be assembled from separately translated pieces, because in
+                    // Japanese or Korean the word order is different.
                     const h = HERO_INICIO[lang] || HERO_INICIO.en;
                     return <>{h[0]}<br/>{h[1]}<span className="hero-mark">{h[2]}</span>{h[3]}</>;
                   })()}
@@ -1012,8 +1012,8 @@ function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, canvase
                section === 'trash' ? (window.t('Papelera', 'Trash')) :
                carpetaAbierta ? (
                  <span className="ms-carpeta-migas">
-                   {/* Y también saca: soltar aquí un proyecto lo devuelve a la
-                       lista de sueltos. Entrar tenía gesto y salir no. */}
+                   {/* It also takes out: dropping a project here returns it to the
+                       list of loose ones. Going in had a gesture and going out didn't. */}
                    <button
                      onClick={()=>setCarpetaAbierta(null)}
                      title={window.t('Volver a todos (o suelta aquí un proyecto para sacarlo)', 'Back to all (or drop a project here to take it out)')}
@@ -1040,9 +1040,9 @@ function Home({ lang, setLang, theme, setTheme, onOpenProject, projects, canvase
                 <span>{window.t('Carpeta', 'Folder')}</span>
               </button>
             )}
-            {/* Dentro de una carpeta, meter proyectos que ya existen. Dentro
-                de una vacía no hay nada que arrastrar: lo que quieres meter
-                está fuera, en la lista que no estás viendo. */}
+            {/* Inside a folder, put in projects that already exist. Inside
+                an empty one there is nothing to drag: what you want to put in
+                is outside, in the list you aren't looking at. */}
             {section === 'all' && carpetaAbierta && (
               <button className="ms-carpeta-btn" onClick={()=>setAnadiendo(carpetaAbierta)}
                 title={window.t('Meter aquí proyectos que ya existen', 'Bring existing projects in here')}>
@@ -1223,12 +1223,12 @@ function ProjectCard({ project, lang, t, onOpen, onDelete, onRenameClick, onRest
 
   return (
     <div
-      /* Un proyecto al que te invitaron se marca en ámbar: es de otra persona,
-         vive en su equipo y desaparece cuando cierra la sesión. Sin esa señal
-         se confunde con los propios y da un susto al no encontrarlo luego. */
+      /* A project you were invited to is marked in amber: it belongs to someone else,
+         lives on their machine and disappears when they end the session. Without that signal
+         it gets mistaken for your own and gives a scare when you can't find it later. */
       className={`ms-project-card ${project.invitado ? 'es-invitado' : ''}`}
-      /* Se arrastra a una carpeta. El navegador ya distingue arrastrar de
-         hacer clic, así que soltar sin moverse sigue abriendo el proyecto. */
+      /* It is dragged onto a folder. The browser already tells dragging apart from
+         clicking, so releasing without moving still opens the project. */
       draggable={!isTrash}
       onDragStart={(e)=>{
         e.dataTransfer.setData('text/plain', project.id);
@@ -1258,8 +1258,8 @@ function ProjectCard({ project, lang, t, onOpen, onDelete, onRenameClick, onRest
               <button className="ms-card-btn danger" title={window.t('Eliminar definitivamente', 'Delete forever')}
                 onClick={(e)=>{
                   e.stopPropagation();
-                  // Es lo único de inicio que no tiene vuelta atrás (lo encontró
-                  // un bot de pruebas: un clic y la carpeta desaparecía).
+                  // This is the only thing on the home screen with no way back (found by a
+                  // test bot: one click and the folder disappeared).
                   const nombre = window.pickLang(project.name, lang) || window.t('este proyecto', 'this project');
                   const pregunta = window.t(
                     `¿Eliminar «${nombre}» para siempre? Esto no se puede deshacer.`,
@@ -1324,10 +1324,10 @@ function ProjectCard({ project, lang, t, onOpen, onDelete, onRenameClick, onRest
           <span>{project.items} {t.items_count}</span>
           <span className="dot"/>
           <span>{textoActualizado(project.updated, lang) || (window.t('recién', 'recent'))}</span>
-          {/* Buscando y en Favoritos las tarjetas salen fuera de su carpeta;
-              sin esto no había forma de saber dónde vive cada una. Dentro de
-              esa misma carpeta no se enseña: ahí lo dicen ya las migas de
-              arriba, y repetirlo en cada tarjeta es ruido. */}
+          {/* While searching and in Favorites the cards appear outside their folder;
+              without this there was no way to know where each one lives. Inside
+              that same folder it isn't shown: the breadcrumbs above already say it,
+              and repeating it on every card is noise. */}
           {window.carpetaDe(project) && window.carpetaDe(project) !== dentroDe && (
             <span className="ms-carpeta-chip" title={window.t('Está en esta carpeta', 'It lives in this folder')}>
               <span className="material-symbols-rounded">folder</span>
@@ -1340,16 +1340,16 @@ function ProjectCard({ project, lang, t, onOpen, onDelete, onRenameClick, onRest
   );
 }
 
-// Una carpeta en la rejilla. Se abre con un clic, como un proyecto, y enseña
-// los colores de portada de lo que guarda: de un vistazo se reconoce el cajón
-// sin tener que leer el nombre.
+// A folder in the grid. It opens with a click, like a project, and shows
+// the cover colors of what it holds: at a glance you recognize the drawer
+// without having to read the name.
 function FolderCard({ nombre, cuantos, portadas, color, onColor, onOpen, onRename, onDelete, onSoltar, lang }) {
-  // Solo para pintar el borde mientras tienes algo encima: sin esa señal no
-  // se sabe si vas a soltarlo dentro o al lado.
+  // Only to paint the border while something is over it: without that signal you
+  // can't tell whether you are about to drop it inside or next to it.
   const [encima, setEncima] = useStateHome(false);
   const [pintando, setPintando] = useStateHome(false);
-  // El color tiñe la portada y el icono: así se reconoce cada carpeta de un
-  // vistazo, que es lo que faltaba (todas se veían iguales).
+  // The color tints the cover and the icon: that way each folder is recognized at a
+  // glance, which was what was missing (they all looked the same).
   const tinte = color ? { '--carpeta-color': color } : undefined;
   return (
     <div
@@ -1361,9 +1361,9 @@ function FolderCard({ nombre, cuantos, portadas, color, onColor, onOpen, onRenam
       onDrop={(e)=>{
         e.preventDefault();
         setEncima(false);
-        // Se limpia aqui y no solo en el dragend: al soltar, React quita esa
-        // tarjeta de la lista y el dragend llega cuando su elemento ya no
-        // esta en la pagina, asi que no se ejecuta nunca.
+        // Cleared here and not only in dragend: on drop, React removes that
+        // card from the list and dragend arrives when its element is no longer
+        // on the page, so it never runs.
         document.body.classList.remove('arrastrando-proyecto');
         const id = e.dataTransfer.getData('text/plain');
         if (id && onSoltar) onSoltar(id);
@@ -1385,9 +1385,9 @@ function FolderCard({ nombre, cuantos, portadas, color, onColor, onOpen, onRenam
             onClick={(e)=>{ e.stopPropagation(); onRename && onRename(); }}>
             <span className="material-symbols-rounded">edit</span>
           </button>
-          {/* Quitar la carpeta NO borra nada de dentro: sus proyectos vuelven a
-              quedar sueltos. Por eso no lleva el rojo de los botones que sí
-              destruyen algo. */}
+          {/* Removing the folder deletes NOTHING inside: its projects go back to
+              being loose. That is why it doesn't carry the red of the buttons that do
+              destroy something. */}
           <button className="ms-card-btn" title={window.t('Quitar la carpeta (los proyectos se quedan)', 'Remove the folder (projects stay)')}
             onClick={(e)=>{ e.stopPropagation(); onDelete && onDelete(); }}>
             <span className="material-symbols-rounded">folder_off</span>
@@ -1403,9 +1403,9 @@ function FolderCard({ nombre, cuantos, portadas, color, onColor, onOpen, onRenam
           <span>{cuantos} {cuantos === 1 ? window.t('proyecto', 'project') : window.t('proyectos', 'projects')}</span>
         </div>
       </div>
-      {/* Sobre la tarjeta entera y en una sola fila: la portada y la tarjeta
-          recortan lo que se sale, y en la portada sola el botón de Listo
-          quedaba fuera, así que el clic caía en la tarjeta y la abría. */}
+      {/* Over the whole card and in a single row: the cover and the card
+          clip whatever sticks out, and on the cover alone the Done button
+          ended up outside, so the click landed on the card and opened it. */}
       {pintando && (
         <div className="ms-folder-pintar" onClick={(e)=>e.stopPropagation()} onMouseDown={(e)=>e.stopPropagation()}>
           <div className="ms-folder-pintar-tit">{window.t('Color de la carpeta', 'Folder colour')}</div>
@@ -1424,9 +1424,9 @@ function FolderCard({ nombre, cuantos, portadas, color, onColor, onOpen, onRenam
   );
 }
 
-// Donde se sueltan los proyectos para sacarlos de la carpeta. Se pinta como
-// una tarjeta más porque está en la rejilla de las tarjetas, pero con el borde
-// de puntos que dice "aquí se suelta, esto no se abre".
+// Where projects are dropped to take them out of the folder. It is painted like
+// one more card because it is in the card grid, but with the dotted border
+// that says "drop here, this doesn't open".
 function SacarDeCarpetaCard({ carpeta, lang, onSacar }) {
   const [encima, setEncima] = useStateHome(false);
   return (
@@ -1452,10 +1452,9 @@ function SacarDeCarpetaCard({ carpeta, lang, onSacar }) {
   );
 }
 
-// Elegir carpeta para un proyecto. Ventana y no menú flotante porque la
-// tarjeta puede estar en cualquier parte de la rejilla —y en la vista de lista
-// mide cuarenta píxeles de alto—: un desplegable ahí se sale de la pantalla en
-// la última fila.
+// Choose a folder for a project. A window and not a floating menu because the
+// card can be anywhere in the grid —and in list view it is forty pixels
+// tall—: a dropdown there goes off the screen on the last row.
 function MoverACarpetaModal({ project, carpetas, lang, onClose, onElegir }) {
   const actual = window.carpetaDe(project);
   const [nueva, setNueva] = useStateHome('');
@@ -1481,8 +1480,8 @@ function MoverACarpetaModal({ project, carpetas, lang, onClose, onElegir }) {
           ))}
         </div>
 
-        {/* Crear la carpeta desde aquí mismo: querer meter un proyecto en una
-            carpeta que todavía no existe es justo cuando se crea la primera. */}
+        {/* Create the folder right here: wanting to put a project in a
+            folder that doesn't exist yet is exactly when the first one is created. */}
         <div className="field ms-carpeta-nueva">
           <label>{window.t('O una carpeta nueva', 'Or a new folder')}</label>
           <div className="ms-carpeta-nueva-fila">
@@ -1509,10 +1508,10 @@ function MoverACarpetaModal({ project, carpetas, lang, onClose, onElegir }) {
   );
 }
 
-// Meter en la carpeta proyectos que ya existen, varios de una vez. Hace falta
-// aunque se puedan arrastrar: dentro de una carpeta vacía no hay nada que
-// arrastrar —lo que quieres meter está fuera, en la lista que no estás viendo—
-// y con veinte proyectos, arrastrar de uno en uno es un castigo.
+// Put projects that already exist into the folder, several at once. It is needed
+// even though they can be dragged: inside an empty folder there is nothing to
+// drag —what you want to put in is outside, in the list you aren't looking at—
+// and with twenty projects, dragging one by one is a punishment.
 function AnadirACarpetaModal({ carpeta, projects, lang, onClose, onAnadir }) {
   const fuera = projects.filter(p => !p.deleted && window.carpetaDe(p) !== carpeta);
   const [elegidos, setElegidos] = useStateHome([]);
@@ -1533,8 +1532,8 @@ function AnadirACarpetaModal({ carpeta, projects, lang, onClose, onAnadir }) {
           <p className="ms-carpeta-aviso">{window.t('No queda ningún proyecto fuera de esta carpeta.', 'No projects left outside this folder.')}</p>
         ) : (
           <>
-            {/* El buscador solo aparece cuando hay bastantes: con cuatro
-                proyectos es un campo de más que estorba. */}
+            {/* The search box only appears when there are enough: with four
+                projects it is just an extra field in the way. */}
             {fuera.length > 6 && (
               <div className="field">
                 <input
@@ -1560,8 +1559,8 @@ function AnadirACarpetaModal({ carpeta, projects, lang, onClose, onAnadir }) {
                   <button key={p.id} className={`ms-carpeta-op ${marcado ? 'active' : ''}`} onClick={()=>alterna(p.id)}>
                     <span className="material-symbols-rounded">{marcado ? 'check_box' : 'check_box_outline_blank'}</span>
                     <span className="ms-anadir-nombre">{window.pickLang(p.name, lang)}</span>
-                    {/* Si ya está en otra, se dice: mover no es copiar, y desde
-                        aquí no se ve de dónde sale. */}
+                    {/* If it is already in another one, say so: moving is not copying, and from
+                        here you can't see where it comes from. */}
                     {suya && !marcado && (
                       <span className="ms-anadir-donde">
                         <span className="material-symbols-rounded">folder</span>{suya}
@@ -1592,12 +1591,12 @@ function AnadirACarpetaModal({ carpeta, projects, lang, onClose, onAnadir }) {
   );
 }
 
-// Poner o cambiar el nombre de una carpeta.
+// Set or change a folder's name.
 function NombrarCarpetaModal({ inicial, carpetas, lang, onClose, onGuardar }) {
   const [nombre, setNombre] = useStateHome(inicial || '');
   const limpio = nombre.trim();
-  // Dos carpetas con el mismo nombre serían la misma carpeta —el nombre ES la
-  // carpeta—, así que se avisa antes de dejar guardar.
+  // Two folders with the same name would be the same folder —the name IS the
+  // folder—, so the user is warned before saving is allowed.
   const repetido = !!limpio && limpio.toLowerCase() !== String(inicial || '').toLowerCase()
     && carpetas.some(c => c.toLowerCase() === limpio.toLowerCase());
   const guarda = () => { if (limpio && !repetido) { onGuardar(limpio); onClose(); } };
@@ -1634,10 +1633,10 @@ function NombrarCarpetaModal({ inicial, carpetas, lang, onClose, onGuardar }) {
 
 function NewProjectCard({ label, onClick, lang }) {
   return (
-    // `position: relative` como en las tarjetas de proyecto de verdad, que lo
-    // llevan puesto. Era la única que no, y esa asimetría es la que dejaba
-    // suelta la textura de su portada: sin un antepasado colocado, lo que
-    // debía cubrir 84x60 píxeles se estiraba por toda el área de proyectos.
+    // `position: relative` as on the real project cards, which have it
+    // set. This was the only one without it, and that asymmetry is what left its
+    // cover texture loose: without a positioned ancestor, what
+    // should have covered 84x60 pixels stretched across the whole projects area.
     <div className="ms-project-card ms-new-project-card" onClick={onClick} style={{ position: 'relative' }}>
       <div className="ms-project-cover ms-new-cover">
         <div className="ms-new-plus">
@@ -1710,13 +1709,13 @@ function NewProjectModal({ lang, onClose, onCreate }) {
 }
 
 function RenameProjectModal({ project, lang, onClose, onSave, onTogglePublic, userProfile, canvases, theme }) {
-  // Exportar todo el proyecto en un PDF (src/ExportaProyecto.jsx).
+  // Export the whole project as a PDF (src/ExportaProyecto.jsx).
   const [exportando, setExportando] = useStateHome(false);
   const [name, setName]     = useStateHome(window.pickLang(project.name, lang));
   const [emoji, setEmoji]   = useStateHome(project.emoji || EMOJI_PRESETS[0]);
   const [cover, setCover]   = useStateHome(project.cover || COVER_PRESETS[0]);
-  // Derivado del proyecto real: poner Online es asíncrono (sube a Drive primero),
-  // así que un estado local aquí se quedaba desfasado y mostraba "Offline" a proyectos online
+  // Derived from the real project: setting Online is asynchronous (it uploads to Drive first),
+  // so local state here went out of sync and showed "Offline" for online projects
   const isPublic = !!project.isPublic;
 
   const submit = () => {
@@ -1807,7 +1806,7 @@ function RenameProjectModal({ project, lang, onClose, onSave, onTogglePublic, us
           </div>
         </div>
 
-        {/* Exportar el proyecto: una página de PDF por tablero. */}
+        {/* Export the project: one PDF page per board. */}
         {window.ModalExportaProyecto && canvases && canvases[project.id] && (
           <button type="button" className="btn btn-ghost exporta-proyecto-abre" style={{ marginTop: '16px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }} onClick={() => setExportando(true)}>
             <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>picture_as_pdf</span>

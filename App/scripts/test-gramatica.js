@@ -1,7 +1,7 @@
-// Las reglas de gramática.  node scripts/test-gramatica.js
+// The grammar rules.  node scripts/test-gramatica.js
 //
-// Cada error típico tiene que salir, y cada frase BIEN escrita no puede
-// subrayarse: eso es lo que más molestaría.
+// Every typical error has to be caught, and a correctly written sentence must
+// not be underlined: that is what would annoy the most.
 const path = require('path');
 const G = require(path.join(__dirname, '..', 'src', 'gramatica.js'));
 

@@ -1,9 +1,9 @@
-// Lo que corre DENTRO del Node de Electron (ver empaqueta.js). No lanzar a
-// mano: node scripts/empaqueta.js <nombre> <salida>.
+// What runs INSIDE Electron's Node (see empaqueta.js). Don't launch by hand:
+// node scripts/empaqueta.js <name> <output>.
 //
-// process.noAsar: el fs de Electron abre los .asar como si fueran carpetas, y
-// el empaquetador falla con «Invalid package …default_app.asar» al copiar la
-// plantilla de Electron.
+// process.noAsar: Electron's fs opens .asar files as if they were folders, and
+// the packager fails with «Invalid package …default_app.asar» when copying the
+// Electron template.
 process.noAsar = true;
 const path = require('path');
 const APP = path.join(__dirname, '..');
@@ -19,10 +19,10 @@ packager({
   out: salida,
   overwrite: true,
   icon: path.join(APP, 'Icon', plataforma === 'linux' ? 'Icon.png' : 'Icon.ico'),
-  // dist/ (lo compilado) e instalador/ (el texto de su licencia) no van dentro.
+  // dist/ (what's compiled) and instalador/ (its license text) don't go inside.
   ignore: [/^\/dist($|\/)/, /^\/instalador($|\/)/],
   electronVersion: require(path.join(APP, 'node_modules', 'electron', 'package.json')).version,
-  // Con la copia ya hecha y antes de cerrarla: el código, traducido.
+  // With the copy already made and before closing it: the code, translated.
   afterCopy: [(carpeta, version, plataforma, arquitectura, listo) => {
     try {
       const h = precompila(carpeta);

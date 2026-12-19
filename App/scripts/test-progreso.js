@@ -1,4 +1,4 @@
-// Que el nodo de progreso cuente bien.  node scripts/test-progreso.js
+// That the progress node counts correctly.  node scripts/test-progreso.js
 const P = require('../src/progreso-logica.js');
 
 let fallos = 0;
@@ -8,17 +8,17 @@ const check = (nombre, ok, extra) => {
 };
 const fila = (texto, hecha, indent) => ({ id: texto, text: { es: texto, en: texto }, done: !!hecha, indent: indent || 0 });
 
-// ── Una lista ──
+// ── A list ──
 check('cuenta hechas y total', JSON.stringify(P.cuentaLista([fila('a', 1), fila('b'), fila('c', 1)])) === JSON.stringify({ hechas: 2, total: 3 }));
 check('una fila vacía no es una tarea', P.cuentaLista([fila('a', 1), { id: 'v', text: { es: '', en: '' }, done: false }]).total === 1);
 check('ni la que solo tiene etiquetas vacías', P.cuentaLista([{ id: 'v', text: { es: '<p><br></p>' }, done: false }]).total === 0);
-// Una tarea con dos subtareas: cuentan las dos de abajo, no la de arriba.
+// A task with two subtasks: the two below count, not the one above.
 const conHijas = [fila('padre', 0, 0), fila('hija 1', 1, 1), fila('hija 2', 0, 1), fila('suelta', 1, 0)];
 const c = P.cuentaLista(conHijas);
 check('una tarea con subtareas no se cuenta dos veces', c.total === 3 && c.hechas === 2, JSON.stringify(c));
 check('sin filas, nada', P.cuentaLista(undefined).total === 0);
 
-// ── Un proyecto con tableros dentro ──
+// ── A project with boards inside ──
 const lienzos = {
   raiz: { items: [
     { id: 'l1', type: 'todo', items: [fila('a', 1), fila('b')] },
@@ -45,7 +45,7 @@ check('el porcentaje redondeado', todo.porcentaje === 57, String(todo.porcentaje
 const tablero = P.cuenta(lienzos, 'tablero');
 check('un tablero cuenta lo suyo y lo de dentro', tablero.total === 3 && tablero.hechas === 2, JSON.stringify(tablero));
 check('sin tareas, 0 % y no NaN', P.cuenta({ v: { items: [] } }, 'v').porcentaje === 0);
-// Un tablero que se contiene a sí mismo (de una copia rara) no cuelga nada.
+// A board that contains itself (from a strange copy) hangs nothing.
 check('un tablero que se apunta a sí mismo no da vueltas para siempre',
   P.cuenta({ a: { items: [{ id: 'b', type: 'board', canvasId: 'a' }, { id: 'l', type: 'todo', items: [fila('x', 1)] }] } }, 'a').total === 1);
 

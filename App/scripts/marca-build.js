@@ -1,22 +1,22 @@
 // =====================================================
-// Oddinote — el marcador de caché y la versión, puestos por el propio build
+// Oddinote — the cache marker and the version, set by the build itself
 //
-//   node scripts/marca-build.js            sube el número de build (lo hacen
-//                                          solos build:pre y build:exe)
-//   node scripts/marca-build.js --mira     solo dice cómo está
+//   node scripts/marca-build.js            bumps the build number (build:pre
+//                                          and build:exe do it on their own)
+//   node scripts/marca-build.js --mira     only reports the state
 //
-// Antes, cada compilación exigía subir a mano ?v=NNN en las 37 etiquetas de
-// index.html y window.ODINOTE_BUILD en app.jsx. Olvidarlo no daba ningún
-// error: se servía la versión guardada en caché y parecía que el cambio no se
-// había hecho, y se perdieron ratos buscando fallos que no existían.
+// Before, every build required manually bumping ?v=NNN in the 37 tags of
+// index.html and window.ODINOTE_BUILD in app.jsx. Forgetting it gave no
+// error: the cached version was served and it looked like the change hadn't
+// been made, and time was lost chasing bugs that didn't exist.
 //
-// Y la versión estaba escrita dos veces (package.json y CURRENT_VERSION en
-// app.jsx); cuando no coincidían, la campana de actualización se quedaba
-// encendida para siempre. Ahora la versión vive SOLO en package.json: este
-// script la copia a ODINOTE_BUILD ("1.2.0-212") y app.jsx la lee de ahí.
+// And the version was written twice (package.json and CURRENT_VERSION in
+// app.jsx); when they didn't match, the update bell stayed lit forever. Now
+// the version lives ONLY in package.json: this script copies it to
+// ODINOTE_BUILD ("1.2.0-212") and app.jsx reads it from there.
 //
-// Los archivos son CRLF: solo se cambian trozos dentro de una línea, así que
-// los finales de línea no se tocan.
+// The files are CRLF: only pieces inside a line are changed, so line
+// endings are left alone.
 // =====================================================
 
 const fs = require('fs');
@@ -30,7 +30,7 @@ const RUTA_PKG = path.join(APP, 'package.json');
 const RE_BUILD = /window\.ODINOTE_BUILD = '([^']*)';/;
 const RE_V = /\?v=(\d+)\b/g;
 
-// Cómo está todo ahora mismo. Sin escribir nada.
+// How everything stands right now. Writes nothing.
 function lee() {
   const index = fs.readFileSync(RUTA_INDEX, 'utf8');
   const app = fs.readFileSync(RUTA_APP, 'utf8');
@@ -49,7 +49,7 @@ function lee() {
   };
 }
 
-// Lo que no cuadra, en palabras. Vacío si está todo bien.
+// What doesn't add up, in words. Empty if everything is fine.
 function problemas(e) {
   const p = [];
   if (!e.marca) p.push('app.jsx no tiene window.ODINOTE_BUILD');
@@ -66,8 +66,8 @@ function problemas(e) {
   return p;
 }
 
-// El siguiente número: uno más que el mayor que haya, para no repetir nunca
-// uno ya servido aunque los archivos estuvieran descuadrados.
+// The next number: one more than the highest there is, so a number already
+// served is never repeated even if the files were out of step.
 function sube() {
   const e = lee();
   const n = Math.max(e.numero || 0, ...e.vs, 0) + 1;

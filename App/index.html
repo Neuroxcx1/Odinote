@@ -2,11 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- Dónde va la barra de nodos (Ajustes): antes de pintar nada, para que no
-         salga un instante arriba y luego salte a su sitio. Ver styles.css. -->
+    <!-- Where the node bar goes (Settings): before painting anything, so it does
+         not show up at the top for an instant and then jump to its place. See styles.css. -->
     <script>
-      // Dentro de una función: un var suelto aquí sería global, y un const del
-      // mismo nombre en cualquier .jsx dejaría la app en blanco.
+      // Inside a function: a loose var here would be global, and a const with the
+      // same name in any .jsx would leave the app blank.
       (function () {
         try {
           var sitio = localStorage.getItem('odinote.barra_nodos');
@@ -14,13 +14,13 @@
         } catch (e) {}
       })();
     </script>
-    <!-- NO poner maximum-scale ni user-scalable=no: el navegador móvil sigue
-         acercándose por su cuenta al enfocar un texto pequeño, pero entonces
-         el usuario ya no puede alejarse y se queda atrapado. El zoom de
-         pellizco del lienzo lo resolvemos cancelando el gesto en Canvas.jsx, y
-         el zoom por doble toque con `touch-action: manipulation`.
-         viewport-fit=cover habilita env(safe-area-inset-*) en móviles con
-         muesca, que usamos para no meter botones bajo la barra del sistema. -->
+    <!-- DO NOT set maximum-scale or user-scalable=no: the mobile browser still
+         zooms in by itself when focusing small text, but then the user can no
+         longer zoom out and gets trapped. The canvas pinch zoom is handled by
+         cancelling the gesture in Canvas.jsx, and double-tap zoom with
+         `touch-action: manipulation`. viewport-fit=cover enables
+         env(safe-area-inset-*) on notched phones, which we use to avoid
+         putting buttons under the system bar. -->
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
@@ -33,70 +33,68 @@
     <link rel="icon" type="image/png" href="./Icon/Icon.png" />
     <link rel="stylesheet" href="./lib/fonts.css" />
     <link rel="stylesheet" href="./lib/github.min.css" />
-    <link rel="stylesheet" href="./src/styles.css?v=266" />
+    <link rel="stylesheet" href="./src/styles.css?v=267" />
     
     <!-- Google Analytics (GA4).
-         Se envía a DOS propiedades a propósito:
-          · G-2HTKF0DZCW — la propiedad GA4 creada a mano.
-          · G-YT66TPQGQE — el flujo que Firebase creó junto al proyecto (es el
-            measurementId de firebaseConfig). La tarjeta "Estadísticas" de la
-            consola de Firebase lee SOLO este segundo flujo: como la app nunca
-            le enviaba nada, el panel salía vacío aunque hubiera visitas.
+         It is sent to TWO properties on purpose:
+          · G-2HTKF0DZCW — the GA4 property created by hand.
+          · G-YT66TPQGQE — the stream Firebase created along with the project (it
+            is the measurementId of firebaseConfig). The "Statistics" card in the
+            Firebase console reads ONLY this second stream: since the app never
+            sent anything to it, the panel came out empty even with visits.
 
-         Escritorio y web se contaban juntos y no había forma de separarlos: la
-         aplicación de escritorio sirve esta misma página desde un servidor
-         local, así que para Analytics era una visita web más. Ahora cada visita
-         dice de dónde viene.
+         Desktop and web were counted together and could not be told apart: the
+         desktop application serves this same page from a local server, so for
+         Analytics it was just one more web visit. Now each visit says where it
+         comes from.
 
-         Y quien ejecute el código en su propio equipo (o un clon del
-         repositorio) no envía NADA: el identificador está a la vista de
-         cualquiera porque viaja dentro de esta página, así que lo que evita que
-         ensucie las cuentas es no dispararlo fuera de las dos versiones
-         oficiales. -->
+         And whoever runs the code on their own machine (or a clone of the
+         repository) sends NOTHING: the identifier is visible to everyone because
+         it travels inside this page, so what keeps it from polluting the accounts
+         is not firing it outside the two official versions. -->
     <script>
       window.ODINOTE_PLATFORM = (function () {
-        // El puente de Electron solo existe dentro del programa de escritorio.
+        // The Electron bridge only exists inside the desktop program.
         if (window.electronAPI) return 'desktop';
         //
-        // Las DOS direcciones oficiales, y esto no es por si acaso:
+        // The TWO official addresses, and this is not just in case:
         //
-        //   · neuroxcx1.github.io  — donde vive de verdad la aplicación web.
-        //     El botón "Pruébalo en tu navegador" de la página de promoción
-        //     lleva a neuroxcx1.github.io/Odinote/App/index.html.
-        //   · odinote-web.vercel.app — la página de promoción, por si algún
-        //     día se sirve la aplicación también desde ahí.
+        //   · neuroxcx1.github.io  — where the web application really lives.
+        //     The "Try it in your browser" button on the promotion page
+        //     leads to neuroxcx1.github.io/Odinote/App/index.html.
+        //   · odinote-web.vercel.app — the promotion page, in case the
+        //     application is also served from there someday.
         //
-        // Aquí faltaba la primera, que es la que usa todo el mundo, así que la
-        // versión web caía en 'dev' y no enviaba absolutamente nada. En los
-        // informes salía como si nadie usara Odinote en el navegador: todos los
-        // eventos propios eran de escritorio y ni un solo app_abierta_web.
+        // The first one was missing here, and it is the one everybody uses, so
+        // the web version fell into 'dev' and sent absolutely nothing. In the
+        // reports it looked as if nobody used Odinote in the browser: all our
+        // own events were from desktop and there was not a single app_abierta_web.
         var h = (location.hostname || '').toLowerCase();
         if (h === 'neuroxcx1.github.io' || h === 'odinote-web.vercel.app') return 'web';
-        return 'dev';   // localhost, un fork, o el servidor de pruebas
+        return 'dev';   // localhost, a fork, or the test server
       })();
 
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
 
-      // Google Consent Mode, ANTES de cargar gtag.js y de cualquier 'config'.
+      // Google Consent Mode, BEFORE loading gtag.js and any 'config'.
       //
-      // En la UE/EEE, el Reino Unido y Suiza la ley (art. 5.3 de la Directiva
-      // ePrivacy y sus copias en GB y CH) pide un consentimiento previo para
-      // GUARDAR o LEER algo en el equipo, y la analítica no está exenta. El
-      // autor no quiere ni interruptor ni aviso grande, así que allí no se
-      // guarda nada: con analytics_storage 'denied' Google no pone la cookie
-      // _ga ni guarda ningún identificador, y solo recibe avisos sueltos sin
-      // cookie (Google decide el país por la IP de cada visita).
-      // No vale «client_storage: 'none'»: eso era de Universal Analytics y en
-      // GA4 no está documentado; lo que funciona en GA4 es esto.
+      // In the EU/EEA, the United Kingdom and Switzerland the law (art. 5.3 of the
+      // ePrivacy Directive and its UK and CH counterparts) requires prior consent
+      // to STORE or READ anything on the device, and analytics is not exempt.
+      // The author wants neither a switch nor a big notice, so nothing is stored
+      // there: with analytics_storage 'denied' Google sets no _ga cookie and
+      // stores no identifier, and only receives loose pings without a cookie
+      // (Google determines the country from each visit's IP).
+      // «client_storage: 'none'» does not work: that was from Universal Analytics
+      // and is not documented in GA4; what works in GA4 is this.
       //
-      // Los anuncios se niegan en TODO el mundo: Oddinote no tiene anuncios ni
-      // remarketing, así que no hay por qué mandar ninguna señal para anuncios.
-      // Google aplica la regla de la región cuando el país coincide y la
-      // general en el resto. Los códigos son ISO 3166-1:
-      // los 27 de la UE, Islandia, Liechtenstein y Noruega (EEE), las regiones
-      // de la UE que tienen código propio (Åland, Guayana Francesa, Guadalupe,
-      // Martinica, Reunión, Mayotte, San Martín), Reino Unido y Suiza.
+      // Ads are denied WORLDWIDE: Oddinote has no ads or remarketing, so there is
+      // no reason to send any ad signal. Google applies the region rule when the
+      // country matches and the general one elsewhere. The codes are ISO 3166-1:
+      // the 27 of the EU, Iceland, Liechtenstein and Norway (EEA), the EU regions
+      // that have their own code (Åland, French Guiana, Guadeloupe, Martinique,
+      // Réunion, Mayotte, Saint Martin), the United Kingdom and Switzerland.
       var _gaRegionSinGuardar = [
         'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR',
         'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK',
@@ -118,8 +116,8 @@
         ad_user_data: 'denied',
         ad_personalization: 'denied'
       });
-      // Con ad_storage negado, que tampoco viajen los identificadores de clic
-      // de anuncios en las URL.
+      // With ad_storage denied, ad click identifiers do not travel in the URLs
+      // either.
       gtag('set', 'ads_data_redaction', true);
 
       if (window.ODINOTE_PLATFORM !== 'dev') {
@@ -129,26 +127,25 @@
         document.head.appendChild(_gaTag);
 
         gtag('js', new Date());
-        // Propiedad de usuario: es lo que permite separar escritorio de web en
-        // los informes (hay que darla de alta como dimensión personalizada en
-        // GA4 con el nombre odi_platform para que aparezca en los paneles).
+        // User property: it is what allows telling desktop from web apart in the
+        // reports (it has to be registered as a custom dimension in GA4 with the
+        // name odi_platform for it to show up in the panels).
         gtag('set', 'user_properties', { odi_platform: window.ODINOTE_PLATFORM });
-        // Título y dirección FIJOS. gtag manda por su cuenta document.title y
-        // la URL entera, y en la página de un enlace para ver el título pasa a
-        // ser «<nombre del proyecto> · Oddinote» y la dirección lleva
-        // #ver=<id>, que es la LLAVE del enlace (quien la tenga lee la copia).
-        // La política promete no mandar nunca nombres de proyectos ni nada
-        // escrito por el usuario. Se fijan con 'set' (para todos los eventos
-        // que vengan después) y otra vez en cada 'config'; analytics.js los
-        // repite en cada evento por si acaso.
+        // FIXED title and address. gtag sends document.title and the whole URL by
+        // itself, and on the page of a view-only link the title becomes
+        // «<project name> · Oddinote» and the address carries #ver=<id>, which is
+        // the link's KEY (whoever has it reads the copy). The policy promises to
+        // never send project names or anything typed by the user. They are fixed
+        // with 'set' (for all events that come after) and again on every
+        // 'config'; analytics.js repeats them on every event just in case.
         var _gaPagina = {
           page_title: 'Oddinote',
           page_location: location.origin + location.pathname
         };
         gtag('set', _gaPagina);
-        // Signals y personalización de anuncios apagados también desde aquí,
-        // aunque no estén encendidos en la consola: así no dependen de que
-        // alguien los encienda allí sin pensarlo.
+        // Signals and ad personalization turned off from here too, even if they are
+        // not enabled in the console: that way they do not depend on someone
+        // turning them on there without thinking.
         var _gaCfg = {
           odi_platform: window.ODINOTE_PLATFORM,
           page_title: _gaPagina.page_title,
@@ -163,8 +160,8 @@
       }
     </script>
 
-    <!-- Pantalla de carga: CSS puro, se muestra al instante (antes de que Babel
-         transpile los .jsx) y evita el destello blanco. La quita __hideSplash. -->
+    <!-- Loading screen: pure CSS, shown instantly (before Babel transpiles the
+         .jsx files) and avoids the white flash. __hideSplash removes it. -->
     <style>
       #odi-splash {
         position: fixed; inset: 0; z-index: 999999;
@@ -212,7 +209,7 @@
         0%, 100% { transform: translateY(0); opacity: 0.4; }
         50% { transform: translateY(-6px); opacity: 1; }
       }
-      /* Triángulos flotantes de marca */
+      /* Floating brand triangles */
       #odi-splash .odi-tri {
         position: absolute; width: 0; height: 0; opacity: 0.5;
         animation: odi-tri-float 7s ease-in-out infinite;
@@ -238,17 +235,17 @@
       <div class="odi-dots"><i></i><i></i><i></i></div>
     </div>
     <script>
-      // Aplicar tema guardado al splash para que no haya destello claro→oscuro
+      // Apply the saved theme to the splash so there is no light→dark flash
       try {
         if (localStorage.getItem('odinote.theme') === 'dark') {
           document.getElementById('odi-splash').classList.add('odi-dark');
         }
       } catch (e) {}
-      // La app llama a esto cuando terminó de montar; respeta un mínimo visible
+      // The app calls this when it finished mounting; it respects a visible minimum
       window.__odiSplashStart = Date.now();
-      // Librerías pesadas que solo usan unos pocos botones (abrir un Word o un
-      // Excel en el nodo de archivo, bajar un documento en PDF): se cargan la
-      // primera vez que se piden y no al arrancar. Devuelve una promesa.
+      // Heavy libraries that only a few buttons use (opening a Word or Excel file
+      // in the file node, downloading a document as PDF): they load the first
+      // time they are requested and not at startup. Returns a promise.
       window.odiLib = (function () {
         var rutas = { mammoth: './lib/mammoth.browser.min.js', xlsx: './lib/xlsx.full.min.js', html2pdf: './lib/html2pdf.bundle.min.js' };
         var hechas = {};
@@ -269,13 +266,13 @@
         var el = document.getElementById('odi-splash');
         if (!el) return;
         var elapsed = Date.now() - (window.__odiSplashStart || 0);
-        var wait = Math.max(0, 250 - elapsed); // un mínimo corto para que no parpadee (era 0,9 s: con el arranque rápido, la espera la ponía la pantalla de carga)
+        var wait = Math.max(0, 250 - elapsed); // a short minimum so it does not flicker (it was 0.9 s: with the fast startup, the wait was set by the loading screen)
         setTimeout(function () {
           el.style.opacity = '0';
           setTimeout(function () { el.remove(); }, 300);
         }, wait);
       };
-      // Respaldo: si algo impidiera que la app llame a __hideSplash, quitarlo a los 12s
+      // Fallback: if something kept the app from calling __hideSplash, remove it after 12s
       setTimeout(function () {
         var el = document.getElementById('odi-splash');
         if (el) { el.style.opacity = '0'; setTimeout(function () { el.remove(); }, 600); }
@@ -286,96 +283,96 @@
 
     <script src="./lib/react.production.min.js"></script>
     <script src="./lib/react-dom.production.min.js"></script>
-    <!-- Los iconos: tiene que ir justo detrás de React y antes de cualquier .jsx,
-         porque cambia React.createElement para pintar cada icono con su dibujo. -->
-    <script src="./src/iconos/iconos.js?v=266"></script>
+    <!-- The icons: must go right after React and before any .jsx, because it
+         changes React.createElement to draw each icon with its drawing. -->
+    <script src="./src/iconos/iconos.js?v=267"></script>
     <script src="./lib/babel.min.js"></script>
     <script src="./lib/highlight.min.js"></script>
-    <!-- Word, Excel y PDF (2,4 MB entre las tres) ya no van aquí: casi nadie
-         abre un .docx al arrancar y se traducían en cada apertura. Las pide
-         window.odiLib la primera vez que hacen falta (ver más arriba). -->
+    <!-- Word, Excel and PDF (2.4 MB between the three) no longer go here: almost
+         nobody opens a .docx at startup and they were transpiled on every
+         launch. window.odiLib requests them the first time they are needed (see above). -->
 
-    <!-- Firebase (10.8.0) va DENTRO, no de gstatic.com: era una espera a
-         internet en cada arranque, antes de pintar nada (y sin red, hasta que
-         fallara). Es la misma copia que ya llevaba el APK. -->
+    <!-- Firebase (10.8.0) goes INSIDE, not from gstatic.com: it was a wait on the
+         internet at every startup, before painting anything (and without a
+         network, until it failed). It is the same copy the APK already carried. -->
     <script src="./lib/firebase/firebase-app-compat.js"></script>
     <script src="./lib/firebase/firebase-firestore-compat.js"></script>
     <script src="./lib/firebase/firebase-auth-compat.js"></script>
 
-    <!-- Antes que nada: marca <html data-mobile/data-touch> (de lo que cuelga
-         todo el CSS responsive) y traduce gestos táctiles a eventos de ratón. -->
-    <script src="./boveda.js?v=266"></script>
-    <script src="./src/touch.js?v=266"></script>
-    <script src="./src/search.js?v=266"></script>
-    <script src="./src/links.js?v=266"></script>
-    <script src="./src/graph.js?v=266"></script>
-    <script src="./src/drive.js?v=266"></script>
-    <script src="./src/draw.js?v=266"></script>
-    <script src="./src/analytics.js?v=266"></script>
-    <script src="./src/sync.js?v=266"></script>
-    <script src="./src/nube.js?v=266"></script>
-    <script src="./src/vista.js?v=266"></script>
-    <script src="./src/realtime.js?v=266"></script>
-    <script src="./src/patrocinio.js?v=266"></script>
-    <script src="./src/cursor.js?v=266"></script>
-    <script src="./src/calendario-logica.js?v=266"></script>
-    <script src="./src/flecha-recta.js?v=266"></script>
-    <script src="./src/alineacion.js?v=266"></script>
-    <script src="./src/corrector.js?v=266"></script>
-    <script src="./src/gramatica.js?v=266"></script>
-    <script src="./src/escritura.js?v=266"></script>
-    <script src="./src/exporta.js?v=266"></script>
-    <script src="./src/drive-fallos.js?v=266"></script>
-    <script src="./src/google-movil.js?v=266"></script>
-    <script src="./src/progreso-logica.js?v=266"></script>
-    <script src="./src/plantillas.js?v=266"></script>
-    <script src="./src/color-logica.js?v=266"></script>
-    <script src="./src/ejecuta-codigo.js?v=266"></script>
-    <script src="./src/galeria-miniaturas.js?v=266"></script>
-    <script src="./src/cuadricula.js?v=266"></script>
-    <script src="./src/recorte-logica.js?v=266"></script>
-    <script src="./src/actualizacion-logica.js?v=266"></script>
-    <script src="./src/incrustados.js?v=266"></script>
-    <script src="./src/markdown.js?v=266"></script>
-    <!-- Los otros nueve idiomas: ver src/idiomas/traduce.js -->
-    <script src="./src/idiomas/traduce.js?v=266"></script>
-    <script src="./src/idiomas/frases.js?v=266"></script>
-    <script src="./src/idiomas/fr.js?v=266"></script>
-    <script src="./src/idiomas/de.js?v=266"></script>
-    <script src="./src/idiomas/it.js?v=266"></script>
-    <script src="./src/idiomas/pt.js?v=266"></script>
-    <script src="./src/idiomas/zh.js?v=266"></script>
-    <script src="./src/idiomas/ja.js?v=266"></script>
-    <script src="./src/idiomas/ko.js?v=266"></script>
-    <script src="./src/idiomas/ar.js?v=266"></script>
-    <script src="./src/idiomas/ru.js?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/data.js?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/items.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/Connector.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/ColorPicker.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/Calendario.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/Carpeta.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/Ruleta.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/Galeria.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/Progreso.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/Ventana.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/Corona.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/Topbar.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/ContextSidebar.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/TextFormatSidebar.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/DocModal.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/SearchPalette.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/GraphView.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/Home.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/DrawOverlay.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/Minimapa.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/PanelDividido.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/VisorPdf.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/ExportaProyecto.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/Reproductor.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/Etiquetas.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/EnlaceServicio.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/Canvas.jsx?v=266"></script>
-    <script type="text/babel" data-presets="react" src="./src/app.jsx?v=266"></script>
+    <!-- Before anything else: sets <html data-mobile/data-touch> (which all the
+         responsive CSS hangs from) and translates touch gestures into mouse events. -->
+    <script src="./boveda.js?v=267"></script>
+    <script src="./src/touch.js?v=267"></script>
+    <script src="./src/search.js?v=267"></script>
+    <script src="./src/links.js?v=267"></script>
+    <script src="./src/graph.js?v=267"></script>
+    <script src="./src/drive.js?v=267"></script>
+    <script src="./src/draw.js?v=267"></script>
+    <script src="./src/analytics.js?v=267"></script>
+    <script src="./src/sync.js?v=267"></script>
+    <script src="./src/nube.js?v=267"></script>
+    <script src="./src/vista.js?v=267"></script>
+    <script src="./src/realtime.js?v=267"></script>
+    <script src="./src/patrocinio.js?v=267"></script>
+    <script src="./src/cursor.js?v=267"></script>
+    <script src="./src/calendario-logica.js?v=267"></script>
+    <script src="./src/flecha-recta.js?v=267"></script>
+    <script src="./src/alineacion.js?v=267"></script>
+    <script src="./src/corrector.js?v=267"></script>
+    <script src="./src/gramatica.js?v=267"></script>
+    <script src="./src/escritura.js?v=267"></script>
+    <script src="./src/exporta.js?v=267"></script>
+    <script src="./src/drive-fallos.js?v=267"></script>
+    <script src="./src/google-movil.js?v=267"></script>
+    <script src="./src/progreso-logica.js?v=267"></script>
+    <script src="./src/plantillas.js?v=267"></script>
+    <script src="./src/color-logica.js?v=267"></script>
+    <script src="./src/ejecuta-codigo.js?v=267"></script>
+    <script src="./src/galeria-miniaturas.js?v=267"></script>
+    <script src="./src/cuadricula.js?v=267"></script>
+    <script src="./src/recorte-logica.js?v=267"></script>
+    <script src="./src/actualizacion-logica.js?v=267"></script>
+    <script src="./src/incrustados.js?v=267"></script>
+    <script src="./src/markdown.js?v=267"></script>
+    <!-- The other nine languages: see src/idiomas/traduce.js -->
+    <script src="./src/idiomas/traduce.js?v=267"></script>
+    <script src="./src/idiomas/frases.js?v=267"></script>
+    <script src="./src/idiomas/fr.js?v=267"></script>
+    <script src="./src/idiomas/de.js?v=267"></script>
+    <script src="./src/idiomas/it.js?v=267"></script>
+    <script src="./src/idiomas/pt.js?v=267"></script>
+    <script src="./src/idiomas/zh.js?v=267"></script>
+    <script src="./src/idiomas/ja.js?v=267"></script>
+    <script src="./src/idiomas/ko.js?v=267"></script>
+    <script src="./src/idiomas/ar.js?v=267"></script>
+    <script src="./src/idiomas/ru.js?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/data.js?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/items.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/Connector.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/ColorPicker.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/Calendario.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/Carpeta.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/Ruleta.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/Galeria.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/Progreso.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/Ventana.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/Corona.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/Topbar.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/ContextSidebar.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/TextFormatSidebar.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/DocModal.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/SearchPalette.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/GraphView.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/Home.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/DrawOverlay.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/Minimapa.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/PanelDividido.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/VisorPdf.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/ExportaProyecto.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/Reproductor.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/Etiquetas.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/EnlaceServicio.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/Canvas.jsx?v=267"></script>
+    <script type="text/babel" data-presets="react" src="./src/app.jsx?v=267"></script>
   </body>
 </html>

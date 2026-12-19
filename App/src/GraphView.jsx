@@ -1,27 +1,27 @@
 // =====================================================
-// Odinote — vista de conexiones
+// Odinote — connections view
 //
-// Dibuja la red del proyecto a pantalla completa: cada nodo es un cuerpo con
-// halo y cada relación una línea. El tamaño y el brillo crecen con el número
-// de conexiones, así los nodos de los que cuelga todo se ven de un vistazo.
+// It draws the project's network at full screen: each node is a body with
+// a halo and each relation a line. Size and glow grow with the number
+// of connections, so the nodes everything hangs from are visible at a glance.
 //
-// La simulación corre EN VIVO (no se calcula y ya): la red se abre encogida y
-// se despliega sola, que es lo que hace legible un grafo — ves cómo se separan
-// los grupos. Se puede acercar con la rueda y arrastrar para moverse.
+// The simulation runs LIVE (it isn't computed once and done): the network opens shrunk
+// and unfolds on its own, which is what makes a graph readable — you see how
+// the groups separate. You can zoom with the wheel and drag to move around.
 //
-// No es solo decorativa: al pulsar un cuerpo se va a ese nodo.
+// It isn't just decorative: pressing a body goes to that node.
 //
-// Qué se conecta con qué vive en src/graph.js, probado aparte con Node.
+// What connects to what lives in src/graph.js, tested separately with Node.
 // =====================================================
 
-// Un color por capa de anidamiento, del más superficial al más enterrado.
+// One color per nesting layer, from the most superficial to the most buried.
 //
-// El orden no es el del arcoíris a propósito. Puestos en escala, el ámbar y el
-// amarillo de las capas 1 y 2 quedaban casi iguales sobre el fondo oscuro y no
-// se distinguía una de otra. Lo que importa aquí no es que la escala sea bonita
-// sino que dos capas SEGUIDAS no se parezcan, así que el morado sube al puesto
-// 2 y el amarillo baja al final. A partir de la séptima se repiten: a esa
-// profundidad ya nadie va contando.
+// The order is not the rainbow's on purpose. Laid out on a scale, the amber and the
+// yellow of layers 1 and 2 ended up almost the same on the dark background and you
+// couldn't tell one from the other. What matters here isn't that the scale is pretty
+// but that two CONSECUTIVE layers don't look alike, so purple moves up to
+// position 2 and yellow drops to the end. From the seventh they repeat: at that
+// depth nobody is counting anymore.
 const CAPAS = ['#FF6B5E', '#F5A65B', '#B49BEA', '#8FD17A', '#4FC7C0', '#6FA8F5', '#EFD05C'];
 const NOMBRES_CAPA = (d) => (d === 0 ? window.t('raíz', 'root') : window.t('capa ' + d, 'layer ' + d));
 
@@ -33,17 +33,17 @@ function GraphView({ open, onClose, projects, canvases, projectId, lang, onGoTo 
   const boxRef = React.useRef(null);
   const posRef = React.useRef([]);
   const rafRef = React.useRef(null);
-  const dragRef = React.useRef(null);      // arrastre del lienzo (paneo)
-  const nodeDragRef = React.useRef(null);  // arrastre de un nodo concreto
-  const pointerRef = React.useRef(null);   // dónde está el ratón, en coords del grafo
-  const hoverRef = React.useRef(null);     // nodo señalado (lo lee el bucle sin re-render)
+  const dragRef = React.useRef(null);      // canvas drag (panning)
+  const nodeDragRef = React.useRef(null);  // drag of a specific node
+  const pointerRef = React.useRef(null);   // where the mouse is, in graph coords
+  const hoverRef = React.useRef(null);     // highlighted node (read by the loop without a re-render)
   const camRef = React.useRef({ x: 0, y: 0, k: 1 });
   const sizeRef = React.useRef({ w: 1200, h: 800 });
 
   camRef.current = cam;
   hoverRef.current = hover;
 
-  // Pantalla → coordenadas del grafo (deshaciendo el zoom y el desplazamiento)
+  // Screen → graph coordinates (undoing the zoom and the offset)
   const aGrafo = (clientX, clientY) => {
     const box = boxRef.current;
     if (!box) return { x: 0, y: 0 };
@@ -57,34 +57,34 @@ function GraphView({ open, onClose, projects, canvases, projectId, lang, onGoTo 
     return window.OdiGraph.buildGraph({ projects, canvases, projectId, lang });
   }, [open, projects, canvases, projectId, lang]);
 
-  // ── Por qué el grafo se lee de una referencia y no de la variable ──
+  // ── Why the graph is read from a ref and not from the variable ──
   //
-  // Aquí estaba el fallo que dejaba la vista inservible en un proyecto grande.
+  // This is where the bug was that left the view unusable in a large project.
   //
-  // `grafo` se recalcula cada vez que `projects` o `canvases` son un objeto
-  // NUEVO, aunque lleven exactamente lo mismo dentro. Y eso pasa a cada rato sin
-  // que el usuario toque nada: al guardar, al sincronizar, al recontar los nodos
-  // de cada proyecto. Como la simulación dependía de ese objeto, React la
-  // apagaba y la volvía a montar: las bolas regresaban al montoncito del centro
-  // y el despliegue empezaba otra vez desde cero. Con la aplicación guardando
-  // sola cada pocos segundos, eso es un bucle: la red explota, no le da tiempo a
-  // cuajar, y vuelve a explotar. No se puede ni mirar, menos aún pulsar algo.
+  // `grafo` is recomputed every time `projects` or `canvases` are a NEW
+  // object, even if they hold exactly the same inside. And that happens all the time without
+  // the user touching anything: on save, on sync, when recounting each project's
+  // nodes. Since the simulation depended on that object, React
+  // turned it off and mounted it again: the balls went back to the little pile in the center
+  // and the unfolding started again from zero. With the application saving
+  // on its own every few seconds, that is a loop: the network explodes, has no time to
+  // settle, and explodes again. You can't even look at it, let alone click anything.
   //
-  // Ahora el bucle lee el grafo de una referencia, así que siempre trabaja con
-  // el último sin necesidad de reiniciarse, y el despliegue se lanza solo al
-  // abrir la vista. Comprobado con la prueba de test-grafo.js.
+  // Now the loop reads the graph from a ref, so it always works with
+  // the latest one without having to restart, and the unfolding is launched only
+  // when the view opens. Verified with the test in test-grafo.js.
   const grafoRef = React.useRef(grafo);
   grafoRef.current = grafo;
 
-  // La firma dice QUÉ nodos hay, no en qué objeto vienen. Mientras no cambie,
-  // no hay nada que recolocar: un guardado no mueve ni una bola.
+  // The signature says WHICH nodes exist, not which object they come in. As long as it doesn't change,
+  // there is nothing to reposition: a save doesn't move a single ball.
   const firma = React.useMemo(() => grafo.nodes.map(n => n.id).join('|'), [grafo]);
   const firmaRef = React.useRef(firma);
   firmaRef.current = firma;
   const firmaPuestaRef = React.useRef(null);
 
-  // Simulación animada. Se arranca al abrir y se deja correr unos segundos: el
-  // usuario ve la red desplegarse en vez de aparecer ya cuajada.
+  // Animated simulation. It starts on open and is left to run for a few seconds: the
+  // user sees the network unfold instead of appearing already settled.
   React.useEffect(() => {
     if (!open) return;
     const box = boxRef.current;
@@ -93,9 +93,9 @@ function GraphView({ open, onClose, projects, canvases, projectId, lang, onGoTo 
     sizeRef.current = { w: W, h: H };
     setCam({ x: 0, y: 0, k: 1 });
 
-    // Coloca a los que falten y quita a los que ya no estén, CONSERVANDO dónde
-    // está cada uno de los que siguen. Si añades un nodo con el grafo abierto,
-    // aparece él solo y el resto se queda donde lo dejaste.
+    // Places those that are missing and removes those that are gone, KEEPING where
+    // each of the remaining ones is. If you add a node with the graph open, it
+    // appears on its own and the rest stay where you left them.
     const acomoda = () => {
       posRef.current = window.OdiGraph.acomoda({
         nodes: grafoRef.current.nodes, pos: posRef.current, width: W, height: H,
@@ -108,12 +108,12 @@ function GraphView({ open, onClose, projects, canvases, projectId, lang, onGoTo 
 
     let paso = 0;
     const DESPLIEGUE = 420;
-    // El bucle NO se detiene mientras la vista esté abierta: así el grafo
-    // responde al ratón y a los arrastres en todo momento. Tras el despliegue
-    // inicial se queda en energía baja, quieto pero vivo.
+    // The loop does NOT stop while the view is open: this way the graph
+    // responds to the mouse and to drags at all times. After the initial
+    // unfolding it stays at low energy, still but alive.
     const tick = () => {
-      // ¿Han cambiado los nodos de verdad? Se acomoda lo que haga falta, sin
-      // tirar por tierra lo ya colocado.
+      // Have the nodes really changed? Whatever is needed is adjusted, without
+      // throwing away what was already placed.
       if (firmaPuestaRef.current !== firmaRef.current) acomoda();
 
       const g = grafoRef.current;
@@ -126,13 +126,13 @@ function GraphView({ open, onClose, projects, canvases, projectId, lang, onGoTo 
           nodes: g.nodes, edges: g.edges, pos,
           width: W, height: H,
           progress: Math.min(1, paso / DESPLIEGUE),
-          // Ya desplegada, la red se queda casi quieta para poder apuntarle;
-          // solo se reaviva mientras arrastras un nodo, que es cuando sus
-          // vecinos tienen que reacomodarse a la vista.
+          // Once unfolded, the network stays nearly still so it can be aimed at;
+          // it is only revived while dragging a node, which is when its
+          // neighbors have to rearrange in view.
           energy: paso < DESPLIEGUE ? undefined : (nodeDragRef.current ? 0.45 : 0.05),
-          // El nodo señalado queda excluido del empujón: es al que estás
-          // apuntando, y si se aparta no hay forma de pulsarlo. Y mientras
-          // arrastras uno, el cursor no empuja a nadie.
+          // The highlighted node is excluded from the push: it is the one you are
+          // aiming at, and if it moves away there is no way to click it. And while
+          // dragging one, the cursor pushes nobody.
           pointer: nodeDragRef.current ? null : (pointerRef.current
             ? { ...pointerRef.current, exclude: hoverRef.current }
             : null),
@@ -140,15 +140,15 @@ function GraphView({ open, onClose, projects, canvases, projectId, lang, onGoTo 
         if (paso < DESPLIEGUE) paso++;
       }
 
-      // ── Repintar solo si se ha movido algo que se pueda ver ──
+      // ── Repaint only if something visible has moved ──
       //
-      // Cuando la red ya ha cuajado se queda temblando por debajo de la décima
-      // de píxel, y aun así se repintaban los cientos de bolas sesenta veces por
-      // segundo, para siempre: el ventilador del portátil daba fe. Con esto, una
-      // red en reposo no cuesta nada y el resto de la aplicación respira.
+      // Once the network has settled it keeps trembling below a tenth
+      // of a pixel, and still the hundreds of balls were repainted sixty times per
+      // second, forever: the laptop's fan bore witness. With this, a network
+      // at rest costs nothing and the rest of the application can breathe.
       //
-      // Señalar un nodo o mover la cámara repintan por su cuenta (son cambios de
-      // estado), así que no se pierde ninguna reacción al ratón.
+      // Highlighting a node or moving the camera repaint on their own (they are state
+      // changes), so no reaction to the mouse is lost.
       let meneo = 0;
       for (const p of pos) {
         const d = Math.abs(p.x - p._x0) + Math.abs(p.y - p._y0);
@@ -169,23 +169,23 @@ function GraphView({ open, onClose, projects, canvases, projectId, lang, onGoTo 
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  // ── Todo lo que sea un hook, POR ENCIMA del return de abajo ──
+  // ── Everything that is a hook goes ABOVE the return below ──
   //
-  // React exige que en cada repintado se llamen los mismos hooks y en el mismo
-  // orden. Si uno se cuela detrás del "return null" de más abajo, con la vista
-  // cerrada no se llama, y al abrirla React se encuentra con más hooks de los
-  // que tenía: revienta con el error 310 y se lleva por delante la aplicación
-  // entera, no solo el grafo. Pasó de verdad al meter aquí el cálculo de los
-  // vecinos. Lo vigila una comprobación en scripts/test-graph.js.
-  // ── Los vecinos, calculados una vez y no una vez por bola ──
+  // React requires the same hooks to be called, in the same order, on every
+  // render. If one slips in after the "return null" further down, it is not called
+  // while the view is closed, and when it opens React finds more hooks than it
+  // had before: it blows up with error 310 and takes the whole application down,
+  // not just the graph. This really happened when the neighbor computation was
+  // added here. A check in scripts/test-graph.js guards against it.
+  // ── Neighbors, computed once and not once per ball ──
   //
-  // Esto es lo que hacía que la vista se atascara JUSTO al pasar el ratón por
-  // encima, que es como lo contó el usuario. Antes, con un nodo señalado, cada
-  // una de las bolas recorría la lista entera de conexiones para saber si tenía
-  // que apagarse: con 500 nodos y 500 conexiones son un cuarto de millón de
-  // comparaciones en cada fotograma, sesenta veces por segundo.
+  // This is what made the view stall RIGHT when hovering the mouse over it.
+  // Before, with a node highlighted, each ball walked the whole list of
+  // connections to find out whether it had to dim: with 500 nodes and 500
+  // connections that is a quarter of a million comparisons per frame, sixty
+  // times per second.
   //
-  // Medido en un grafo de 500: 1,77 ms por fotograma antes, 0,03 ms así.
+  // Measured on a 500-node graph: 1.77 ms per frame before, 0.03 ms now.
   const vecinosDelSenalado = React.useMemo(() => {
     if (!hover) return null;
     const s = new Set();
@@ -205,32 +205,32 @@ function GraphView({ open, onClose, projects, canvases, projectId, lang, onGoTo 
   const nodoPorId = new Map(grafo.nodes.map(n => [n.id, n]));
   const radio = (n) => 4.5 + Math.min(13, Math.sqrt(n.degree) * 3.4) + (n.isBoard ? 2 : 0);
 
-  // Un color por capa de anidamiento. La escala va de cálido a frío según se
-  // baja: lo de arriba pesa y salta a la vista, lo enterrado se retira. Antes
-  // todo era lavanda salvo los tableros en rojo, y no se veía a qué nivel
-  // pertenecía cada bola.
+  // One color per nesting layer. The scale goes from warm to cool as you go
+  // down: what is on top has weight and catches the eye, what is buried recedes.
+  // Before, everything was lavender except boards in red, and you couldn't tell
+  // which level each ball belonged to.
   const color = (n) => CAPAS[(n.depth || 0) % CAPAS.length];
-  // Qué capas hay de verdad en este proyecto, para no pintar una leyenda con
-  // siete colores cuando solo se usan dos.
+  // Which layers actually exist in this project, so we don't draw a legend with
+  // seven colors when only two are used.
   const capasUsadas = Array.from(new Set(grafo.nodes.map(n => n.depth || 0))).sort((a, b) => a - b);
 
 
-  // ── Por qué el brillo cambia de técnica en los grafos grandes ──
+  // ── Why the glow changes technique in large graphs ──
   //
-  // El brillo es un filtro de desenfoque de SVG, y el navegador lo pinta en un
-  // lienzo aparte POR CADA bola y en CADA fotograma. Con veinte nodos ni se
-  // nota; con quinientos es lo único que queda para explicar que la vista vaya a
-  // trompicones, porque lo demás está medido y sale barato (la física, 2,2 ms; y
-  // rehacer los 500 nodos en React, 2,8 ms).
+  // The glow is an SVG blur filter, and the browser paints it on a separate
+  // canvas FOR EACH ball on EVERY frame. With twenty nodes you don't even notice;
+  // with five hundred it is the only thing left to explain why the view stutters,
+  // because everything else is measured and turns out cheap (physics, 2.2 ms; and
+  // rebuilding the 500 nodes in React, 2.8 ms).
   //
-  // Pasado ese tamaño se cambia el filtro por un círculo tenue y grande detrás
-  // de cada bola: se parece mucho —a ese tamaño la diferencia no se aprecia— y
-  // al navegador le cuesta lo mismo que pintar una bola más.
+  // Past that size the filter is swapped for a large, faint circle behind each
+  // ball: it looks very similar —at that size the difference isn't noticeable—
+  // and it costs the browser the same as painting one more ball.
   const BRILLO_HASTA = 150;
   const brilloDeVerdad = grafo.nodes.length <= BRILLO_HASTA;
   const conexionesDe = (id) => grafo.edges.filter(e => e.from === id || e.to === id).length;
 
-  // ── Acercar con la rueda, manteniendo bajo el cursor el punto mirado ──
+  // ── Zoom with the wheel, keeping the point being looked at under the cursor ──
   const onWheel = (e) => {
     e.preventDefault();
     const box = boxRef.current.getBoundingClientRect();
@@ -244,7 +244,7 @@ function GraphView({ open, onClose, projects, canvases, projectId, lang, onGoTo 
   const onDown = (e) => {
     const gnode = e.target.closest && e.target.closest('.odi-gnode');
     if (gnode) {
-      // Agarrar un nodo: se ancla al cursor y la red se estira detrás de él.
+      // Grab a node: it is anchored to the cursor and the network stretches behind it.
       const id = gnode.getAttribute('data-node-id');
       const p = posRef.current.find(q => q.id === id);
       if (p) {
@@ -275,16 +275,16 @@ function GraphView({ open, onClose, projects, canvases, projectId, lang, onGoTo 
   const onUp = () => {
     const nd = nodeDragRef.current;
     if (nd) {
-      // Se suelta el ancla: el nodo vuelve a obedecer a la física y sus vecinos
-      // lo reacomodan, en vez de quedarse clavado donde lo dejaste.
+      // The anchor is released: the node obeys the physics again and its neighbors
+      // rearrange it, instead of staying pinned where you left it.
       const p = posRef.current.find(q => q.id === nd.id);
       if (p) { p.fx = null; p.fy = null; }
       nodeDragRef.current = null;
-      // Si lo arrastraste, no era un clic: no debe navegar.
+      // If it was dragged, it wasn't a click: it must not navigate.
       if (nd.movido) { dragRef.current = null; return; }
       const nodo = grafo.nodes.find(n => n.id === nd.id);
-      // navId: una tarjeta dentro de una columna no existe suelta en el
-      // lienzo, así que se salta a la columna que la contiene.
+      // navId: a card inside a column doesn't exist on its own in the
+      // canvas, so we jump to the column that contains it.
       if (nodo) { onGoTo(Object.assign({}, nodo, { id: nodo.navId || nodo.id })); onClose(); return; }
     }
     dragRef.current = null;
@@ -344,7 +344,7 @@ function GraphView({ open, onClose, projects, canvases, projectId, lang, onGoTo 
           ) : (
             <svg width="100%" height="100%">
               <defs>
-                {/* El halo: la propia forma desenfocada y superpuesta */}
+                {/* The halo: the shape itself, blurred and overlaid */}
                 <filter id="odi-glow" x="-120%" y="-120%" width="340%" height="340%">
                   <feGaussianBlur stdDeviation="7" result="b"/>
                   <feMerge>
@@ -390,11 +390,11 @@ function GraphView({ open, onClose, projects, canvases, projectId, lang, onGoTo 
                         onMouseOver={() => setHover(n.id)}
                         onMouseOut={() => setHover(null)}
                       >
-                        {/* Zona de agarre generosa e invisible: acertarle a un
-                            círculo de 5px con el ratón es incómodo. */}
+                        {/* Generous, invisible grab area: hitting a
+                            5px circle with the mouse is awkward. */}
                         <circle cx={p.x} cy={p.y} r={r + 9} fill="transparent"/>
-                        {/* El brillo de los grafos grandes: un círculo tenue en
-                            lugar del filtro de desenfoque (ver brilloDeVerdad). */}
+                        {/* The glow for large graphs: a faint circle instead
+                            of the blur filter (see brilloDeVerdad). */}
                         {!brilloDeVerdad && (
                           <circle
                             cx={p.x} cy={p.y} r={r * 2.1}
@@ -405,17 +405,17 @@ function GraphView({ open, onClose, projects, canvases, projectId, lang, onGoTo 
                         <circle
                           cx={p.x} cy={p.y} r={hover === n.id ? r * 1.35 : r}
                           className={`odi-gcircle ${n.isBoard ? 'is-board' : ''} ${hover === n.id ? 'is-hover' : ''}`}
-                          /* Estilo en línea, NO el atributo fill: cualquier
-                             regla de la hoja de estilos gana a un atributo de
-                             presentación, así que el color de capa se lo comía
-                             el `fill` de .odi-gcircle y salía todo morado. */
+                          /* Inline style, NOT the fill attribute: any
+                             stylesheet rule beats a presentation
+                             attribute, so the layer color was being eaten
+                             by the `fill` of .odi-gcircle and everything came out purple. */
                           style={{ fill: color(n) }}
                           filter={brilloDeVerdad ? 'url(#odi-glow)' : undefined}
                         />
-                        {/* Un tablero abre otro lienzo entero, así que sigue
-                            teniendo que distinguirse de una nota que esté en su
-                            misma capa: se marca con un anillo, no con otro
-                            color, para no pelearse con el color de capa. */}
+                        {/* A board opens a whole other canvas, so it still
+                            has to stand out from a note in the same
+                            layer: it is marked with a ring, not with another
+                            color, so it doesn't clash with the layer color. */}
                         {n.isBoard && (
                           <circle
                             cx={p.x} cy={p.y} r={(hover === n.id ? r * 1.35 : r) + 3.5}

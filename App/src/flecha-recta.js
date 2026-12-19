@@ -1,36 +1,36 @@
 // =====================================================
-// Oddinote — el recorrido de las flechas rectas (window.FlechaRecta)
+// Oddinote — the route of straight arrows (window.FlechaRecta)
 //
-// Una flecha en modo recto va en ángulos rectos de un nodo a otro. Hay dos
-// maneras de tener su recorrido:
+// An arrow in straight mode runs at right angles from one node to another. There
+// are two ways to get its route:
 //
-//   · Automática: la flecha que nadie ha tocado. Su recorrido se calcula entero
-//     cada vez que se pinta, a partir de dónde están los nodos AHORA: por qué
-//     lado sale de cada uno y por dónde va. No se guarda nada, así que al mover
-//     un nodo la flecha se rehace limpia, sin arrastrar codos viejos.
-//   · A mano: en cuanto alguien arrastra un tramo, sus codos se guardan
-//     (conn.ortho, con conn.orthoManual) y se respetan tal cual en cada
-//     pintada. Nada los "limpia" ni los recoloca al pintar.
+//   · Automatic: the arrow nobody has touched. Its route is computed entirely
+//     every time it is painted, from where the nodes are NOW: which side it
+//     leaves each one by and where it goes. Nothing is stored, so when a node is
+//     moved the arrow rebuilds cleanly, without dragging old elbows.
+//   · Manual: as soon as someone drags a segment, its elbows are stored
+//     (conn.ortho, with conn.orthoManual) and respected as they are on every
+//     paint. Nothing "cleans" or repositions them when painting.
 //
-// Antes todas las flechas guardaban su codo nada más pintarse, aunque nadie
-// las hubiera tocado; desde ahí ese codo quedaba clavado donde estaba, y al
-// mover los nodos la flecha daba ganchos absurdos y cambiaba de lado sola.
-// Encima, cada pintada "limpiaba" los codos con márgenes de 10-15 px y los
-// movía. Es lo que el usuario veía como "se acomodan solas".
+// Before, all arrows stored their elbow right after being painted, even if
+// nobody had touched them; from then on that elbow stayed pinned where it was,
+// and when the nodes moved the arrow made absurd hooks and switched sides on
+// its own. On top of that, every paint "cleaned" the elbows with margins of
+// 10-15 px and moved them. That is what users saw as "they settle on their own".
 //
-// Los codos se guardan como siempre (los puntos de conn.ortho): el recorrido
-// sale del primer nodo por el eje de su lado, va alternando horizontal y
-// vertical pasando por cada codo, y entra en el segundo por el eje del suyo.
+// The elbows are stored as always (the points of conn.ortho): the route leaves
+// the first node along the axis of its side, alternates horizontal and vertical
+// passing through each elbow, and enters the second along the axis of its own.
 //
-// Sin React ni DOM: se prueba entero desde Node (scripts/test-flecha-recta.js).
+// No React or DOM: tested entirely from Node (scripts/test-flecha-recta.js).
 // =====================================================
 (function () {
   'use strict';
 
-  const GAP = 16;     // hueco entre la punta de la flecha y el borde del nodo
-  const TRAMO = 22;   // lo que sale recto de un nodo antes de doblar para rodearlo
-  const CODO = 45;    // lo que "cuesta" un doblez al elegir: gana la de menos dobleces
-  const CORTO = 14;   // un tramo más corto que esto se ve como un tropiezo
+  const GAP = 16;     // gap between the arrow tip and the node's edge
+  const TRAMO = 22;   // what goes straight out of a node before turning to go around it
+  const CODO = 45;    // what a bend "costs" when choosing: the one with the fewest bends wins
+  const CORTO = 14;   // a segment shorter than this looks like a stumble
 
   const LADOS = {
     izq: { dir: 'h', sgn: -1 },
@@ -48,10 +48,10 @@
     return null;
   }
 
-  // El punto del borde (e) y el de la punta (p, a GAP del borde) de un lado,
-  // a la altura t (0..1 a lo largo de ese lado; 0,5 es el medio). El hueco
-  // puede ser menor que GAP cuando dos nodos están tan pegados que, con el
-  // hueco entero a cada lado, la flecha no cabría.
+  // The edge point (e) and the tip point (p, GAP from the edge) of a side, at
+  // height t (0..1 along that side; 0.5 is the middle). The gap can be smaller
+  // than GAP when two nodes are so close that, with the full gap on each side,
+  // the arrow wouldn't fit.
   function salida(rect, lado, t, hueco) {
     const L = LADOS[lado];
     let e;
@@ -64,7 +64,7 @@
     return { e, p, dir: L.dir, sgn: L.sgn, lado };
   }
 
-  // Si los dos lados se miran de frente, el espacio entre ellos; si no, null.
+  // If the two sides face each other, the space between them; otherwise, null.
   function espacioEntre(rA, lA, rB, lB) {
     if (!rA || !rB) return null;
     if (lA === 'der' && lB === 'izq') return rB.x - (rA.x + rA.w);
@@ -73,22 +73,23 @@
     if (lA === 'arr' && lB === 'aba') return rA.y - (rB.y + rB.h);
     return null;
   }
-  // El hueco que cabe entre dos lados que se miran: el de siempre si sobra
-  // sitio; si no, lo que deje un tramo visible en medio.
+  // The gap that fits between two facing sides: the usual one if there is room;
+  // otherwise, whatever leaves a visible segment in the middle.
   function huecoPara(espacio) {
     if (espacio == null) return GAP;
     return Math.max(3, Math.min(GAP, (espacio - CORTO) / 2));
   }
 
-  // Un extremo suelto (sin nodo): sale del mismo punto, en la dirección dada.
+  // A loose end (no node): it leaves from the same point, in the given direction.
   function salidaLibre(punto, lado) {
     const L = LADOS[lado];
     return { e: { x: punto.x, y: punto.y }, p: { x: punto.x, y: punto.y }, dir: L.dir, sgn: L.sgn, lado };
   }
 
-  // ── El recorrido a partir de los codos ──
-  // Cada tramo sabe qué coordenada de qué codo lo mueve (wpIndex; -1 si está
-  // pegado a una salida y al arrastrarlo hay que meter un codo nuevo).
+  // ── The route from the elbows ──
+  //
+  // Each segment knows which coordinate of which elbow moves it (wpIndex; -1 if
+  // it is attached to an exit and dragging it requires inserting a new elbow).
   function construye(p1, dA, codos, p2, dB) {
     const verts = [p1];
     const segs = [];
@@ -119,8 +120,8 @@
     return { verts, segs };
   }
 
-  // Quita los tramos de longitud cero y junta los que siguen la misma recta
-  // (también las idas y vueltas sobre la misma línea).
+  // Removes zero-length segments and merges those that follow the same line
+  // (including back-and-forth runs on the same line).
   function limpia(verts, tol) {
     const t = tol == null ? 0.5 : tol;
     const out = [];
@@ -141,12 +142,12 @@
 
   const ejeDe = (a, b) => (Math.abs(a.x - b.x) >= Math.abs(a.y - b.y) ? 'h' : 'v');
 
-  // Los codos que dan exactamente este recorrido, o null si no se puede
-  // expresar así (empieza o acaba por el eje equivocado). Cada esquina es un
-  // codo: construye() llega a cada uno por el eje que toca en ese momento, así
-  // que pasando por todas las esquinas sale el mismo recorrido (con tramos de
-  // cero que limpia() quita). El recorrido tiene que ir alternando horizontal
-  // y vertical, como sale de construye() o de limpia().
+  // The elbows that give exactly this route, or null if it can't be expressed
+  // that way (it starts or ends on the wrong axis). Each corner is an elbow:
+  // construye() reaches each one along the axis due at that moment, so passing
+  // through all the corners yields the same route (with zero-length segments
+  // that limpia() removes). The route has to alternate horizontal and vertical,
+  // as it comes out of construye() or limpia().
   function codosDeVertices(v, dA, dB) {
     const n = v.length - 1;
     if (n < 1) return null;
@@ -154,7 +155,7 @@
     return v.slice(1, n).map(p => ({ x: p.x, y: p.y }));
   }
 
-  // ¿Pasa este tramo (horizontal o vertical) por dentro del nodo?
+  // Does this segment (horizontal or vertical) pass through the inside of the node?
   function cruza(a, b, r) {
     if (!r) return false;
     const x1 = r.x + 1, x2 = r.x + r.w - 1, y1 = r.y + 1, y2 = r.y + r.h - 1;
@@ -166,9 +167,9 @@
     return a.x > x1 && a.x < x2 && hi > y1 && lo < y2;
   }
 
-  // Lo que "cuesta" un recorrido: largo + dobleces + tramos que tropiezan. Si
-  // no sale del nodo hacia fuera, no entra en el otro de frente o atraviesa
-  // alguno de los dos, no vale.
+  // What a route "costs": length + bends + segments that stumble. If it doesn't
+  // leave the node outward, doesn't enter the other head-on or crosses either
+  // of the two, it isn't valid.
   function nota(verts, sA, sB, rA, rB) {
     const v = limpia(verts);
     if (v.length < 2) return Infinity;
@@ -191,9 +192,9 @@
 
   const redondea = (n) => Math.round(n * 2) / 2;
 
-  // Las coordenadas por las que tiene sentido que pase un codo: las de las
-  // puntas, el medio entre ellas, lo justo para salir recto de cada nodo, el
-  // hueco entre los dos nodos y por fuera de los dos.
+  // The coordinates through which it makes sense for an elbow to pass: those of
+  // the tips, the midpoint between them, just enough to leave each node
+  // straight, the gap between the two nodes and outside both.
   function coordenadas(sA, sB, rA, rB) {
     const xs = new Set(), ys = new Set();
     const p1 = sA.p, p2 = sB.p;
@@ -217,7 +218,7 @@
     return { xs: [...xs], ys: [...ys] };
   }
 
-  // El mejor recorrido entre dos salidas ya decididas.
+  // The best route between two already-decided exits.
   function mejorEntre(sA, sB, rA, rB) {
     const { xs, ys } = coordenadas(sA, sB, rA, rB);
     let mejor = { nota: Infinity, codos: null };
@@ -227,8 +228,8 @@
       if (n < mejor.nota) mejor = { nota: n, codos };
     };
     for (const x of xs) for (const y of ys) prueba([{ x, y }]);
-    // Con dos codos, unidos por un tramo del eje contrario a la salida: las
-    // "U" y las "S" que rodean un nodo.
+    // With two elbows, joined by a segment on the axis opposite to the exit: the
+    // "U" and "S" shapes that go around a node.
     if (sA.dir === 'h') {
       for (const x0 of xs) for (const x1 of xs) for (const y of ys) prueba([{ x: x0, y }, { x: x1, y }]);
     } else {
@@ -237,20 +238,21 @@
     return mejor;
   }
 
-  // Por qué lados puede salir un extremo sin enganche guardado: los dos que
-  // miran al otro extremo (el horizontal y el vertical).
+  // Which sides an end with no stored attachment can leave from: the two that
+  // face the other end (the horizontal and the vertical).
   function ladosQueMiran(desde, hacia) {
     const cx = desde.x + (desde.w || 0) / 2, cy = desde.y + (desde.h || 0) / 2;
     const ox = hacia.x + (hacia.w || 0) / 2, oy = hacia.y + (hacia.h || 0) / 2;
     return [ox >= cx ? 'der' : 'izq', oy >= cy ? 'aba' : 'arr'];
   }
 
-  // ── El recorrido automático ──
-  // a y b: { rect } si el extremo está pegado a un nodo (con su frac si tiene
-  // enganche guardado), o { punto } si está suelto. Prueba los lados que miran
-  // al otro extremo (o el del enganche, si lo hay) y se queda con el mejor.
-  // Si los dos nodos están enfrentados y solapan lo bastante, prueba también
-  // una línea recta a la altura del solape: sale sin ningún doblez.
+  // ── The automatic route ──
+  //
+  // a and b: { rect } if the end is attached to a node (with its frac if it has
+  // a stored attachment), or { punto } if it is loose. It tries the sides
+  // facing the other end (or the attachment's, if there is one) and keeps the
+  // best. If the two nodes face each other and overlap enough, it also tries a
+  // straight line at the height of the overlap: it leaves with no bend at all.
   const cache = new Map();
   function automatica(a, b) {
     const clave = JSON.stringify([a.rect || a.punto, a.frac || null, b.rect || b.punto, b.frac || null]);
@@ -266,8 +268,8 @@
     };
     const salidaDe = (x, o, hueco) => (x.rect ? salida(x.rect, o.lado, o.t, hueco) : salidaLibre(x.punto, o.lado));
 
-    // El lado principal: el de la separación mayor. Los demás pagan un poco,
-    // para que la flecha no salte de un lado a otro por un píxel.
+    // The main side: the one with the greater separation. The others pay a bit,
+    // so the arrow doesn't jump from one side to another over a pixel.
     const gx = Math.max(zB.x - (zA.x + zA.w), zA.x - (zB.x + zB.w));
     const gy = Math.max(zB.y - (zA.y + zA.h), zA.y - (zB.y + zB.h));
     const principal = gx >= gy ? 'h' : 'v';
@@ -288,7 +290,7 @@
           const sA = salidaDe(a, oA, hueco), sB = salidaDe(b, oB, hueco);
           const extra = extraBase + (oA.fijo || sA.dir === principal ? 0 : 20) + (oB.fijo || sB.dir === principal ? 0 : 20);
           evalua(sA, sB, extra);
-          // Enfrentados y solapando: la recta a la altura del medio del solape.
+          // Facing each other and overlapping: the straight line at the height of the middle of the overlap.
           if (!oA.fijo && !oB.fijo && a.rect && b.rect && sA.dir === sB.dir && sA.sgn === -sB.sgn) {
             const h = sA.dir === 'h';
             const lo = Math.max(h ? a.rect.y : a.rect.x, h ? b.rect.y : b.rect.x);
@@ -304,15 +306,15 @@
       }
     };
     prueba(opciones(a, zA, zB), opciones(b, zB, zA), 0);
-    // Con los lados que se miran sale una ruta con muchos dobleces cuando los
-    // nodos están pegados o metidos uno en la esquina del otro: entonces se
-    // prueban los cuatro lados de cada uno (una C suele ser mucho mejor).
+    // With the sides that face each other, a route with many bends comes out when
+    // nodes are touching or tucked into each other's corner: then all four
+    // sides of each are tried (a C is usually much better).
     if (!mejor || mejor.dobleces > 2) {
       const todos = (x, o) => (o.length === 1 && o[0].fijo ? o : Object.keys(LADOS).map(lado => ({ lado, t: 0.5 })));
       prueba(todos(a, opciones(a, zA, zB)), todos(b, opciones(b, zB, zA)), 30);
     }
-    // Si nada vale (nodos encima el uno del otro), la de siempre: salir por
-    // el lado principal y cruzar por el medio.
+    // If nothing is valid (nodes on top of each other), the usual one: leave by
+    // the main side and cross through the middle.
     if (!mejor) {
       const oA = opciones(a, zA, zB)[principal === 'h' ? 0 : 1] || opciones(a, zA, zB)[0];
       const oB = opciones(b, zB, zA)[principal === 'h' ? 0 : 1] || opciones(b, zB, zA)[0];
@@ -324,9 +326,9 @@
     return mejor;
   }
 
-  // Limpieza de un recorrido hecho a mano, SOLO al soltar lo que se arrastró:
-  // quita tramos de menos de 2 px y junta los que siguen la misma recta. Si
-  // el resultado no se puede expresar con codos, se quedan los de antes.
+  // Cleanup of a hand-made route, ONLY when releasing what was dragged: removes
+  // segments under 2 px and merges those that follow the same line. If the
+  // result can't be expressed with elbows, the previous ones are kept.
   function limpiaCodos(codos, sA, sB) {
     const { verts } = construye(sA.p, sA.dir, codos, sB.p, sB.dir);
     const v = limpia(verts, 2);
@@ -334,20 +336,20 @@
     return c || codos;
   }
 
-  // ¿Tiene esta flecha un recorrido hecho a mano? Las de ahora lo marcan
-  // (orthoManual). Las de antes guardaban siempre un codo aunque nadie las
-  // tocara: con uno solo se toman por automáticas (así se arreglan solas las
-  // que ya estaban torcidas); con más de uno, alguien las trabajó.
+  // Does this arrow have a hand-made route? Current ones mark it (orthoManual).
+  // Older ones always stored an elbow even if nobody touched them: with just
+  // one they are taken as automatic (so ones that were already crooked fix
+  // themselves); with more than one, someone worked on them.
   function esAMano(conn) {
     if (!conn || !Array.isArray(conn.ortho)) return false;
     if (conn.orthoManual === true) return true;
     return conn.ortho.length > 1;
   }
 
-  // Lo que hay que cambiar en una flecha para que vuelva al recorrido
-  // automático: fuera sus codos y, de paso, fuera los enganches que fijó la
-  // propia aplicación (marcados con fijado) al tocar el recorrido. Los que
-  // puso alguien a mano, deslizando el punto verde, se respetan.
+  // What has to change on an arrow for it to go back to the automatic route:
+  // out go its elbows and, along the way, the attachments the application
+  // itself fixed (marked with fijado) when the route was touched. Those set by
+  // someone by hand, sliding the green dot, are respected.
   function patchAutomatica(conn) {
     const p = { ortho: undefined, orthoManual: undefined, bend: undefined };
     if (conn && conn.fromEnd && conn.fromEnd.fijado) p.fromEnd = { itemId: conn.fromEnd.itemId };

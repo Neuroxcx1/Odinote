@@ -1,13 +1,13 @@
 // =====================================================
-// Oddinote — cómo se reparte la bóveda en carpetas
+// Oddinote — how the vault is split into folders
 //
-// Hasta ahora la bóveda era un montón: un `odinote.json` con todo dentro, una
-// carpeta `projects/<id>/` con nombres que no dicen nada, y un único `media/`
-// donde caían las imágenes de TODOS los proyectos mezcladas. Quinientos
-// archivos con nombres como `media_it-1788381436906-1423_f567…png` y ninguna
-// forma de saber cuál es de qué.
+// Until now the vault was a heap: one `odinote.json` with everything inside,
+// a `projects/<id>/` folder with names that say nothing, and a single `media/`
+// where the images of ALL projects landed mixed together. Five hundred files
+// with names like `media_it-1788381436906-1423_f567…png` and no way to know
+// which belongs to what.
 //
-// Ahora cada proyecto tiene su carpeta, con su nombre:
+// Now each project has its own folder, with its own name:
 //
 //   Oddinote/
 //     Diana/
@@ -16,25 +16,26 @@
 //     Aurora Studio/
 //       project.json
 //       media/
-//     odinote.json        ← la red de seguridad, se sigue escribiendo
-//     media/              ← lo de antes, que se queda donde está
+//     odinote.json        ← the safety net, still being written
+//     media/              ← the old stuff, which stays where it is
 //
-// Este archivo no toca el disco ni sabe de Electron: solo decide nombres y
-// rutas. Por eso se puede probar entero con `node scripts/test-boveda.js`, que
-// es la única forma de estar seguro de algo que mueve los datos de la gente.
+// This file does not touch the disk or know about Electron: it only decides
+// names and paths. That is why it can be tested whole with
+// `node scripts/test-boveda.js`, which is the only way to be sure about
+// something that moves people's data.
 // =====================================================
 
 (function () {
   'use strict';
 
-  // Lo que Windows no admite en el nombre de una carpeta, más los nombres que
-  // tiene reservados desde MS-DOS. Un proyecto llamado "CON" o "PRN" no puede
-  // tener carpeta propia, por absurdo que suene en 2026.
+  // What Windows does not accept in a folder name, plus the names it has
+  // reserved since MS-DOS. A project called "CON" or "PRN" cannot have its own
+  // folder, however absurd that sounds in 2026.
   var PROHIBIDOS = /[<>:"/\\|?*\u0000-\u001F]/g;
   var RESERVADOS = /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i;
   var LARGO_MAX = 60;
 
-  // El nombre de un proyecto puede venir en varios idiomas ({es, en}) o suelto.
+  // A project name can come in several languages ({es, en}) or as a plain string.
   function nombreLegible(proyecto, idioma) {
     if (!proyecto) return '';
     var n = proyecto.name;
@@ -45,17 +46,17 @@
     return '';
   }
 
-  // De un nombre a algo que Windows acepte como carpeta, sin perder el acento
-  // ni el espacio: "Aurora Studio — Showcase" sigue siendo legible de un
-  // vistazo, que es de lo que va todo esto.
+  // From a name to something Windows accepts as a folder, without losing the
+  // accent or the space: "Aurora Studio — Showcase" is still readable at a
+  // glance, which is the whole point.
   function saneaNombre(nombre) {
     var limpio = String(nombre == null ? '' : nombre)
       .replace(PROHIBIDOS, '-')
       .replace(/\s+/g, ' ')
       .trim();
 
-    // Windows no deja terminar en punto ni en espacio: la carpeta se crea pero
-    // luego no se puede abrir ni borrar con el explorador.
+    // Windows does not allow a trailing dot or space: the folder is created
+    // but then cannot be opened or deleted with Explorer.
     limpio = limpio.replace(/[. ]+$/, '');
 
     if (limpio.length > LARGO_MAX) limpio = limpio.slice(0, LARGO_MAX).replace(/[. ]+$/, '');
@@ -64,24 +65,24 @@
     return limpio;
   }
 
-  // El trozo de identificador que se añade cuando dos proyectos se llaman
-  // igual. Corto para que la carpeta siga leyéndose, y del final del id porque
-  // es la parte que cambia (los identificadores empiezan todos por "proj-").
+  // The piece of identifier added when two projects have the same name.
+  // Short so the folder stays readable, and from the end of the id because it
+  // is the part that changes (all identifiers start with "proj-").
   function colilla(id) {
     var texto = String(id == null ? '' : id).replace(/[^a-zA-Z0-9]/g, '');
     return texto.slice(-4) || 'x';
   }
 
-  // La carpeta de cada proyecto, para una lista entera de proyectos.
+  // The folder of each project, for a whole list of projects.
   //
-  // Devuelve un mapa id → carpeta. Dos proyectos con el mismo nombre no pueden
-  // compartir carpeta —se pisarían el json y las imágenes—, así que al segundo
-  // se le añade su colilla. Al PRIMERO no: quien tiene un solo "Diana" no tiene
-  // por qué ver "Diana (1423)".
+  // Returns an id → folder map. Two projects with the same name cannot share a
+  // folder —they would overwrite each other's json and images—, so the second
+  // gets its suffix. The FIRST does not: whoever has a single "Diana" has no
+  // reason to see "Diana (1423)".
   //
-  // El orden de la lista manda, y eso es a propósito: es el mismo orden en que
-  // la aplicación los guarda, así que la carpeta de un proyecto no cambia sola
-  // entre dos arranques.
+  // The list order decides, on purpose: it is the same order in which the
+  // application saves them, so a project's folder does not change by itself
+  // between two launches.
   function carpetasDeProyectos(proyectos, idioma) {
     var mapa = {};
     var usadas = {};
@@ -92,8 +93,8 @@
       var candidata = base;
       if (Object.prototype.hasOwnProperty.call(usadas, candidata.toLowerCase())) {
         candidata = base + ' (' + colilla(p.id) + ')';
-        // Y si hasta eso choca —dos proyectos con el mismo nombre y el mismo
-        // final de identificador—, se numera hasta encontrar hueco.
+        // And if even that collides —two projects with the same name and the same
+        // identifier ending—, it numbers until it finds a gap.
         var n = 2;
         while (Object.prototype.hasOwnProperty.call(usadas, candidata.toLowerCase())) {
           candidata = base + ' (' + colilla(p.id) + '-' + n + ')';
@@ -106,17 +107,17 @@
     return mapa;
   }
 
-  // ── Dónde está el archivo de un nodo ──
+  // ── Where a node's file is ──
   //
-  // Un nodo guarda su medio de tres formas, según cuándo se añadió:
+  // A node stores its media in three ways, depending on when it was added:
   //
-  //   · 'media/foto.png'                         ← el nuevo, dentro del proyecto
-  //   · 'file:///D:/…/Oddinote/media/foto.png'   ← el viejo, absoluto
-  //   · '/vault-media/…'                         ← ya resuelto para la pantalla
+  //   · 'media/foto.png'                         ← the new one, inside the project
+  //   · 'file:///D:/…/Oddinote/media/foto.png'   ← the old one, absolute
+  //   · '/vault-media/…'                         ← already resolved for the screen
   //
-  // Esto devuelve la ruta RELATIVA a la bóveda, que es lo que sabe resolver
-  // tanto el servidor interno como el botón de abrir la carpeta. Con carpeta de
-  // proyecto se busca dentro de ella; sin ella, en el montón de siempre.
+  // This returns the path RELATIVE to the vault, which is what both the
+  // internal server and the open-folder button know how to resolve. With a
+  // project folder it is looked up inside it; without one, in the usual heap.
   function relativoEnBoveda(src, carpeta) {
     if (typeof src !== 'string' || !src.trim()) return null;
     if (src.indexOf('data:') === 0 || /^https?:/.test(src)) return null;
@@ -125,12 +126,11 @@
     if (s.indexOf('/vault-media/') === 0) return s.slice('/vault-media/'.length);
 
     if (s.indexOf('file:///') === 0) {
-      // Una ruta absoluta es SIEMPRE de las de antes: lo nuevo se guarda
-      // relativo. Y de ella solo interesa el final —la bóveda pudo haberse
-      // movido de sitio—, pero del texto no se puede saber si el trozo
-      // anterior a 'media' es una carpeta de proyecto o el nombre de la
-      // propia bóveda. Así que se devuelve el montón de siempre, y quien
-      // busque el archivo probará además dentro de la carpeta del proyecto.
+      // An absolute path is ALWAYS an old one: new ones are stored relative. And
+      // only its end matters —the vault may have moved—, but from the text we
+      // cannot tell whether the part before 'media' is a project folder or the
+      // vault's own name. So the usual heap is returned, and whoever looks for
+      // the file will also try inside the project folder.
       var m = s.match(/media\/[^/]+$/i);
       if (m) return decodeURI(m[0]);
       return null;
@@ -146,16 +146,16 @@
   }
 
   // ══════════════════════════════════════════════════════════
-  // Lo que toca el disco
+  // What touches the disk
   // ══════════════════════════════════════════════════════════
   //
-  // Recibe `io` con { fs, path, log } en vez de pedirlos por su cuenta. No es
-  // ceremonia: es lo que permite probar contra una carpeta temporal de verdad
-  // —con sus renombrados y sus borrados— sin levantar Electron, y esto borra
-  // carpetas de datos de la gente, así que probarlo no es opcional.
+  // It receives `io` with { fs, path, log } instead of requiring them itself.
+  // That is not ceremony: it is what allows testing against a real temporary
+  // folder —with its renames and deletions— without starting Electron, and
+  // this deletes people's data folders, so testing it is not optional.
 
-  // Los lienzos de un proyecto: su raíz y los tableros anidados, que se
-  // alcanzan siguiendo el canvasId de cada nodo "board".
+  // The canvases of a project: its root and the nested boards, which are
+  // reached by following the canvasId of each "board" node.
   function canvasesDeProyecto(todos, raiz) {
     var fuera = {};
     var visita = function (id) {
@@ -168,9 +168,9 @@
     return fuera;
   }
 
-  // Las carpetas de proyecto que ya hay, con el identificador que lleva cada
-  // una dentro. Es lo que permite reconocer un proyecto renombrado: la carpeta
-  // se llama distinto, pero el identificador es el mismo.
+  // The project folders that already exist, with the identifier each one
+  // holds inside. This is what allows recognizing a renamed project: the
+  // folder is called differently, but the identifier is the same.
   function carpetasConProyecto(io, folderPath) {
     var fuera = [];
     var entradas;
@@ -194,12 +194,12 @@
     return fuera;
   }
 
-  // Junta los proyectos de todas esas carpetas.
-  // Si dos carpetas dicen ser el mismo proyecto (un «gemelo»: lo encontró un
-  // bot de pruebas al renombrar, al borrar uno de dos proyectos con el mismo
-  // nombre o al pasar un tablero a proyecto), se queda la que se escribió la
-  // última. Antes se leían las dos: el proyecto salía repetido y, según el
-  // orden, con la versión vieja encima de la nueva.
+  // Gathers the projects from all those folders.
+  // If two folders claim to be the same project (a "twin": found by a test
+  // bot when renaming, when deleting one of two projects with the same name,
+  // or when turning a board into a project), the one written last is kept.
+  // Before, both were read: the project showed up duplicated and, depending
+  // on the order, with the old version on top of the new one.
   function sinGemelos(io, folderPath, carpetas) {
     var porId = {};
     carpetas.forEach(function (c) {
@@ -228,7 +228,7 @@
         Object.assign(canvases, leido.canvases || {});
         if (leido.meta) meta = leido.meta;
       } catch (err) {
-        // Un proyecto ilegible ya no se lleva a los demás por delante.
+        // An unreadable project no longer takes the others down with it.
         io.log && io.log('read-vault: ' + c.carpeta + '/project.json ilegible (' + err.message + '), se omite');
       }
     });
@@ -236,9 +236,9 @@
     return Object.assign({}, meta, { projects: proyectos, canvases: canvases });
   }
 
-  // El reparto ANTERIOR, en projects/<id>/. Se sigue leyendo para que quien
-  // actualice desde una versión de antes no vea la bóveda vacía; ya no se
-  // escribe: lo que se escribe ahora son las carpetas con nombre.
+  // The PREVIOUS layout, in projects/<id>/. It is still read so that whoever
+  // updates from an earlier version does not see an empty vault; it is no
+  // longer written: what is written now are the named folders.
   function leeRepartoAnterior(io, folderPath) {
     var dir = io.path.join(folderPath, 'projects');
     if (!io.fs.existsSync(dir)) return null;
@@ -261,10 +261,10 @@
     return Object.assign({}, meta, { projects: proyectos, canvases: canvases });
   }
 
-  // ── Los archivos de medios que usa un proyecto ──
-  // Los nombres (sin el 'media/' de delante) de todo lo que sus nodos guardan
-  // relativo a su carpeta: imágenes, archivos, hijos de columna y fotos de
-  // galería.
+  // ── The media files a project uses ──
+  // The names (without the leading 'media/') of everything its nodes store
+  // relative to its folder: images, files, column children and gallery
+  // photos.
   function mediosDeLienzos(canvases) {
     var fuera = {};
     var mira = function (n) {
@@ -273,7 +273,7 @@
         var s = n[k];
         if (typeof s !== 'string' || s.indexOf('media/') !== 0) return;
         var nombre = s.slice('media/'.length);
-        // Solo un nombre de archivo, nada de subir de carpeta.
+        // Just a file name, no going up a folder.
         if (!nombre || /[\\/]|\.\./.test(nombre)) return;
         fuera[nombre] = true;
       });
@@ -287,14 +287,15 @@
     return Object.keys(fuera);
   }
 
-  // ── Dónde está de verdad un archivo de medios ──
-  // Primero donde dice (la carpeta de su proyecto), luego en el montón de
-  // siempre ('media' en la raíz) y, si no, en la carpeta de cualquier otro
-  // proyecto. Lo último es lo que hace que no se rompa una imagen que acabó en
-  // otra carpeta: la de un tablero convertido en proyecto (su carpeta nueva
-  // aún no tenía nada), o una copiada de un proyecto a otro. Los nombres llevan
-  // una huella del contenido, así que dos archivos distintos no se llaman igual.
-  // relativo: 'Diana/media/foto.png' o 'media/foto.png'. Devuelve la ruta o null.
+  // ── Where a media file really is ──
+  // First where it says (its project folder), then in the usual heap
+  // ('media' at the root) and, failing that, in the folder of any other
+  // project. The last one is what keeps an image from breaking when it ended
+  // up in another folder: that of a board turned into a project (its new
+  // folder had nothing yet), or one copied from one project to another. The
+  // names carry a fingerprint of the content, so two different files are not
+  // named the same.
+  // relative: 'Diana/media/foto.png' or 'media/foto.png'. Returns the path or null.
   function buscaMedio(io, folderPath, relativo) {
     if (!relativo || /\.\./.test(relativo)) return null;
     var directa = io.path.join(folderPath, relativo);
@@ -313,10 +314,10 @@
     return null;
   }
 
-  // Trae a la carpeta de un proyecto los archivos que usa y no tiene, desde la
-  // carpeta de otro proyecto. Del montón de siempre no se copia: de ahí el
-  // servidor ya los sirve, y copiar la historia entera de golpe llenaría el
-  // disco a quien actualice. Devuelve cuántos trajo.
+  // Brings into a project's folder the files it uses and lacks, from another
+  // project's folder. Nothing is copied from the usual heap: the server already
+  // serves those from there, and copying the whole history at once would fill
+  // the disk of whoever updates. Returns how many it brought.
   function reparaMedios(io, folderPath, carpeta, canvases) {
     var dir = io.path.join(folderPath, carpeta, 'media');
     var traidos = 0;
@@ -338,13 +339,13 @@
     return traidos;
   }
 
-  // ── Retirar una carpeta ──
-  // Nunca se borra: se mueve a .retirados, dentro de la propia bóveda, con la
-  // fecha. Un bot de pruebas encontró que un odinote.json cortado acababa con
-  // la app guardando una lista vacía, y el borrado de entonces (rmSync) se
-  // llevaba TODAS las carpetas de proyectos con sus imágenes, sin papelera.
-  // Desde aquí se pueden recuperar a mano. Lo que lleva allí más de 30 días
-  // sí se borra: eran proyectos que la persona eliminó a propósito.
+  // ── Retiring a folder ──
+  // It is never deleted: it is moved to .retirados, inside the vault itself,
+  // with the date. A test bot found that a truncated odinote.json ended with
+  // the app saving an empty list, and the deletion of that time (rmSync) took
+  // ALL the project folders with their images, with no recycle bin. From here
+  // they can be recovered by hand. What has been there for more than 30 days
+  // is deleted: those were projects the person removed on purpose.
   var RETIRADOS = '.retirados';
   function retira(io, folderPath, carpeta) {
     var destino = io.path.join(folderPath, RETIRADOS);
@@ -375,15 +376,15 @@
     return quitados;
   }
 
-  // Escribe una carpeta por proyecto: retira las de los proyectos borrados,
-  // renombra las que cambiaron de nombre, guarda cada json y retira las copias
-  // viejas de un mismo proyecto.
-  // Lo último que se escribió en cada project.json: su proyecto y sus lienzos
-  // (sin la vista, el idioma y el tema, que cambian con solo moverse y que se
-  // leen de odinote.json), con el tamaño y la fecha del archivo que quedó. Si
-  // no ha cambiado nada y el archivo sigue siendo el que se dejó, no se
-  // vuelve a escribir: antes cada guardado reescribía todos los proyectos.
-  // Vive en memoria: al abrir la app, el primer guardado escribe todo.
+  // Writes one folder per project: retires those of deleted projects,
+  // renames those whose name changed, saves each json and retires the old
+  // copies of the same project.
+  // The last thing written in each project.json: its project and its canvases
+  // (without the view, language and theme, which change just by moving around
+  // and are read from odinote.json), with the size and date of the file that
+  // was left. If nothing changed and the file is still the one left, it is not
+  // written again: before, every save rewrote all the projects.
+  // It lives in memory: when the app opens, the first save writes everything.
   var yaEscrito = {};
   function sigueIgual(io, ruta, firma) {
     var antes = yaEscrito[ruta];
@@ -411,12 +412,12 @@
     var ids = {};
     proyectos.forEach(function (p) { if (p && p.id) ids[p.id] = true; });
 
-    // 0. Primero se retiran las carpetas de los proyectos que ya no existen,
-    // para que su nombre quede libre ANTES de renombrar: si no, un proyecto que
-    // recupera el nombre de uno borrado no podía mudarse a esa carpeta y se
-    // escribía en ella dejando su carpeta de antes viva (los «gemelos»).
-    // Una lista sin ningún proyecto no retira nada: es mucho más probable que
-    // venga de una lectura fallida que de que se hayan borrado todos.
+    // 0. First, the folders of projects that no longer exist are retired, so
+    // their name is free BEFORE renaming: otherwise, a project that takes back
+    // the name of a deleted one could not move into that folder and was
+    // written into it, leaving its previous folder alive (the "twins").
+    // A list with no projects retires nothing: it is far more likely to come
+    // from a failed read than from all of them having been deleted.
     if (proyectos.length) {
       carpetasConProyecto(io, folderPath).forEach(function (c) {
         if (ids[c.id]) return;
@@ -432,15 +433,15 @@
       io.log && io.log('write-vault: la lista llega sin proyectos; no se retira ninguna carpeta');
     }
 
-    // 1. Un proyecto renombrado no empieza una carpeta nueva: se le MUEVE la
-    // suya, con su json y sus imágenes dentro. Se reconoce por el identificador
-    // de su project.json, no por el nombre.
+    // 1. A renamed project does not start a new folder: its own is MOVED, with
+    // its json and images inside. It is recognized by the identifier in its
+    // project.json, not by the name.
     carpetasConProyecto(io, folderPath).forEach(function (c) {
       var quiere = carpetas[c.id];
       if (!quiere || quiere === c.carpeta) return;
       var de = io.path.join(folderPath, c.carpeta);
       var a = io.path.join(folderPath, quiere);
-      if (io.fs.existsSync(a)) return; // ocupada: se deja como está, sin pisar nada
+      if (io.fs.existsSync(a)) return; // occupied: left as is, overwriting nothing
       try {
         io.fs.renameSync(de, a);
         hecho.renombrados.push([c.carpeta, quiere]);
@@ -450,7 +451,7 @@
       }
     });
 
-    // 2. Cada proyecto, en la suya.
+    // 2. Each project, in its own.
     var vivas = {};
     proyectos.forEach(function (proyecto) {
       if (!proyecto || !proyecto.id) return;
@@ -464,9 +465,9 @@
       var firma = JSON.stringify({ project: proyecto, canvases: suyos });
       if (sigueIgual(io, destino, firma)) { hecho.iguales.push(carpeta); return; }
       var carga = { meta: meta, project: proyecto, canvases: suyos };
-      // Escritura atómica: a un temporal y luego renombrar. Si se corta la
-      // corriente a media escritura, el project.json anterior sigue entero en
-      // vez de quedarse truncado.
+      // Atomic write: to a temporary file and then rename. If the power is cut
+      // mid-write, the previous project.json stays intact instead of being
+      // left truncated.
       var tmp = io.path.join(dir, 'project.json.tmp');
       io.fs.writeFileSync(tmp, JSON.stringify(carga, null, 2), 'utf-8');
       io.fs.renameSync(tmp, destino);
@@ -474,24 +475,24 @@
       hecho.escritos.push(carpeta);
     });
 
-    // 2b. Que cada proyecto tenga en su carpeta los archivos que usa. Se hace
-    // después de escribirlos todos y de los renombres: un proyecto nuevo que
-    // se queda con el nombre de otro (el que va primero en la lista gana el
-    // nombre limpio) estrena carpeta vacía, y sus imágenes siguen en la otra.
+    // 2b. Make sure each project has in its folder the files it uses. It is done
+    // after writing them all and after the renames: a new project that takes
+    // another one's name (the first in the list wins the clean name) starts
+    // with an empty folder, and its images are still in the other.
     proyectos.forEach(function (proyecto) {
       if (!proyecto || !proyecto.id || !carpetas[proyecto.id]) return;
       hecho.traidos += reparaMedios(io, folderPath, carpetas[proyecto.id], canvasesDeProyecto(canvases, proyecto.id));
     });
 
-    // 3. Copias viejas: una carpeta con el identificador de un proyecto vivo que
-    // no es la suya (la suya se acaba de escribir). Sus imágenes ya se trajeron
-    // en el paso 2b. Solo carpetas con un project.json nuestro: una carpeta
-    // cualquiera que alguien haya dejado ahí no se toca jamás.
+    // 3. Old copies: a folder with the identifier of a live project that is not
+    // its own (its own was just written). Their images were already brought in
+    // step 2b. Only folders with a project.json of ours: any folder someone
+    // left there is never touched.
     carpetasConProyecto(io, folderPath).forEach(function (c) {
-      // Solo si a ese proyecto le toca OTRA carpeta y esa se acaba de escribir:
-      // con un mapa incompleto (un proyecto sin carpeta asignada) su carpeta de
-      // siempre NO es una copia vieja. Sin esta condición, un guardado con el
-      // mapa vacío retiró las setenta carpetas de una bóveda de pruebas.
+      // Only if ANOTHER folder belongs to that project and that one was just
+      // written: with an incomplete map (a project with no assigned folder) its
+      // usual folder is NOT an old copy. Without this condition, a save with an
+      // empty map retired the seventy folders of a test vault.
       var suya = carpetas[c.id];
       if (vivas[c.carpeta] || !ids[c.id] || !suya || suya === c.carpeta || !vivas[suya]) return;
       try {
@@ -509,39 +510,39 @@
   }
 
   // ══════════════════════════════════════════════════════════
-  // Ordenar los medios: lo repetido y lo que no usa nadie
+  // Tidying media: what is repeated and what nobody uses
   // ══════════════════════════════════════════════════════════
   //
-  // Hasta la 1.2.0, cada imagen que se subía a Google Drive acababa DOS veces
-  // en el disco: la de la carpeta del proyecto, que el nodo olvidaba al pasar
-  // a la dirección de Drive, y otra que la app bajaba de Drive al 'media'
-  // común. En la bóveda del usuario (el 18/10): 845 archivos, 1 GB, y 598 de
-  // ellos (864 MB) sin que ninguna nota los nombrara. Esto lo ordena:
+  // Until 1.2.0, every image uploaded to Google Drive ended up TWICE on the
+  // disk: the one in the project folder, which the node forgot when switching
+  // to the Drive address, and another that the app downloaded from Drive into
+  // the common 'media'. In the user's vault (on 18/10): 845 files, 1 GB, and
+  // 598 of them (864 MB) not named by any note. This tidies it up:
   //
-  //   1. Lo del montón común que usa UN solo proyecto se muda a la carpeta de
-  //      ese proyecto, con el mismo nombre: el nodo no cambia, y «Abrir la
-  //      carpeta del archivo» lleva a la del proyecto y no a la de Oddinote.
-  //      Lo que usan varios se queda en el montón: mudarlo a uno haría que los
-  //      demás se trajeran su copia al guardar (reparaMedios).
-  //   2. Lo que no nombra ninguna nota se aparta a .retirados, como las
-  //      carpetas de los proyectos borrados: a los 30 días se borra solo.
+  //   1. What is in the common heap and used by only ONE project is moved to
+  //      that project's folder, with the same name: the node does not change,
+  //      and "Open the file's folder" leads to the project's and not to
+  //      Oddinote's. What several use stays in the heap: moving it to one
+  //      would make the others bring their own copy when saving (reparaMedios).
+  //   2. What no note names is set aside in .retirados, like the folders of
+  //      deleted projects: after 30 days it deletes itself.
   //
-  // «Lo nombra una nota» se mira en el TEXTO: los datos de la app y además
-  // cada json que haya en la bóveda (odinote.json, cada project.json, el
-  // reparto viejo y lo retirado). Así cuenta cualquier campo, también los que
-  // se añadan mañana, y unos datos a medias de la app no bastan para apartar
-  // nada. Y si algo apartado se vuelve a pedir, el servidor lo devuelve a su
-  // sitio (rescataRetirado): equivocarse aquí no rompe ninguna imagen.
+  // "A note names it" is checked in the TEXT: the app's data and also every
+  // json in the vault (odinote.json, each project.json, the old layout and
+  // what was retired). That way any field counts, including ones added
+  // tomorrow, and half-loaded app data is not enough to set anything aside.
+  // And if something set aside is requested again, the server puts it back in
+  // its place (rescataRetirado): being wrong here breaks no image.
   //
-  // Lo que se queda aunque no lo nombre nadie:
-  //   · lo tocado hace menos de una hora (una imagen recién pegada cuyo nodo
-  //     aún no se ha guardado);
-  //   · lo que lleva en el nombre el id de un nodo vivo y puede ser lo único
-  //     bueno que tiene en este equipo (salvo que sea copia exacta de otro que
-  //     sí se usa). Ver loQueGuarda, abajo: el ORIGINAL de una imagen que
-  //     pegó la persona (media_…) se queda mientras su nodo solo tenga la
-  //     versión que sirve Drive, que viene recomprimida (en la bóveda del
-  //     usuario, un original de 19,8 MB contra 2,2 MB de la de Drive).
+  // What stays even if nobody names it:
+  //   · what was touched less than an hour ago (a freshly pasted image whose
+  //     node has not been saved yet);
+  //   · what has the id of a live node in its name and may be the only good
+  //     one it has on this machine (unless it is an exact copy of another one
+  //     that is used). See loQueGuarda, below: the ORIGINAL of an image the
+  //     person pasted (media_…) stays while its node only has the version
+  //     served by Drive, which comes recompressed (in the user's vault, a
+  //     19.8 MB original against 2.2 MB for the Drive one).
   var SIN_USAR = 'Archivos sin usar';
 
   function archivosDeMedia(io, dir) {
@@ -559,7 +560,7 @@
     return fuera;
   }
 
-  // El texto de los json que hay en la bóveda.
+  // The text of the jsons in the vault.
   function textosDeJson(io, folderPath) {
     var fuera = [];
     var lee = function (ruta) { try { fuera.push(io.fs.readFileSync(ruta, 'utf-8')); } catch (err) {} };
@@ -574,8 +575,8 @@
     return fuera;
   }
 
-  // ¿Sale este nombre de archivo en el texto? Tal cual o codificado como en
-  // una dirección (los espacios y los acentos de un file:/// de los de antes).
+  // Does this file name appear in the text? As is or encoded as in an
+  // address (the spaces and accents of an old-style file:///).
   function nombra(texto, nombre) {
     if (texto.indexOf(nombre) !== -1) return true;
     var a = encodeURI(nombre);
@@ -589,9 +590,9 @@
     try { return io.fs.readFileSync(a.ruta).equals(io.fs.readFileSync(b.ruta)); } catch (err) { return false; }
   }
 
-  // De cada nodo (también hijos de columna y fotos de galería), el nombre del
-  // archivo de este equipo que usa: el de srcLocal, el de su src si es local,
-  // o '' si su medio está solo en internet.
+  // For each node (also column children and gallery photos), the name of the
+  // file on this machine that it uses: that of srcLocal, that of its src if it
+  // is local, or '' if its media is only on the internet.
   function copiasDeNodos(canvases) {
     var ids = {};
     var nombreDe = function (s) { var m = typeof s === 'string' && s.match(/media\/([^/]+)$/i); return m ? m[1] : ''; };
@@ -608,14 +609,14 @@
     return ids;
   }
 
-  // ¿Hay que guardar este archivo que nadie nombra porque es de un nodo vivo?
-  // Los nombres que pone la app son <cloud|media|galeria>_<id>[_<id>]_<huella>:
-  // cloud_ es lo bajado de la nube, media_ y galeria_ lo que guardó la app al
-  // pegarlo o soltarlo (el original).
-  //   · El nodo no tiene copia en este equipo: se guarda (es la suya, olvidada).
-  //   · Es un cloud_ y el nodo ya tiene su copia: una bajada vieja, sobra.
-  //   · Es un original y el nodo solo tiene un cloud_: se guarda, es mejor.
-  //   · Es un original y el nodo ya tiene su original: una versión vieja.
+  // Must this file, which nobody names because it belongs to a live node, be kept?
+  // The names the app uses are <cloud|media|galeria>_<id>[_<id>]_<fingerprint>:
+  // cloud_ is what was downloaded from the cloud, media_ and galeria_ what the
+  // app saved when it was pasted or dropped (the original).
+  //   · The node has no copy on this machine: it is kept (it is its own, forgotten).
+  //   · It is a cloud_ and the node already has its copy: an old download, surplus.
+  //   · It is an original and the node only has a cloud_: it is kept, it is better.
+  //   · It is an original and the node already has its original: an old version.
   function loQueGuarda(nombre, copias) {
     var m = String(nombre).match(/^(cloud|media|galeria)_(.+)_[0-9a-f]{16}\.[a-z0-9]+$/i);
     if (!m) return false;
@@ -631,7 +632,7 @@
     return false;
   }
 
-  // opciones: { ahora, edadMinimaMs } (por defecto, una hora).
+  // options: { ahora, edadMinimaMs } (one hour by default).
   function ordenaMedios(io, folderPath, data, mapa, opciones) {
     var op = opciones || {};
     var ahora = op.ahora || Date.now();
@@ -640,12 +641,12 @@
     var datos = data || {};
     var proyectos = datos.projects || [];
     var canvases = datos.canvases || {};
-    // Sin proyectos o sin lienzos no se toca nada: es mucho más probable una
-    // lectura fallida que una bóveda en la que sobre todo.
+    // With no projects or no canvases nothing is touched: a failed read is far
+    // more likely than a vault in which everything is surplus.
     if (!proyectos.length || !Object.keys(canvases).length) return hecho;
     var carpetas = mapa || carpetasDeProyectos(proyectos);
 
-    // El texto de cada proyecto: sus lienzos en la app y su project.json.
+    // The text of each project: its canvases in the app and its project.json.
     var textoDe = {};
     proyectos.forEach(function (p) {
       var c = p && p.id && carpetas[p.id];
@@ -660,7 +661,7 @@
     var copias = copiasDeNodos(canvases);
     var monton = io.path.join(folderPath, 'media');
 
-    // 1. Del montón a la carpeta de su proyecto.
+    // 1. From the heap to its project's folder.
     archivosDeMedia(io, monton).forEach(function (f) {
       var duenos = nombresCarpeta.filter(function (c) { return nombra(textoDe[c], f.nombre); });
       if (duenos.length !== 1) return;
@@ -676,7 +677,7 @@
       }
     });
 
-    // 2. Lo que no nombra nadie, a .retirados.
+    // 2. What nobody names, to .retirados.
     var usados = [], sobran = [];
     [monton].concat(nombresCarpeta.map(function (c) { return io.path.join(folderPath, c, 'media'); }))
       .forEach(function (dir) {
@@ -719,9 +720,9 @@
     return hecho;
   }
 
-  // Un archivo que se pide y no está: si se apartó (ordenaMedios), vuelve a su
-  // sitio. relativo: 'Diana/media/foto.png' o 'media/foto.png'. Devuelve la
-  // ruta donde queda, o null.
+  // A file that is requested and is missing: if it was set aside (ordenaMedios),
+  // it goes back to its place. relativo: 'Diana/media/foto.png' or
+  // 'media/foto.png'. Returns the path where it ends up, or null.
   function rescataRetirado(io, folderPath, relativo) {
     if (!relativo || /\.\./.test(relativo)) return null;
     var cola = String(relativo).match(/media\/([^/]+)$/i);
@@ -732,7 +733,7 @@
     for (var i = 0; i < lotes.length; i++) {
       if (!lotes[i].isDirectory() || lotes[i].name.indexOf(SIN_USAR) !== 0) continue;
       var base = io.path.join(dir, lotes[i].name);
-      // Dentro del lote, lo apartado conserva dónde estaba: 'media/…' o '<carpeta>/media/…'.
+      // Within the batch, what was set aside keeps where it was: 'media/…' or '<folder>/media/…'.
       var sitios = ['media'];
       try {
         io.fs.readdirSync(base, { withFileTypes: true }).forEach(function (e) {

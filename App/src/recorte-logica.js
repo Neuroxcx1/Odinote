@@ -1,18 +1,18 @@
 // =====================================================
-// Oddinote — las cuentas del recorte de imágenes (window.OdiRecorte)
+// Oddinote — the image-crop math (window.OdiRecorte)
 //
-// El usuario lo vio: al aplicar un recorte la imagen se quedaba deformada.
-// Mientras se recortaba, la foto entera se apretaba dentro de la caja que ya
-// tenía el nodo (con la forma del recorte anterior), y al pulsar «Listo» la
-// caja no cambiaba: la parte elegida se estiraba a la forma vieja.
+// Users noticed it: when applying a crop the image was left distorted.
+// While cropping, the whole photo was squeezed into the box the node already
+// had (with the shape of the previous crop), and on pressing «Listo» the box
+// didn't change: the chosen part was stretched to the old shape.
 //
-// Ahora, como en cualquier editor de fotos: al entrar, la caja se abre a la
-// foto ENTERA con su forma de verdad (la zona recortada se queda en su sitio y
-// a la misma escala); al salir, se ciñe a la parte elegida. Así lo que se ve
-// nunca está deformado. Sin React ni DOM, para probarlo desde Node
+// Now, as in any photo editor: on entering, the box opens to the WHOLE photo
+// with its real shape (the cropped area stays in place and at the same
+// scale); on leaving, it tightens to the chosen part. That way what you see
+// is never distorted. No React or DOM, so it can be tested from Node
 // (scripts/test-recorte-logica.js).
 //
-// El recorte va en porcentajes de la foto: { x, y, w, h } de 0 a 100.
+// The crop is in percentages of the photo: { x, y, w, h } from 0 to 100.
 // =====================================================
 (function () {
   const ENTERO = { x: 0, y: 0, w: 100, h: 100 };
@@ -23,9 +23,9 @@
     return { x: +c.x || 0, y: +c.y || 0, w: +c.w, h: +c.h };
   }
 
-  // La proporción ancho/alto de la foto entera. Si no se sabe (la imagen aún
-  // no ha cargado nunca), la que da la caja actual con su recorte: así, como
-  // mucho, se queda como estaba.
+  // The width/height ratio of the whole photo. If unknown (the image has never
+  // loaded yet), the one given by the current box with its crop: that way, at
+  // most, it stays as it was.
   function proporcion(item) {
     const r = Number(item && item.naturalRatio);
     if (r > 0 && isFinite(r)) return r;
@@ -34,8 +34,8 @@
     return (w / (c.w / 100)) / (h / (c.h / 100));
   }
 
-  // Al entrar: la caja de la foto entera, con la zona recortada encima de
-  // donde estaba y a la misma escala de ancho.
+  // On entering: the box of the whole photo, with the cropped area on top of
+  // where it was and at the same width scale.
   function abre(item) {
     const c = recorteDe(item);
     const r = proporcion(item);
@@ -48,7 +48,7 @@
     };
   }
 
-  // Al salir: la caja ceñida a la parte elegida de esa foto entera.
+  // On leaving: the box tightened to the chosen part of that whole photo.
   function cierra(caja, crop) {
     const c = crop && crop.w > 0 && crop.h > 0 ? crop : ENTERO;
     return {

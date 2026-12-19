@@ -1,9 +1,9 @@
-// El recorrido de las flechas rectas.  node scripts/test-flecha-recta.js
+// The path of straight arrows.  node scripts/test-flecha-recta.js
 //
-// Una flecha recta que nadie ha tocado se recalcula entera cada vez: tiene
-// que salir de un nodo de frente, entrar en el otro de frente, no atravesar
-// ninguno de los dos y usar los menos dobleces posibles. Y una hecha a mano
-// tiene que seguir siendo la misma después de pintarla.
+// A straight arrow nobody has touched is recalculated entirely each time: it
+// has to leave one node head-on, enter the other head-on, not cross either of
+// the two and use as few bends as possible. And a hand-made one has to stay
+// the same after being drawn.
 const path = require('path');
 const FR = require(path.join(__dirname, '..', 'src', 'flecha-recta.js'));
 
@@ -22,17 +22,17 @@ const ruta = (a, b) => {
 };
 const describe = (r) => `${r.sA.lado}→${r.sB.lado}, ${r.dobleces} dobleces`;
 
-// ── Enfrentados a la misma altura: una recta, sin dobleces ──
+// ── Facing each other at the same height: a straight line, no bends ──
 {
   const r = ruta({ rect: nodo(0, 0) }, { rect: nodo(400, 0) });
   check('dos nodos a la misma altura: línea recta', r.dobleces === 0 && r.sA.lado === 'der' && r.sB.lado === 'izq', describe(r));
 }
-// ── Enfrentados pero un poco desplazados (solapan): sigue recta, a la altura del solape ──
+// ── Facing each other but slightly offset (overlapping): still straight, at the height of the overlap ──
 {
   const r = ruta({ rect: nodo(0, 0) }, { rect: nodo(400, 40) });
   check('desplazados pero solapando: recta a la altura del solape', r.dobleces === 0 && Math.abs(r.v[0].y - 70) < 0.6, `${describe(r)}, y=${r.v[0].y}`);
 }
-// ── En diagonal, lejos en horizontal: una Z con el tramo en medio del hueco ──
+// ── Diagonal, far apart horizontally: a Z with the segment in the middle of the gap ──
 {
   const A = nodo(0, 0), B = nodo(500, 300);
   const r = ruta({ rect: A }, { rect: B });
@@ -40,31 +40,31 @@ const describe = (r) => `${r.sA.lado}→${r.sB.lado}, ${r.dobleces} dobleces`;
   check('en diagonal: Z de dos dobleces, saliendo por los lados', r.dobleces === 2 && r.sA.lado === 'der' && r.sB.lado === 'izq', describe(r));
   check('el tramo vertical cae en medio del hueco entre los dos', vertical && Math.abs(vertical.x - 350) < 1, vertical ? `x=${vertical.x}` : 'sin tramo vertical');
 }
-// ── Uno justo debajo del otro: recta vertical ──
+// ── One right below the other: straight vertical ──
 {
   const r = ruta({ rect: nodo(0, 0) }, { rect: nodo(30, 300) });
   check('uno debajo del otro: recta vertical', r.dobleces === 0 && r.sA.lado === 'aba' && r.sB.lado === 'arr', describe(r));
 }
-// ── El caso que se veía en la captura: el de destino arriba y a la izquierda ──
+// ── The case seen in the screenshot: the destination up and to the left ──
 {
   const r = ruta({ rect: nodo(180, 270, 300, 80) }, { rect: nodo(310, 10, 300, 80) });
   check('destino arriba y solapando: recta hacia arriba, sin gancho', r.dobleces === 0 && r.sA.lado === 'arr' && r.sB.lado === 'aba', describe(r));
 }
 
-// ── Con enganches fijados en lados "malos": rodea sin atravesar ──
+// ── With anchors fixed on "bad" sides: it goes around without crossing ──
 {
-  // A sale por la derecha, pero B está a su izquierda y entra por su izquierda.
+  // A leaves from the right, but B is to its left and is entered from its left.
   const A = nodo(400, 0), B = nodo(0, 40);
   const r = ruta({ rect: A, frac: { x: 1, y: 0.5 } }, { rect: B, frac: { x: 0, y: 0.5 } });
   check('enganches opuestos al sentido: rodea los nodos (ruta válida)', Number.isFinite(r.nota), describe(r));
   check('y respeta los lados fijados', r.sA.lado === 'der' && r.sB.lado === 'izq');
 }
 {
-  // Salida fijada por arriba, destino a la derecha y abajo.
+  // Exit fixed on top, destination to the right and below.
   const r = ruta({ rect: nodo(0, 200), frac: { x: 0.5, y: 0 } }, { rect: nodo(500, 400) });
   check('salida fijada por arriba: sube y luego va al otro', Number.isFinite(r.nota) && r.sA.lado === 'arr', describe(r));
 }
-// ── Un extremo suelto ──
+// ── A loose end ──
 {
   const r = ruta({ rect: nodo(0, 0) }, { punto: { x: 500, y: 50 } });
   check('hacia un punto suelto a la misma altura: recta', r.dobleces === 0 && r.sA.lado === 'der', describe(r));
@@ -72,7 +72,7 @@ const describe = (r) => `${r.sA.lado}→${r.sB.lado}, ${r.dobleces} dobleces`;
   check('hacia un punto suelto en diagonal: ruta válida', Number.isFinite(r2.nota), describe(r2));
 }
 
-// ── Barrido: el nodo B en 400 sitios alrededor de A ──
+// ── Sweep: node B in 400 places around A ──
 {
   const A = nodo(0, 0, 220, 120);
   let malas = 0, cruzan = 0, maxDobleces = 0, maxConSitio = 0, peor = '';
@@ -80,7 +80,7 @@ const describe = (r) => `${r.sA.lado}→${r.sB.lado}, ${r.dobleces} dobleces`;
   for (let dx = -700; dx <= 700; dx += 70) {
     for (let dy = -500; dy <= 500; dy += 50) {
       const B = nodo(dx, dy, 180, 90);
-      // Solapados de verdad: ahí no hay ruta limpia posible, se salta.
+      // Truly overlapping: there is no clean route possible there, it's skipped.
       if (dx < A.w && dx + B.w > 0 && dy < A.h && dy + B.h > 0) continue;
       n++;
       const r = ruta({ rect: A }, { rect: B });
@@ -89,7 +89,7 @@ const describe = (r) => `${r.sA.lado}→${r.sB.lado}, ${r.dobleces} dobleces`;
         if (FR.cruza(r.v[i], r.v[i + 1], A) || FR.cruza(r.v[i], r.v[i + 1], B)) { cruzan++; break; }
       }
       maxDobleces = Math.max(maxDobleces, r.dobleces);
-      // Con sitio de verdad entre los dos (60 px o más en algún eje).
+      // With real room between the two (60 px or more on some axis).
       const hx = Math.max(dx - A.w, -(dx + B.w)), hy = Math.max(dy - A.h, -(dy + B.h));
       if (Math.max(hx, hy) >= 60) maxConSitio = Math.max(maxConSitio, r.dobleces);
     }
@@ -102,7 +102,7 @@ const describe = (r) => `${r.sA.lado}→${r.sB.lado}, ${r.dobleces} dobleces`;
   check('calcularla es rápido', ms < 8, `${ms.toFixed(2)} ms de media`);
 }
 
-// ── Estable: mover B un píxel no le cambia el lado ──
+// ── Stable: moving B one pixel doesn't change its side ──
 {
   let saltos = 0;
   let antes = ruta({ rect: nodo(0, 0) }, { rect: nodo(300, 150) });
@@ -114,7 +114,7 @@ const describe = (r) => `${r.sA.lado}→${r.sB.lado}, ${r.dobleces} dobleces`;
   check('moviendo el nodo de píxel en píxel no cambia de lado a cada paso', saltos <= 1, `${saltos} cambios`);
 }
 
-// ── Los codos de una ruta hecha a mano se quedan como están ──
+// ── The corners of a hand-made route stay as they are ──
 {
   const sA = FR.salida(nodo(0, 0), 'der', 0.5), sB = FR.salida(nodo(600, 300), 'izq', 0.5);
   const codos = [{ x: 300, y: 50 }, { x: 450, y: 350 }];
@@ -128,17 +128,17 @@ const describe = (r) => `${r.sA.lado}→${r.sB.lado}, ${r.dobleces} dobleces`;
   const { verts: verts3 } = FR.construye(sA.p, sA.dir, limpios, sB.p, sB.dir);
   check('limpiar al soltar no cambia un recorrido que ya está bien',
     JSON.stringify(FR.limpia(verts3)) === JSON.stringify(v));
-  // Un tramo casi a cero (1 px) sí se quita.
+  // A segment nearly zero (1 px) is removed.
   const conTropiezo = [{ x: 300, y: 50 }, { x: 301, y: 350 }];
   const l2 = FR.limpiaCodos(conTropiezo, sA, sB);
   const { verts: v4 } = FR.construye(sA.p, sA.dir, l2, sB.p, sB.dir);
   check('un tramo de 1 px se quita al soltar', FR.limpia(v4).length <= FR.limpia(FR.construye(sA.p, sA.dir, conTropiezo, sB.p, sB.dir).verts).length);
 }
 
-// ── Arrastrar el tramo que sale del nodo: aparece un escalón junto a la salida ──
+// ── Dragging the segment that leaves the node: a step appears next to the exit ──
 {
-  // Lo mismo que hace Connector al arrastrar: se mete un escalón al lado de la
-  // salida, se mueven los vértices del tramo y se sacan los codos.
+  // The same thing Connector does when dragging: a step is inserted next to the
+  // exit, the segment's vertices are moved and the corners are extracted.
   const sA = FR.salida(nodo(0, 0, 300, 80), 'der', 0.5), sB = FR.salida(nodo(550, 290, 300, 80), 'izq', 0.5);
   const V = FR.limpia(FR.construye(sA.p, sA.dir, [{ x: 465, y: 0 }], sB.p, sB.dir).verts);
   const s = { x: V[0].x + 18, y: V[0].y };
@@ -151,14 +151,14 @@ const describe = (r) => `${r.sA.lado}→${r.sB.lado}, ${r.dobleces} dobleces`;
   const limpios = FR.limpiaCodos(codos, sA, sB);
   const trasSoltar = FR.limpia(FR.construye(sA.p, sA.dir, limpios, sB.p, sB.dir).verts);
   check('y al soltar se queda igual', JSON.stringify(trasSoltar) === JSON.stringify(hecho));
-  // Y el tramo del medio, sin escalón: los dos vértices del tramo se mueven.
+  // And the middle segment, without a step: the segment's two vertices move.
   const mov = V.map((p, k) => (k >= 1 && k <= 2 ? { ...p, x: p.x + 80 } : p));
   const c2 = FR.codosDeVertices(mov, sA.dir, sB.dir);
   const h2 = FR.limpia(FR.construye(sA.p, sA.dir, c2, sB.p, sB.dir).verts);
   check('mover el tramo del medio lo lleva a donde se soltó', JSON.stringify(h2) === JSON.stringify(FR.limpia(mov)));
 }
 
-// ── Las flechas de antes y las que se hicieron a mano ──
+// ── The old arrows and the ones made by hand ──
 {
   check('una flecha nueva sin codos es automática', !FR.esAMano({ shape: 'orthogonal' }));
   check('una de antes con UN codo guardado (el que se guardaba solo) se toma por automática',

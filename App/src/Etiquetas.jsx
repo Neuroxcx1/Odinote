@@ -1,23 +1,23 @@
 // =====================================================
-// Oddinote — etiquetas en los nodos, y filtrar por ellas.
+// Oddinote — tags on nodes, and filtering by them.
 //
-// Pedido en GitHub (discusión de AmorPax, 12/12): poder dar propiedades a
-// notas y documentos y luego ver juntos los que comparten una, porque en un
-// lienzo grande las ideas de una misma categoría quedan repartidas.
+// Requested on GitHub (AmorPax's discussion, 12/12): being able to give properties to
+// notes and documents and then see together those that share one, because on a
+// large canvas ideas from the same category end up scattered.
 //
-// · Cada nodo lleva `etiquetas: ['personaje', 'idea']` (texto libre). Viaja
-//   con el nodo como todo lo demás (bóveda, Drive, el enlace para ver).
-// · «Etiquetas» en la barra del nodo (también clic derecho → Etiquetas… y
-//   Ctrl+Mayús+E): PanelEtiquetas, con las del nodo y las del proyecto.
-// · El botón de la etiqueta junto al buscador del lienzo: lista las del
-//   proyecto con cuántos nodos hay aquí y en qué otros tableros. Elegir una
-//   deja a la vista solo los nodos que la llevan (los demás se apagan, como
-//   con el buscador), y desde la lista se salta a otro tablero.
-// · Las etiquetas se ven encima de cada nodo; un clic en una filtra por ella.
+// · Each node carries `etiquetas: ['personaje', 'idea']` (free text). It travels
+//   with the node like everything else (vault, Drive, the view link).
+// · "Tags" on the node's bar (also right click → Tags… and
+//   Ctrl+Shift+E): PanelEtiquetas, with the node's and the project's.
+// · The tag button next to the canvas search: lists the project's
+//   tags with how many nodes there are here and on which other boards. Picking one
+//   leaves in view only the nodes that carry it (the rest are dimmed, as
+//   with the search), and from the list you jump to another board.
+// · Tags are shown above each node; a click on one filters by it.
 // =====================================================
 
-// Un color fijo por etiqueta, para reconocerlas de un vistazo (siempre el
-// mismo para el mismo nombre).
+// A fixed color per tag, to recognize them at a glance (always the
+// same one for the same name).
 const COLORES_ETIQUETA = ['#90b968', '#e6544f', '#5b8fd6', '#d9a63a', '#9a6fc4', '#3fa89c', '#d97a9b', '#7d7a7d'];
 function colorEtiqueta(t) {
   let h = 0;
@@ -26,8 +26,8 @@ function colorEtiqueta(t) {
 }
 const limpiaEtiqueta = (t) => String(t || '').replace(/^#+/, '').replace(/\s+/g, ' ').trim().slice(0, 40);
 
-// Todas las etiquetas del proyecto: cuántos nodos las llevan en cada tablero.
-// `lienzos`: los del proyecto; `titulo(cid)`: el nombre de un tablero.
+// All the project's tags: how many nodes carry them on each board.
+// `lienzos`: the project's; `titulo(cid)`: a board's name.
 function recuentoEtiquetas(lienzos, titulo) {
   const mapa = new Map();
   Object.keys(lienzos || {}).forEach(cid => {
@@ -63,18 +63,18 @@ function ChipEtiqueta({ t, onQuita, onClick, activa }) {
   );
 }
 
-// El panel de etiquetas de la barra del nodo (16/12, tras «no es nada
-// intuitivo»: la ventana de antes salía en medio de la pantalla, tapándolo
-// todo, y había que adivinar que existía). Ahora va como los demás paneles de
-// la barra de la izquierda y funciona como las propiedades de Notion: un
-// campo con las etiquetas dentro y, debajo, la lista para elegir una que ya
-// existe o crear una nueva. Flechas arriba/abajo e Intro para elegir.
+// The tags panel on the node's bar (16/12, after "it's not at all
+// intuitive": the previous window appeared in the middle of the screen, covering
+// everything, and you had to guess it existed). Now it works like the other panels of
+// the left bar and like Notion's properties: a
+// field with the tags inside and, below, the list to choose one that already
+// exists or create a new one. Up/down arrows and Enter to choose.
 function PanelEtiquetas({ etiquetas, todas, onCambia }) {
   const [texto, setTexto] = React.useState('');
   const [marcada, setMarcada] = React.useState(0);
   const campoRef = React.useRef(null);
-  // El cursor al campo, para escribir sin más. Dos veces: el campo invisible
-  // de pegar del lienzo coge el foco a los 50 ms y se lo quitaba.
+  // Cursor to the field, to type right away. Twice: the canvas's invisible
+  // paste field takes focus at 50 ms and used to take it away.
   React.useEffect(() => {
     const pon = () => { const c = campoRef.current; if (c && document.activeElement !== c) c.focus(); };
     const t1 = setTimeout(pon, 30), t2 = setTimeout(pon, 160);
@@ -110,7 +110,7 @@ function PanelEtiquetas({ etiquetas, todas, onCambia }) {
             placeholder={propias.length ? '' : window.t('Busca o crea una…', 'Search or create one…')}
             onChange={(e) => { setTexto(e.target.value); setMarcada(0); }}
             onKeyDown={(e) => {
-              // Que ninguna tecla llegue al lienzo (Retroceso borraría el nodo).
+              // So that no key reaches the canvas (Backspace would delete the node).
               e.stopPropagation();
               if (e.key === 'ArrowDown') { e.preventDefault(); setMarcada(m => Math.min(opciones.length - 1, m + 1)); }
               else if (e.key === 'ArrowUp') { e.preventDefault(); setMarcada(m => Math.max(0, m - 1)); }
@@ -160,13 +160,13 @@ function PanelEtiquetas({ etiquetas, todas, onCambia }) {
   );
 }
 
-// El menú del filtro, debajo del buscador del lienzo. Casillas (17/12): se
-// pueden marcar varias y el menú no se cierra al marcar; se ven los nodos que
-// llevan CUALQUIERA de las marcadas.
+// The filter menu, below the canvas search. Checkboxes (17/12): several
+// can be ticked and the menu doesn't close on ticking; the nodes that
+// carry ANY of the ticked ones are shown.
 function MenuFiltroEtiquetas({ lista, actual, activas, onAlterna, onLimpia, onIr, onClose }) {
-  // Se cierra al pulsar fuera. Sin la capa de siempre (crumb-path-scrim): el
-  // buscador lleva un transform, y dentro de él una capa «fixed» no tapa la
-  // pantalla sino solo el buscador.
+  // It closes when clicking outside. Without the usual layer (crumb-path-scrim): the
+  // search has a transform, and inside it a "fixed" layer doesn't cover the
+  // screen but only the search.
   const cajaRef = React.useRef(null);
   React.useEffect(() => {
     const fuera = (e) => {

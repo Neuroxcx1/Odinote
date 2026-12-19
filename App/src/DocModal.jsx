@@ -3,22 +3,22 @@
 // Uses contenteditable + execCommand for B/I/U/lists.
 // =====================================================
 
-// Tamaños de letra del selector, en píxeles. La misma escala que usan Word o
-// Google Docs: pasos cortos en los tamaños de lectura y saltos grandes arriba,
-// donde un punto más o menos ya no se nota.
+// Selector font sizes, in pixels. The same scale used by Word or
+// Google Docs: short steps at reading sizes and big jumps above,
+// where a point more or less is no longer noticeable.
 const DOC_FONT_SIZES = [11, 12, 13, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64, 80];
-// Cuatro y no catorce. Una fila de catorce circulos parecidos obliga a
-// comparar, y comparar cuesta mas que elegir; los cuatro cubren lo que se usa
-// casi siempre y el resto esta en el selector libre de aqui abajo, que ya
-// estaba. Son los mismos cuatro que en el resto de la aplicacion.
-// Con reserva escrita a mano: estas dos constantes se evaluan al cargar el
-// archivo, y basta con que alguien mueva una etiqueta <script> en index.html
-// para que ColorPicker.jsx llegue despues y esto reviente en el arranque.
+// Four and not fourteen. A row of fourteen similar circles forces you to
+// compare, and comparing costs more than choosing; the four cover what is used
+// almost always and the rest is in the free selector below, which was
+// already there. They are the same four as in the rest of the application.
+// With a hand-written fallback: these two constants are evaluated when the
+// file loads, and it is enough for someone to move a <script> tag in index.html
+// for ColorPicker.jsx to arrive later and this to blow up at startup.
 const DOC_TEXT_COLORS = window.COLORES_ODINOTE || ['#1A1A1A', '#E6544F', '#90B968', '#3D5A80'];
 const DOC_MARK_COLORS = (window.COLORES_ODINOTE_SUAVES || ['#FFF3A3', '#FFC7C2', '#CFEFD6', '#CDE9FF']).concat(['transparent']);
-// Tipografías. Se ofrecen familias, no fuentes sueltas: si el equipo no tiene
-// la primera, el navegador baja a la siguiente y el texto no acaba en una letra
-// cualquiera. La primera opción devuelve el documento a la letra del programa.
+// Typefaces. Families are offered, not single fonts: if the machine lacks
+// the first one, the browser falls back to the next and the text doesn't end up in
+// some random font. The first option returns the document to the program's font.
 const DOC_FONTS = [
   { n: 'Del programa', v: '' },
   { n: 'Georgia', v: 'Georgia, "Times New Roman", serif' },
@@ -27,15 +27,15 @@ const DOC_FONTS = [
   { n: 'Verdana', v: 'Verdana, Geneva, sans-serif' },
   { n: 'Courier', v: '"Courier New", Courier, monospace' },
 ];
-// Interlineado, en múltiplos de la altura de la línea, como en Word.
+// Line spacing, in multiples of the line height, as in Word.
 const DOC_LINE_HEIGHTS = [1, 1.15, 1.5, 2, 2.5, 3];
-// Bloques a los que tiene sentido cambiarles interlineado o sangría.
+// Blocks where changing line spacing or indentation makes sense.
 const DOC_BLOCKS = 'P,H1,H2,H3,LI,BLOCKQUOTE,PRE,DIV';
 
-// Lenguajes que se ofrecen en los bloques de código. "auto" deja que el
-// resaltador adivine, y "plaintext" apaga los colores —que es lo que hace falta
-// cuando el bloque no lleva código sino texto normal: si no, el adivinador
-// pinta palabras sueltas de la prosa como si fueran palabras clave.
+// Languages offered in code blocks. "auto" lets the
+// highlighter guess, and "plaintext" turns colors off —which is what is needed
+// when the block holds plain text and not code: otherwise the guesser
+// paints single words of prose as if they were keywords.
 const DOC_LANGS = [
   { id: 'auto', n: 'Automático', en: 'Automatic' },
   { id: 'plaintext', n: 'Texto sin colores', en: 'Plain text' },
@@ -49,9 +49,9 @@ const DOC_LANGS = [
   { id: 'lua', n: 'Lua' },               { id: 'php', n: 'PHP' },
   { id: 'ruby', n: 'Ruby' },             { id: 'yaml', n: 'YAML' },
 ];
-// Para adivinar solo se le dejan los lenguajes corrientes. Con los 36 que trae
-// el resaltador, un párrafo en castellano acababa detectado como Perl y salía
-// pintado de colores sin ningún sentido.
+// Only the common languages are left to it for guessing. With the 36 the
+// highlighter ships, a paragraph in Spanish ended up detected as Perl and came out
+// painted in meaningless colors.
 const DOC_AUTO_LANGS = ['javascript', 'python', 'json', 'css', 'xml', 'sql', 'bash', 'java', 'cpp', 'csharp', 'go', 'rust', 'php', 'yaml', 'lua'];
 
 
@@ -60,12 +60,12 @@ function escapaTexto(s) {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-// Por debajo de esto, lo que hay en el bloque no parece código de ese lenguaje.
-// Una función corta de JavaScript ronda el 10; un párrafo de prosa castellana se
-// queda entre 0 y 3, y sin este umbral acababa pintado de colores al azar.
+// Below this, what is in the block doesn't look like code in that language.
+// A short JavaScript function hovers around 10; a paragraph of Spanish prose
+// stays between 0 and 3, and without this threshold it ended up painted in random colors.
 const RELEVANCIA_MINIMA = 5;
 
-// Cómo se comenta una línea en cada lenguaje.
+// How a line is commented in each language.
 const DOC_COMENTARIO = {
   javascript: '//', typescript: '//', java: '//', c: '//', cpp: '//', csharp: '//',
   go: '//', rust: '//', php: '//', css: '/*', scss: '//', less: '//',
@@ -74,25 +74,25 @@ const DOC_COMENTARIO = {
 };
 
 // =====================================================
-// BLOQUE DE CÓDIGO
+// CODE BLOCK
 //
-// Un editor de código de verdad, no un trozo de texto enriquecido.
+// A real code editor, not a piece of rich text.
 //
-// Antes el código vivía dentro del mismo contenteditable que el resto del
-// documento, y eso no funciona: el navegador decide por su cuenta qué hace el
-// Intro, se traga los saltos de línea sueltos, el tabulador se lleva el foco, y
-// cada vez que hay que repintar los colores el cursor se va a otro sitio. Cada
-// arreglo abría un agujero nuevo.
+// Before, code lived inside the same contenteditable as the rest of the
+// document, and that doesn't work: the browser decides on its own what
+// Enter does, swallows lone line breaks, Tab takes the focus away, and
+// every time the colors have to be repainted the cursor jumps somewhere else. Each
+// fix opened a new hole.
 //
-// Ahora cada bloque es un widget aislado (`contenteditable=false`) con dentro la
-// técnica de siempre para esto: un <textarea> transparente encima de una capa
-// coloreada, alineados al píxel. El navegador se encarga del cursor, la
-// selección, el Intro, el tabulador y el arrastrar-para-seleccionar —que es lo
-// que sabe hacer bien—, y nosotros solo pintamos los colores detrás.
+// Now each block is an isolated widget (`contenteditable=false`) holding the
+// usual technique for this: a transparent <textarea> on top of a
+// colored layer, aligned to the pixel. The browser handles the cursor, the
+// selection, Enter, Tab and drag-to-select —which is
+// what it does well—, and we only paint the colors behind.
 //
-// GUARDADO: el documento sigue guardándose como <pre data-lang><code>texto</code>,
-// igual que antes. El widget se monta al abrir y se deshace al guardar, así que
-// lo ya escrito se sigue leyendo y el archivo no engorda con la maquinaria.
+// SAVING: the document is still saved as <pre data-lang><code>text</code>,
+// as before. The widget is mounted on open and undone on save, so
+// what was already written can still be read and the file doesn't bloat with the machinery.
 // =====================================================
 
 const CLASE_WIDGET = 'odi-code';
@@ -101,7 +101,7 @@ function esWidget(pre) {
   return pre && pre.classList && pre.classList.contains(CLASE_WIDGET);
 }
 
-// Colorea el texto y lo mete en la capa de atrás.
+// Colors the text and puts it in the back layer.
 function pintaCapa(pre, texto) {
   const capa = pre.querySelector('.odi-code-hl > code');
   if (!capa) return;
@@ -119,17 +119,17 @@ function pintaCapa(pre, texto) {
       } else if (idioma !== 'plaintext') {
         html = window.hljs.highlight(texto, { language: idioma, ignoreIllegals: true }).value;
       }
-    } catch (e) { /* si el resaltador falla, se enseña el texto tal cual */ }
+    } catch (e) { /* if the highlighter fails, the text is shown as is */ }
   }
   pre.setAttribute('data-detectado', detectado);
-  // El salto final da altura a la última línea: sin él, al pulsar Intro abajo
-  // del todo el cursor se salía de la caja.
+  // The trailing line break gives the last line its height: without it, pressing Enter at the
+  // very bottom made the cursor fall out of the box.
   capa.innerHTML = html + '\n';
 }
 
-// Ajusta el alto del widget al del texto: la capa coloreada es la que manda, y
-// el textarea se estira encima. Así no aparece una barra de desplazamiento
-// dentro del bloque, que en un documento largo es incomodísima.
+// Fits the widget's height to the text's: the colored layer is in charge, and
+// the textarea stretches on top. This way no scrollbar appears
+// inside the block, which in a long document is extremely annoying.
 function ajustaAlto(pre) {
   const capa = pre.querySelector('.odi-code-hl');
   const ta = pre.querySelector('.odi-code-src');
@@ -144,7 +144,7 @@ function refrescaWidget(pre) {
   ajustaAlto(pre);
 }
 
-// Construye el widget dentro de un <pre data-lang><code>texto</code></pre>.
+// Builds the widget inside a <pre data-lang><code>text</code></pre>.
 function montaCodigo(pre, cb) {
   if (!pre || esWidget(pre)) return;
   const texto = (pre.textContent || '').replace(/\n$/, '');
@@ -185,14 +185,14 @@ function ponEtiqueta(pre) {
   et.textContent = idioma === 'auto' && det ? 'auto · ' + det : legible;
 }
 
-// ── Teclado del editor de código ──
+// ── Code editor keyboard ──
 //
-// Todo esto es trivial en un <textarea> y era un infierno en un contenteditable:
-// aquí el texto es una cadena y el cursor son dos números.
+// All of this is trivial in a <textarea> and was hell in a contenteditable:
+// here the text is a string and the cursor is two numbers.
 const PASO_TAB = '  ';
 
-// ¿Esta tecla es la de comentar? Se mira primero lo que el usuario haya
-// configurado en Ajustes, y si no, las dos formas de serie.
+// Is this the comment key? First we look at what the user has
+// configured in Settings, and if nothing, the two built-in forms.
 function esAtajoComentar(e) {
   const cfg = (window.shortcuts || {}).commentCode;
   if (cfg && cfg.key) {
@@ -202,7 +202,7 @@ function esAtajoComentar(e) {
   return e.key === '/' || e.key === '7' || e.code === 'Slash' || e.code === 'Digit7';
 }
 
-// La combinación tal y como hay que enseñarla en la cabecera del bloque.
+// The combination as it must be shown in the block's header.
 function etiquetaAtajoComentar() {
   const cfg = (window.shortcuts || {}).commentCode;
   return (cfg && cfg.label) || 'Ctrl + 7';
@@ -218,7 +218,7 @@ function enchufaTeclado(pre, ta, cb) {
   };
   pre.setAttribute('data-src', ta.value);
 
-  // Reemplaza un trozo del texto dejando el cursor donde se le diga
+  // Replaces a piece of the text leaving the cursor where told
   const pon = (texto, desde, hasta) => {
     ta.value = texto;
     ta.selectionStart = desde;
@@ -226,7 +226,7 @@ function enchufaTeclado(pre, ta, cb) {
     avisa();
   };
 
-  // Las líneas que toca la selección, y dónde empieza y acaba cada una
+  // The lines the selection touches, and where each one starts and ends
   const lineasTocadas = () => {
     const t = ta.value;
     const iniLinea = t.lastIndexOf('\n', ta.selectionStart - 1) + 1;
@@ -241,12 +241,12 @@ function enchufaTeclado(pre, ta, cb) {
   ta.addEventListener('blur', () => { cb && cb.desenfoca && cb.desenfoca(pre); });
 
   ta.addEventListener('keydown', (e) => {
-    // Ningún atajo del documento ni del lienzo debe pasar de aquí
+    // No document or canvas shortcut must get past here
     const ctrl = e.ctrlKey || e.metaKey;
     const t = ta.value;
     const a = ta.selectionStart, b = ta.selectionEnd;
 
-    // ── Tabulador: sangrar / desangrar ──
+    // ── Tab key: indent / outdent ──
     if (e.key === 'Tab') {
       e.preventDefault(); e.stopPropagation();
       cb && cb.antesDeCambiar && cb.antesDeCambiar();
@@ -273,11 +273,11 @@ function enchufaTeclado(pre, ta, cb) {
       return;
     }
 
-    // ── Comentar y descomentar ──
-    // Se admiten tres formas a propósito: el atajo que el usuario haya puesto en
-    // Ajustes, el Ctrl+7 de serie —que en un teclado español se pulsa de un
-    // tirón— y el Ctrl+/ de siempre, para quien venga de otro editor. En un
-    // teclado español ese "/" es Shift+7, por eso no puede ser el único.
+    // ── Comment and uncomment ──
+    // Three forms are accepted on purpose: the shortcut the user set in
+    // Settings, the built-in Ctrl+7 —which on a Spanish keyboard is pressed in one
+    // go— and the usual Ctrl+/, for those coming from another editor. On a Spanish
+    // keyboard that "/" is Shift+7, which is why it can't be the only one.
     if (ctrl && esAtajoComentar(e)) {
       e.preventDefault(); e.stopPropagation();
       cb && cb.antesDeCambiar && cb.antesDeCambiar();
@@ -287,10 +287,10 @@ function enchufaTeclado(pre, ta, cb) {
       const { iniLinea, finLinea, trozo } = lineasTocadas();
       const lineas = trozo.split('\n');
       const conTexto = lineas.filter(l => l.trim());
-      // Si TODAS las líneas con algo escrito ya están comentadas, se descomenta
+      // If ALL the lines with something written are already commented, they are uncommented
       const todasComentadas = conTexto.length > 0 &&
         conTexto.every(l => l.trimStart().startsWith(marca));
-      // La sangría común, para que el comentario no rompa la alineación
+      // The common indentation, so the comment doesn't break the alignment
       const sangria = conTexto.reduce((min, l) => {
         const s = (l.match(/^[ \t]*/) || [''])[0];
         return min === null || s.length < min.length ? s : min;
@@ -317,7 +317,7 @@ function enchufaTeclado(pre, ta, cb) {
       return;
     }
 
-    // ── Intro: salto de línea heredando la sangría, y un paso más tras "{" ──
+    // ── Enter: line break inheriting the indentation, and one more step after "{" ──
     if (e.key === 'Enter' && !e.shiftKey && !ctrl) {
       e.preventDefault(); e.stopPropagation();
       cb && cb.antesDeCambiar && cb.antesDeCambiar();
@@ -329,9 +329,9 @@ function enchufaTeclado(pre, ta, cb) {
       return;
     }
 
-    // ── Salir del bloque ──
-    // Ctrl+Intro y Escape llevan al párrafo de abajo. La flecha abajo también,
-    // si ya estás en la última línea: es lo que uno intenta por instinto.
+    // ── Leaving the block ──
+    // Ctrl+Enter and Escape take you to the paragraph below. So does Down arrow,
+    // if you are already on the last line: it is what one tries by instinct.
     const bajaAlSalir = () => {
       e.preventDefault(); e.stopPropagation();
       cb && cb.sal && cb.sal(pre);
@@ -344,32 +344,32 @@ function enchufaTeclado(pre, ta, cb) {
       return;
     }
 
-    // Retroceso en un bloque vacío: se borra el bloque entero. Sin esto, un
-    // bloque puesto por error no había forma de quitarlo desde el teclado.
+    // Backspace in an empty block: the whole block is deleted. Without this, a
+    // block added by mistake couldn't be removed from the keyboard.
     if (e.key === 'Backspace' && !t && a === 0) {
       e.preventDefault(); e.stopPropagation();
       cb && cb.borra && cb.borra(pre);
       return;
     }
 
-    // Deshacer/rehacer: los del <textarea> son los del navegador y funcionan
-    // bien aquí, pero no deben subir al documento ni al lienzo.
+    // Undo/redo: the <textarea>'s are the browser's and work
+    // fine here, but they must not bubble up to the document or the canvas.
     if (ctrl && (e.key === 'z' || e.key === 'Z' || e.key === 'y' || e.key === 'Y')) {
       e.stopPropagation();
       return;
     }
-    // Cualquier otra tecla se queda dentro del bloque
+    // Any other key stays inside the block
     e.stopPropagation();
   });
 }
 
-// Deshace todos los widgets de una copia del documento y devuelve el HTML que se
-// guarda. Se trabaja sobre un clon: el editor que ve el usuario no se toca.
+// Undoes all the widgets in a copy of the document and returns the HTML to be
+// saved. It works on a clone: the editor the user sees is not touched.
 function htmlParaGuardar(raiz) {
   if (!raiz) return '';
   const copia = raiz.cloneNode(true);
   copia.querySelectorAll('pre.' + CLASE_WIDGET).forEach(w => {
-    // En el clon los textarea no llevan su valor, así que se lee del original
+    // In the clone the textareas don't carry their value, so it is read from the original
     const limpio = document.createElement('pre');
     limpio.setAttribute('data-lang', w.getAttribute('data-lang') || 'auto');
     const code = document.createElement('code');
@@ -380,13 +380,13 @@ function htmlParaGuardar(raiz) {
   return copia.innerHTML;
 }
 
-// Un grupo de la barra: los botones y, debajo, el nombre de la categoría.
+// A toolbar group: the buttons and, below, the category name.
 //
-// Va FUERA del componente a propósito. Declarado dentro, React lo trataría como
-// un tipo de componente distinto en cada dibujado y desmontaría y volvería a
-// crear la barra entera cada vez que cambia la selección: parpadeo, y los
-// botones que ya tenías en la mano dejaban de responder porque el elemento al
-// que apuntaba el ratón ya no estaba en la página.
+// It lives OUTSIDE the component on purpose. Declared inside, React would treat it as
+// a different component type on every render and would unmount and recreate
+// the whole bar each time the selection changes: flicker, and the
+// buttons you already had in hand stopped responding because the element
+// the mouse was pointing at was no longer on the page.
 function DocGrupo({ nombre, children }) {
   return (
     <div className="doc-group">
@@ -404,13 +404,13 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
   const [pop, setPop] = React.useState(null);           // 'size' | 'text' | 'mark' | null
   const savedRangeRef = React.useRef(null);             // selection captured when the link menu opened
   const linkInputRef = React.useRef(null);
-  const popRangeRef = React.useRef(null);               // selección al abrir un desplegable de la barra
-  const colorLibreRef = React.useRef(null);             // color elegido en el panel de color
+  const popRangeRef = React.useRef(null);               // selection when opening a toolbar dropdown
+  const colorLibreRef = React.useRef(null);             // color chosen in the color panel
   const arcoDocRef = React.useRef(null);
   const [panelDocAbierto, setPanelDocAbierto] = React.useState(false);
 
-  // Último color usado de cada tipo. Se recuerda entre sesiones porque casi
-  // nadie cambia de color a cada frase: se elige uno y se repite.
+  // Last color used of each kind. It is remembered between sessions because almost
+  // nobody changes color on every sentence: you pick one and repeat it.
   const [ultimoColor, setUltimoColor] = React.useState(() => {
     try {
       const g = JSON.parse(localStorage.getItem('odinote.doc_colors') || '{}');
@@ -449,17 +449,17 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
     };
   }, [onUpdate]);
 
-  // ── Deshacer y rehacer, propios del documento ──
+  // ── The document's own undo and redo ──
   //
-  // El lienzo intercepta Ctrl+Z incluso escribiendo dentro de un nodo, para
-  // poder deshacer el movimiento de una nota mientras la editas. Dentro del
-  // documento eso está mal: aquí Ctrl+Z tiene que deshacer LO ESCRITO. Y el
-  // deshacer del navegador tampoco vale, porque no sabe nada de los cambios que
-  // hacemos por nuestra cuenta al DOM (tamaño de letra, sangría, interlineado,
-  // código); solo recordaría la mitad de lo ocurrido, que es peor que nada.
+  // The canvas intercepts Ctrl+Z even while typing inside a node, so you
+  // can undo moving a note while you edit it. Inside the
+  // document that is wrong: here Ctrl+Z must undo WHAT WAS TYPED. And the
+  // browser's undo isn't good enough either, because it knows nothing about the changes
+  // we make to the DOM ourselves (font size, indentation, line spacing,
+  // code); it would remember only half of what happened, which is worse than nothing.
   //
-  // Se guardan instantáneas del contenido: una al parar de escribir y otra a
-  // cada lado de las operaciones de la barra.
+  // Snapshots of the content are saved: one when typing stops and one on
+  // each side of toolbar operations.
   const pilaRef = React.useRef([]);
   const idxRef = React.useRef(-1);
   const capturaTimerRef = React.useRef(null);
@@ -468,19 +468,19 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
   const captura = React.useCallback(() => {
     const el = bodyRef.current;
     if (!el) return;
-    // Siempre la forma limpia: si se guardara el HTML del editor de código, al
-    // deshacer se reconstruirían widgets dentro de widgets.
+    // Always the clean form: if the code editor's HTML were saved, undoing
+    // would rebuild widgets inside widgets.
     const html = htmlParaGuardar(el);
     if (pilaRef.current[idxRef.current] === html) return;
-    // Al escribir después de haber deshecho, lo rehecho deja de tener sentido.
+    // Typing after having undone makes whatever was redone meaningless.
     pilaRef.current = pilaRef.current.slice(0, idxRef.current + 1);
     pilaRef.current.push(html);
     if (pilaRef.current.length > MAX_HISTORIA) pilaRef.current.shift();
     idxRef.current = pilaRef.current.length - 1;
   }, []);
 
-  // Instantánea inmediata, sin esperar a que pare de escribir. Se usa ANTES de
-  // cada operación de la barra, para que deshacer devuelva al estado anterior.
+  // Immediate snapshot, without waiting for typing to stop. Used BEFORE
+  // each toolbar operation, so undo returns to the previous state.
   const capturaYa = React.useCallback(() => {
     if (capturaTimerRef.current) { clearTimeout(capturaTimerRef.current); capturaTimerRef.current = null; }
     captura();
@@ -492,8 +492,8 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
     el.innerHTML = html;
     montaTodosLosCodigos();
     el.focus();
-    // Cursor al final: recolocarlo donde estaba exigiría guardar también la
-    // selección en cada instantánea, y no compensa.
+    // Cursor at the end: putting it back where it was would require saving the
+    // selection in every snapshot too, and it isn't worth it.
     const sel = window.getSelection();
     const r = document.createRange();
     r.selectNodeContents(el);
@@ -521,10 +521,10 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
   React.useEffect(() => {
     if (bodyRef.current) {
       bodyRef.current.innerHTML = window.pickLang(docItem.body, lang) || '';
-      // Los bloques de código guardados se vuelven a colorear al abrir: los
-      // colores no se guardan en el documento, se calculan. Así un cambio en el
-      // resaltador se nota en lo ya escrito, y el archivo guardado no engorda
-      // con cientos de etiquetas de color.
+      // Saved code blocks are recolored when opened: the
+      // colors are not saved in the document, they are computed. This way a change to the
+      // highlighter shows up in what was already written, and the saved file doesn't bloat
+      // with hundreds of color tags.
       montaTodosLosCodigos();
       pilaRef.current = [htmlParaGuardar(bodyRef.current)];
       idxRef.current = 0;
@@ -535,8 +535,8 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
       titleRef.current.style.height = 'auto';
       titleRef.current.style.height = titleRef.current.scrollHeight + 'px';
     }
-    // El número del selector de tamaño tiene que decir algo desde el principio,
-    // no un guion hasta que el usuario toque el texto.
+    // The size selector's number has to say something from the start,
+    // not a dash until the user touches the text.
     setTimeout(() => { bodyRef.current?.focus(); refreshActive(); }, 50);
   // eslint-disable-next-line
   }, [docItem.id]);
@@ -564,21 +564,21 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
     }
     const isP = !isH1 && !isH2 && !isH3 && !isQuote && !document.queryCommandState('insertUnorderedList') && !document.queryCommandState('insertOrderedList');
 
-    // ¿Se está escribiendo dentro de un bloque de código? Ya no se puede mirar
-    // la selección del documento: el bloque es un editor aparte con su propio
-    // foco, así que se lleva apuntado cuál lo tiene.
+    // Is typing happening inside a code block? The document's selection can no longer be
+    // checked: the block is a separate editor with its own focus, so we keep
+    // track of which one has it.
     const preActual = codigoActivoRef.current;
 
-    // Tamaño de letra donde está el cursor. Se lee del estilo ya calculado en
-    // vez del atributo: así también sale bien el tamaño heredado de un H1 o de
-    // una cita, que es lo que el usuario está viendo en pantalla.
+    // Font size where the cursor is. It is read from the computed style instead of
+    // the attribute: this way the size inherited from an H1 or a quote also comes out
+    // right, which is what the user is seeing on screen.
     let size = null;
     if (sel && sel.anchorNode && bodyRef.current && bodyRef.current.contains(sel.anchorNode)) {
       let node = sel.anchorNode;
-      // Cuando la selección abarca elementos enteros, el ancla es el padre y el
-      // desplazamiento dice cuál de sus hijos empieza la selección. Sin bajar a
-      // ese hijo se leería el tamaño del párrafo y no el del texto elegido: la
-      // cifra se quedaba en 16 con el texto ya puesto a 18.
+      // When the selection spans whole elements, the anchor is the parent and the
+      // offset says which of its children the selection starts at. Without descending into
+      // that child, the paragraph's size would be read and not the chosen text's: the
+      // number stayed at 16 with the text already set to 18.
       if (node.nodeType === 1 && node.childNodes[sel.anchorOffset]) {
         node = node.childNodes[sel.anchorOffset];
       }
@@ -610,8 +610,8 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
       hasSel,
       enCodigo: !!preActual,
       langCodigo: preActual ? (preActual.getAttribute('data-lang') || 'auto') : null,
-      // Cuenta de palabras y caracteres, como la barra de estado de Word. Para
-      // quien escribe de verdad es información de trabajo, no un adorno.
+      // Word and character count, like Word's status bar. For
+      // someone who really writes it is working information, not decoration.
       words: cuentaPalabras(bodyRef.current),
       chars: (bodyRef.current ? (bodyRef.current.innerText || '') : '').replace(/\s+$/,'').length,
     });
@@ -644,12 +644,12 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
 
   const commitBody = () => {
     if (!bodyRef.current) return;
-    // Se guarda la forma LIMPIA: los bloques de código vuelven a ser
-    // <pre><code>texto</code></pre>, sin la maquinaria del editor.
+    // The CLEAN form is saved: code blocks go back to being
+    // <pre><code>text</code></pre>, without the editor's machinery.
     const html = htmlParaGuardar(bodyRef.current);
     debounceUpdate({ body: { es: html, en: html } });
-    // Instantánea al parar de escribir: deshacer va de pausa en pausa, como en
-    // un procesador de textos, no letra a letra.
+    // Snapshot when typing stops: undo goes from pause to pause, as in
+    // a word processor, not letter by letter.
     if (capturaTimerRef.current) clearTimeout(capturaTimerRef.current);
     capturaTimerRef.current = setTimeout(() => { capturaTimerRef.current = null; captura(); }, 500);
   };
@@ -659,10 +659,10 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
     debounceUpdate({ title: { es: titleRef.current.value, en: titleRef.current.value } });
   };
 
-  // Detrás de un bloque de código tiene que quedar SIEMPRE un párrafo normal.
-  // Si el bloque es lo último del documento no hay dónde pulsar para salir de
-  // él: el cursor se queda atrapado dentro y todo lo que escribas después
-  // acaba siendo código.
+  // A normal paragraph must ALWAYS remain after a code block.
+  // If the block is the last thing in the document there is nowhere to click to leave
+  // it: the cursor gets trapped inside and everything typed afterwards
+  // ends up being code.
   const garantizaSalidaTrasCodigo = () => {
     const ed = bodyRef.current;
     if (!ed) return false;
@@ -679,7 +679,7 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
     return cambió;
   };
 
-  // Lleva el cursor al final del documento, siempre a un párrafo normal.
+  // Moves the cursor to the end of the document, always into a normal paragraph.
   const vaAlFinal = () => {
     const ed = bodyRef.current;
     if (!ed) return;
@@ -701,10 +701,10 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
     refreshActive();
   };
 
-  // ── Los bloques de código, que son widgets aparte ──
-  const codigoActivoRef = React.useRef(null);   // el bloque que tiene el foco
+  // ── Code blocks, which are separate widgets ──
+  const codigoActivoRef = React.useRef(null);   // the block that has focus
 
-  // Qué hace el widget cuando pasa algo dentro de él.
+  // What the widget does when something happens inside it.
   const ganchosCodigo = {
     antesDeCambiar: () => capturaYa(),
     cambio: () => commitBody(),
@@ -713,7 +713,7 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
       if (codigoActivoRef.current === pre) codigoActivoRef.current = null;
       refreshActive();
     },
-    // Salir del bloque hacia el párrafo de abajo (o el de arriba)
+    // Leave the block towards the paragraph below (or the one above)
     sal: (pre) => { garantizaSalidaTrasCodigo(); ponCursorEnBloque(pre.nextElementSibling, true); },
     sube: (pre) => { ponCursorEnBloque(pre.previousElementSibling, false); },
     borra: (pre) => {
@@ -745,10 +745,10 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
     refreshActive();
   };
 
-  // Monta el editor dentro de cada bloque de código guardado como texto.
-  // Solo los <pre> que son hijos directos del editor. El widget lleva DENTRO
-  // otro <pre> (la capa de colores), y sin este filtro se montaría un editor
-  // dentro de otro hasta reventar.
+  // Mounts the editor inside each code block saved as text.
+  // Only the <pre>s that are direct children of the editor. The widget carries INSIDE
+  // another <pre> (the colors layer), and without this filter an editor would be mounted
+  // inside another until it blew up.
   const bloquesDeCodigo = () => {
     const ed = bodyRef.current;
     if (!ed) return [];
@@ -774,7 +774,7 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
     refreshActive();
   };
 
-  // ── Selección: casi todo lo de abajo solo tiene sentido sobre texto elegido ──
+  // ── Selection: almost everything below only makes sense on selected text ──
   const selectionInBody = () => {
     const sel = window.getSelection();
     if (!sel || !sel.rangeCount || !bodyRef.current) return null;
@@ -783,16 +783,16 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
     return { sel, range };
   };
 
-  // Los desplegables de la barra se colocan en coordenadas fijas junto al botón
-  // pulsado. La barra es una columna estrecha que puede desbordarse y llevar su
-  // propia barra de desplazamiento: un panel colocado dentro de ella quedaría
-  // recortado, que es justo lo que ya pasó con la ayuda de los atajos.
+  // The toolbar dropdowns are placed at fixed coordinates next to the button
+  // pressed. The bar is a narrow column that can overflow and have its
+  // own scrollbar: a panel placed inside it would get
+  // clipped, which is exactly what already happened with the shortcuts help.
   const abrePop = (kind, e) => {
     if (pop && pop.kind === kind) { setPop(null); return; }
-    // El texto marcado se guarda al abrir. Hace falta para el selector de color
-    // libre: es un campo del sistema, y para abrirse tiene que quedarse con el
-    // foco, lo que borra la selección del documento. Con el trozo guardado se
-    // puede devolver antes de aplicar el color.
+    // The marked text is saved on open. It is needed for the free color
+    // picker: it is a system field, and to open it has to take
+    // focus, which clears the document's selection. With the piece saved it
+    // can be put back before applying the color.
     const found = selectionInBody();
     popRangeRef.current = found && !found.sel.isCollapsed ? found.range.cloneRange() : null;
 
@@ -801,14 +801,14 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
     const ancho = 210;
     setPop({
       kind,
-      // La barra ahora es horizontal y está arriba, así que el panel cuelga por
-      // debajo del botón, no a su derecha.
+      // The bar is now horizontal and at the top, so the panel hangs below
+      // the button, not to its right.
       left: Math.max(12, Math.min(r.left, window.innerWidth - ancho - 12)),
       top: Math.min(r.bottom + 6, window.innerHeight - alto - 12),
     });
   };
 
-  // Devuelve al documento el texto que estaba marcado al abrir el desplegable.
+  // Gives back to the document the text that was marked when the dropdown opened.
   const recuperaSeleccion = () => {
     const rango = popRangeRef.current;
     if (!rango || !bodyRef.current) return false;
@@ -835,14 +835,14 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
     );
   };
 
-  // ── Tamaño de letra, como en Word ──
+  // ── Font size, as in Word ──
   //
-  // execCommand('fontSize') solo admite los siete tamaños de HTML 3.2 y escribe
-  // <font>, una etiqueta muerta. Pero es lo único que sabe repartir un cambio
-  // por una selección que cruza varios párrafos, listas y negritas, que es la
-  // parte de verdad difícil. Así que se le pide el tamaño 7 —el que nadie usa,
-  // para reconocer lo que acaba de crear— y acto seguido se cambian esos <font>
-  // por un <span> con el tamaño real en píxeles.
+  // execCommand('fontSize') only accepts the seven HTML 3.2 sizes and writes
+  // <font>, a dead tag. But it is the only thing that knows how to spread a change
+  // across a selection that crosses several paragraphs, lists and bold, which is
+  // the really hard part. So it is asked for size 7 —the one nobody uses,
+  // to recognize what it just created— and then those <font>s are replaced
+  // with a <span> with the real size in pixels.
   const applyFontSize = (px) => {
     const ed = bodyRef.current;
     const found = selectionInBody();
@@ -861,9 +861,9 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
       creados.push(span);
     });
 
-    // Un tamaño escrito más adentro gana al de fuera, así que si la selección
-    // ya tenía trozos con tamaño propio hay que quitárselo; si no, cambiar el
-    // tamaño del párrafo entero no tocaría esos trozos y quedaría a medias.
+    // A size written further inside beats the outer one, so if the selection
+    // already had pieces with their own size they must be stripped of it; otherwise, changing
+    // the size of the whole paragraph wouldn't touch those pieces and it would be half done.
     creados.forEach(span => {
       span.querySelectorAll('[style*="font-size"]').forEach(hijo => {
         hijo.style.fontSize = '';
@@ -871,8 +871,8 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
       });
     });
 
-    // Se deja seleccionado lo mismo que había, para poder seguir subiendo o
-    // bajando el tamaño a golpes sin volver a marcar el texto cada vez.
+    // The same thing that was there is left selected, so the size can keep going up or
+    // down in steps without marking the text again each time.
     if (creados.length) {
       const r = document.createRange();
       r.setStartBefore(creados[0]);
@@ -886,7 +886,7 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
     commitBody();
   };
 
-  // Sube o baja al siguiente tamaño de la escala partiendo del actual.
+  // Goes up or down to the next size on the scale from the current one.
   const stepFontSize = (dir) => {
     const actual = active.size || 16;
     const px = dir > 0
@@ -895,9 +895,9 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
     applyFontSize(px);
   };
 
-  // ── Tipografía ──
-  // Mismo truco que con el tamaño: el navegador reparte el cambio por la
-  // selección escribiendo <font face>, y aquí se cambia por un <span>.
+  // ── Typeface ──
+  // Same trick as with size: the browser spreads the change across the
+  // selection by writing <font face>, and here it is replaced with a <span>.
   const applyFontFamily = (familia) => {
     const ed = bodyRef.current;
     const found = selectionInBody();
@@ -915,8 +915,8 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
       f.parentNode.replaceChild(span, f);
       creados.push(span);
     });
-    // "Del programa" no pone una letra concreta: quita las que hubiera, para
-    // que el documento vuelva a heredar la del resto de la aplicación.
+    // "Del programa" doesn't set a specific font: it removes any there were, so
+    // the document goes back to inheriting the rest of the application's.
     creados.forEach(span => {
       span.querySelectorAll('[style*="font-family"]').forEach(hijo => {
         hijo.style.fontFamily = '';
@@ -931,9 +931,9 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
     commitBody();
   };
 
-  // ── Bloques tocados por la selección ──
-  // El interlineado y la sangría son propiedades del párrafo, no del trozo de
-  // texto marcado: hay que dar con los bloques que la selección atraviesa.
+  // ── Blocks touched by the selection ──
+  // Line spacing and indentation are properties of the paragraph, not of the piece of
+  // marked text: we have to find the blocks the selection crosses.
   const bloquesDeLaSeleccion = () => {
     const ed = bodyRef.current;
     const found = selectionInBody();
@@ -941,10 +941,10 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
     if (!found) return [];
     const todos = [...ed.querySelectorAll(DOC_BLOCKS)];
     const dentro = todos.filter(b => found.range.intersectsNode(b));
-    // Sin bloques (texto suelto directamente en el editor) se usa el editor.
+    // With no blocks (loose text directly in the editor) the editor is used.
     if (!dentro.length) return [ed];
-    // Solo los bloques más internos: si un <li> está dentro de un <ul> y ambos
-    // salen en la lista, poner el estilo en los dos lo aplica dos veces.
+    // Only the innermost blocks: if an <li> is inside a <ul> and both
+    // come out in the list, putting the style on both applies it twice.
     return dentro.filter(b => !dentro.some(o => o !== b && b.contains(o)));
   };
 
@@ -957,9 +957,9 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
     commitBody();
   };
 
-  // Sangría: se mueve el margen izquierdo del bloque en pasos de 32px, como el
-  // tabulador de un procesador de textos. No se usa el mandato "indent" del
-  // navegador porque envuelve el párrafo en una cita y cambia su aspecto.
+  // Indentation: the block's left margin moves in steps of 32px, like the
+  // tab stop of a word processor. The browser's "indent" command is not used
+  // because it wraps the paragraph in a quote and changes its look.
   const stepIndent = (dir) => {
     const bloques = bloquesDeLaSeleccion();
     if (!bloques.length) { avisaSelecciona(); return; }
@@ -974,17 +974,17 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
     commitBody();
   };
 
-  // ── Color de letra y resaltado ──
+  // ── Text color and highlight ──
   const applyColor = (cmd, color) => {
     let found = selectionInBody();
-    // Si el desplegable se llevó el foco, se devuelve el trozo que había marcado
+    // If the dropdown took the focus, the piece that was marked is put back
     if ((!found || found.sel.isCollapsed) && recuperaSeleccion()) found = selectionInBody();
     if (!found || found.sel.isCollapsed) { avisaSelecciona(); return; }
     capturaYa();
-    // Con styleWithCSS el color sale como estilo en un <span>; sin él, el
-    // navegador aún escribe <font color>, que ya no se estila igual en todas
-    // partes. Se devuelve luego a su valor normal para no cambiar cómo se
-    // comportan la negrita y la cursiva, que sí quedan mejor como etiquetas.
+    // With styleWithCSS the color comes out as a style on a <span>; without it, the
+    // browser still writes <font color>, which is no longer styled the same
+    // everywhere. It is then returned to its normal value so as not to change how
+    // bold and italic behave, which do come out better as tags.
     document.execCommand('styleWithCSS', false, true);
     document.execCommand(cmd, false, color);
     document.execCommand('styleWithCSS', false, false);
@@ -993,9 +993,9 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
     commitBody();
   };
 
-  // ── Código: en línea si es un trozo corto, en bloque si no ──
-  // Mismo criterio que en las notas, para que el nodo documento no se comporte
-  // distinto del resto del programa.
+  // ── Code: inline if it's a short piece, block if not ──
+  // Same criterion as in notes, so the document node doesn't behave
+  // differently from the rest of the program.
   const insertCode = () => {
     const ed = bodyRef.current;
     if (!ed) return;
@@ -1004,7 +1004,7 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
     const sel = found ? found.sel : window.getSelection();
     const texto = sel && !sel.isCollapsed ? sel.toString() : '';
 
-    // Trozo corto de una sola línea → código EN LÍNEA, dentro del párrafo.
+    // Short single-line piece → INLINE code, inside the paragraph.
     if (texto && !texto.includes('\n') && texto.length < 60) {
       const range = sel.getRangeAt(0);
       const code = document.createElement('code');
@@ -1015,18 +1015,18 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
       return;
     }
 
-    // Lo demás → BLOQUE de código. Un <pre> es un bloque y no puede ir dentro de
-    // un <p>: si se inserta ahí, el navegador cierra el párrafo por su cuenta y
-    // el resultado es la caja descuadrada, con el texto saliéndose, que salía
-    // antes. Así que el bloque se coloca SIEMPRE al mismo nivel que el párrafo,
-    // detrás de él, y el texto elegido se saca de donde estaba.
+    // Anything else → code BLOCK. A <pre> is a block and can't go inside
+    // a <p>: if inserted there, the browser closes the paragraph on its own and
+    // the result is the misaligned box, with the text spilling out, that used to
+    // happen. So the block is ALWAYS placed at the same level as the paragraph,
+    // after it, and the chosen text is pulled out of where it was.
     const pre = document.createElement('pre');
     pre.setAttribute('data-lang', 'auto');
     const code = document.createElement('code');
     code.textContent = texto || (window.t('// código', '// code'));
     pre.appendChild(code);
 
-    // El bloque que contiene la selección; si no hay ninguno, el propio editor.
+    // The block containing the selection; if there is none, the editor itself.
     let bloque = null;
     if (found) {
       const nodo = found.range.startContainer;
@@ -1037,7 +1037,7 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
     }
 
     if (bloque && bloque !== ed) {
-      // Si el párrafo se queda vacío, el bloque ocupa su sitio; si no, va detrás
+      // If the paragraph is left empty, the block takes its place; if not, it goes after it
       const vacío = !(bloque.textContent || '').trim();
       if (vacío) bloque.parentNode.replaceChild(pre, bloque);
       else bloque.parentNode.insertBefore(pre, bloque.nextSibling);
@@ -1045,20 +1045,20 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
       ed.appendChild(pre);
     }
 
-    // Se convierte en editor de código y se deja un párrafo detrás
+    // It becomes a code editor and a paragraph is left after it
     montaCodigo(pre, ganchosCodigo);
     garantizaSalidaTrasCodigo();
 
-    // Cursor dentro del bloque recién creado, que es donde se va a escribir
+    // Cursor inside the newly created block, which is where typing will happen
     const ta = pre.querySelector('.odi-code-src');
     if (ta) { ta.focus(); ta.selectionStart = ta.selectionEnd = ta.value.length; }
     commitBody();
     refreshActive();
   };
 
-  // ── Enlazar con OTRO NODO del programa (no con una dirección de internet) ──
-  // Es lo mismo que hace la barra de formato de las notas: abre el buscador en
-  // modo "elegir destino" y él se encarga de envolver la selección.
+  // ── Link to ANOTHER NODE in the program (not to an internet address) ──
+  // It is the same as the notes' format bar does: it opens the search in
+  // "choose destination" mode and it takes care of wrapping the selection.
   const linkToNode = () => {
     const found = selectionInBody();
     if (!found || found.sel.isCollapsed) {
@@ -1185,9 +1185,9 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
   };
 
   const onBodyKey = (e) => {
-    // Deshacer/rehacer del documento. Hace falta cortar la propagación además
-    // de anular la acción por defecto: si no, el atajo sigue subiendo hasta el
-    // lienzo, que deshace el ÚLTIMO cambio del tablero en vez de lo escrito.
+    // Document undo/redo. Propagation has to be stopped in addition
+    // to cancelling the default action: otherwise the shortcut keeps bubbling up to the
+    // canvas, which undoes the board's LAST change instead of what was typed.
     const conCtrl = e.ctrlKey || e.metaKey;
     if (conCtrl && (e.key === 'z' || e.key === 'Z')) {
       e.preventDefault(); e.stopPropagation();
@@ -1256,9 +1256,9 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
   };
 
   return (
-    // Sin cerrar al pulsar fuera: el documento ocupa la pantalla entera y esa
-    // costumbre cerraba el editor por accidente en cuanto se pulsaba al lado de
-    // un desplegable. Se sale con la X o con Esc, que se ven y no sorprenden.
+    // Not closing on outside click: the document fills the whole screen and that
+    // habit closed the editor by accident as soon as you clicked next to
+    // a dropdown. You leave with the X or with Esc, which are visible and don't surprise.
     <div className="doc-modal-backdrop">
       <div className="doc-modal" onMouseDown={(e)=>e.stopPropagation()} onKeyDown={onKey}>
         <div className="doc-modal-head">
@@ -1312,9 +1312,9 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
             {window.t('Cerrar', 'Close')}
           </button>
         </div>
-        {/* Barra de herramientas en horizontal y agrupada por categoría. Antes
-            era una columna de 31 botones sin nombre: había que ir probando uno
-            a uno para dar con el que se buscaba. */}
+        {/* Horizontal toolbar grouped by category. Before it
+            was a column of 31 unnamed buttons: you had to try them one
+            by one to find the one you wanted. */}
         <div className="doc-ribbon" onMouseDown={(e)=>e.preventDefault()}>
           <DocGrupo nombre={window.t('Deshacer', 'Undo')}>
             <button onClick={deshacer} title={window.t('Deshacer (Ctrl+Z)', 'Undo (Ctrl+Z)')}>
@@ -1376,8 +1376,8 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
           </DocGrupo>
 
           <DocGrupo nombre={window.t('Color', 'Colour')}>
-            {/* La barra de debajo del icono enseña el último color usado, como
-                en Word: de un vistazo se sabe qué va a poner sin abrir nada. */}
+            {/* The bar under the icon shows the last color used, as
+                in Word: at a glance you know what it will apply without opening anything. */}
             <button
               className={`doc-color-btn ${pop && pop.kind === 'text' ? 'active' : ''}`}
               onClick={(e)=>abrePop('text', e)}
@@ -1457,8 +1457,8 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
             <button onClick={insertCode} title={window.t('Código', 'Code')}>
               <span className="material-symbols-rounded">code</span>
             </button>
-            {/* Elegir el lenguaje del bloque donde está el cursor. Solo se puede
-                usar dentro de un bloque: fuera no habría a qué aplicarlo. */}
+            {/* Choose the language of the block where the cursor is. It can only be
+                used inside a block: outside there would be nothing to apply it to. */}
             <button
               onClick={(e)=>abrePop('lang', e)}
               disabled={!active.enCodigo}
@@ -1480,9 +1480,9 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
             >
               <span className="material-symbols-rounded">link</span>
             </button>
-            {/* Enlazar con otro nodo: es lo que alimenta los backlinks y la
-                vista de conexiones, así que el documento lo necesita igual que
-                las notas. */}
+            {/* Link to another node: it is what feeds backlinks and the
+                connections view, so the document needs it just as
+                notes do. */}
             <button
               onClick={linkToNode}
               disabled={!active.hasSel}
@@ -1497,10 +1497,10 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
 
         <div className="doc-modal-body">
           <div className="doc-modal-pane-wrap">
-            {/* Pulsar el hueco de debajo del texto lleva el cursor al final del
-                documento. Antes solo enfocaba, y si lo último era un bloque de
-                código el cursor acababa dentro de él: querías escribir texto
-                normal y seguías escribiendo código. */}
+            {/* Clicking the gap below the text takes the cursor to the end of the
+                document. Before it only focused, and if the last thing was a code
+                block the cursor ended up inside it: you wanted to type normal
+                text and kept typing code. */}
             <div className="doc-modal-editor-pane" onClick={(e) => { if (e.target === e.currentTarget) vaAlFinal(); }}>
               <div
                 ref={bodyRef}
@@ -1516,7 +1516,7 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
                 onClick={onBodyClick}
               />
             </div>
-            {/* Barra de estado, como la de Word */}
+            {/* Status bar, like Word's */}
             <div className="doc-status">
               <span>{active.words || 0} {window.t(active.words === 1 ? 'palabra' : 'palabras', active.words === 1 ? 'word' : 'words')}</span>
               <span className="doc-status-sep">·</span>
@@ -1532,7 +1532,7 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
         </div>
       </div>
 
-      {/* Desplegables de la barra (tamaño, color, resaltado) */}
+      {/* Toolbar dropdowns (size, color, highlight) */}
       {pop && ReactDOM.createPortal(
         <>
           <div className="doc-link-overlay" onMouseDown={(e)=>{ e.preventDefault(); setPop(null); }}/>
@@ -1611,12 +1611,12 @@ function DocModal({ docItem, lang, onClose, onUpdate }) {
                     </button>
                   ))}
                 </div>
-                {/* Cualquier color, no solo los de la paleta. Los de arriba son
-                    los que se usan a diario; esto es para el resto: el panel de
-                    color de toda la aplicación (ColorPicker.jsx). Aquí se aplica
-                    al pulsar «Listo» y no mientras se arrastra, para no llenar el
-                    historial de deshacer del documento con un color por cada
-                    píxel movido. */}
+                {/* Any color, not just the palette's. The ones above are
+                    the everyday ones; this is for the rest: the application-wide color
+                    panel (ColorPicker.jsx). Here it is applied
+                    on pressing «Listo» and not while dragging, so as not to fill the
+                    document's undo history with one color for every
+                    pixel moved. */}
                 <div className="doc-color-libre">
                   <button
                     ref={arcoDocRef}

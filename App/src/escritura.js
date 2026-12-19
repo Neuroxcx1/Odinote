@@ -1,18 +1,18 @@
 // =====================================================
-// Oddinote — lo que hace el corrector mientras se escribe.
+// Oddinote — what the spell checker does while typing.
 //
-//  · Autocorrige lo obvio al terminar la palabra (espacio o signo): solo si
-//    src/corrector.js lo da por claro. Retroceso justo después lo deshace,
-//    como en el teléfono. Ajustes → «Corregir solas las palabras obvias»
-//    (localStorage odinote.autocorrige).
-//  · Subraya en azul los errores de gramática (src/gramatica.js) en el texto
-//    que se está editando, con la API de resaltados de Chromium: NO toca el
-//    HTML de la nota (nada de <span> que se guardaría). Ajustes → «Marcar la
-//    gramática en azul» (odinote.gramatica_azul). El clic derecho encima
-//    ofrece el cambio (app.jsx, menú del corrector).
+//   · Autocorrects the obvious when a word ends (space or punctuation): only if
+//     src/corrector.js considers it clear. Backspace right afterward undoes it,
+//     like on the phone. Settings → «Corregir solas las palabras obvias»
+//     (localStorage odinote.autocorrige).
+//   · Underlines grammar errors in blue (src/gramatica.js) in the text being
+//     edited, with Chromium's highlight API: it does NOT touch the note's HTML
+//     (no <span> that would get saved). Settings → «Marcar la gramática en azul»
+//     (odinote.gramatica_azul). Right-clicking on it offers the change
+//     (app.jsx, spell checker menu).
 //
-// Solo en el escritorio (window.odiDiccionario lo pone preload.js) y solo con
-// la aplicación en español: las reglas son de español.
+// Desktop only (window.odiDiccionario is set by preload.js) and only with the
+// application in Spanish: the rules are for Spanish.
 // =====================================================
 (function () {
   const dic = () => window.odiDiccionario;
@@ -23,8 +23,8 @@
   const LETRA = /[A-Za-zñÑáéíóúÁÉÍÓÚüÜ]/;
   const SEPARA = /^[\s .,;:!?)]$/;
 
-  // Dónde se corrige: lo que se puede escribir y no ha apagado el corrector
-  // (el bloque de código lleva spellCheck={false}).
+  // Where to correct: what can be typed in and hasn't turned the checker off
+  // (the code block carries spellCheck={false}).
   function editable(el) {
     if (!el || el.spellcheck === false) return null;
     if (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|search)$/i.test(el.type || 'text'))) return el;
@@ -33,7 +33,7 @@
     return ce;
   }
 
-  // ¿Qué palabra corregir sola? null si ninguna.
+  // Which word to correct on its own? null if none.
   function decide(palabra) {
     const C = window.OdiCorrector, D = dic();
     if (!C || !D) return null;
@@ -43,7 +43,7 @@
     return C.obvia(palabra, D.sugiere(palabra), (w) => !D.mal(w));
   }
 
-  let ultimo = null;   // la última corrección, por si se deshace con retroceso
+  let ultimo = null;   // the last correction, in case it is undone with backspace
 
   function corrigeCampo(el, largoSep) {
     const fin = el.selectionStart - largoSep;
@@ -56,7 +56,7 @@
     if (!nueva || nueva === palabra) return;
     const cursor = el.selectionStart;
     el.setSelectionRange(ini, fin);
-    // insertText deja el cambio en el deshacer del campo y avisa a React.
+    // insertText leaves the change in the field's undo stack and notifies React.
     document.execCommand('insertText', false, nueva);
     const pos = cursor + nueva.length - palabra.length;
     el.setSelectionRange(pos, pos);
@@ -73,7 +73,7 @@
     const m = /[A-Za-zñÑáéíóúÁÉÍÓÚüÜ]+$/.exec(n.data.slice(0, fin));
     if (!m) return;
     const palabra = m[0], ini = fin - palabra.length;
-    // Una palabra partida entre dos trozos (la mitad en negrita) no se toca.
+    // A word split between two chunks (half in bold) is not touched.
     if (ini === 0 && n.previousSibling && n.previousSibling.textContent && LETRA.test(n.previousSibling.textContent.slice(-1))) return;
     const nueva = decide(palabra);
     if (!nueva || nueva === palabra) return;
@@ -94,13 +94,13 @@
     try {
       if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') corrigeCampo(el, e.data.length);
       else corrigeEditable(e.data.length);
-    } catch (err) { /* el corrector nunca debe romper la escritura */ }
+    } catch (err) { /* the spell checker must never break typing */ }
   }, true);
 
-  // Retroceso justo después de una corrección: vuelve lo que se escribió.
+  // Backspace right after a correction: what was typed comes back.
   document.addEventListener('keydown', (e) => {
-    // Cualquier otra tecla (que no sea solo un modificador) cierra la ventana
-    // para deshacer: después de seguir escribiendo, retroceso borra sin más.
+    // Any other key (that isn't just a modifier) closes the undo window:
+    // after typing on, backspace simply deletes.
     if (e.key !== 'Backspace') { if (!['Shift', 'Control', 'Alt', 'Meta', 'AltGraph'].includes(e.key)) ultimo = null; return; }
     if (!ultimo || Date.now() - ultimo.cuando > 8000 || e.ctrlKey || e.metaKey) { ultimo = null; return; }
     const u = ultimo; ultimo = null;
@@ -123,10 +123,10 @@
       }
     } catch (err) {}
   }, true);
-  // Cualquier otra tecla o clic hace que la corrección ya no se deshaga así.
+  // Any other key or click means the correction can no longer be undone this way.
   document.addEventListener('mousedown', () => { ultimo = null; }, true);
 
-  // ── Gramática en azul ──
+  // ── Grammar in blue ──
   let marcas = [];          // [{ range, cambio, motivo }]
   let temporizador = null;
   const puedeResaltar = () => typeof CSS !== 'undefined' && CSS.highlights && typeof Highlight !== 'undefined';
@@ -156,7 +156,7 @@
   document.addEventListener('input', (e) => { const el = editable(e.target); if (el && el.tagName !== 'TEXTAREA' && el.tagName !== 'INPUT') programa(el); }, true);
   document.addEventListener('focusin', (e) => { const el = editable(e.target); if (el && el.tagName !== 'TEXTAREA' && el.tagName !== 'INPUT') programa(el); }, true);
   document.addEventListener('focusout', (e) => {
-    // Al salir del editor se quitan (salvo que se vaya al menú del corrector).
+    // On leaving the editor they are removed (unless going to the spell checker menu).
     setTimeout(() => {
       const a = document.activeElement;
       if (a && a.closest && a.closest('.custom-context-menu')) return;
@@ -164,12 +164,12 @@
     }, 0);
   }, true);
 
-  // Dónde se hizo el último clic derecho (el menú se abre con lo que diga el
-  // proceso principal, pero las coordenadas buenas son estas, ya con el zoom).
+  // Where the last right click happened (the menu opens with what the main
+  // process says, but the right coordinates are these, already with the zoom).
   let ultimoMenu = null;
   document.addEventListener('contextmenu', (e) => { ultimoMenu = { x: e.clientX, y: e.clientY }; }, true);
 
-  // ¿Hay un error de gramática donde se hizo clic derecho?
+  // Is there a grammar error where the right click was made?
   window.odiGramaticaEnMenu = function () {
     if (!ultimoMenu || !marcas.length || !document.caretRangeFromPoint) return null;
     const p = document.caretRangeFromPoint(ultimoMenu.x, ultimoMenu.y);
@@ -189,11 +189,13 @@
     } catch (e) {}
     if (ce) revisaEditor(ce);
   };
-  // ── Atajos de formato (discusión 14 de GitHub) ──
-  // Ctrl+Mayús+H resalta y Ctrl+Mayús+K pone color al texto elegido, con el
-  // último color usado en el editor de documentos (odinote.doc_colors) o, si
-  // no hay, amarillo y rojo. Otra vez el mismo atajo sobre lo ya marcado lo
-  // quita. Ctrl+Mayús+C no: en Chromium abre las herramientas de desarrollo.
+  // ── Formatting shortcuts (GitHub discussion 14) ──
+  //
+  // Ctrl+Shift+H highlights and Ctrl+Shift+K colors the selected text, with the
+  // last color used in the document editor (odinote.doc_colors) or, if there is
+  // none, yellow and red. The same shortcut again on something already marked
+  // removes it. Ctrl+Shift+C is not used: in Chromium it opens the developer
+  // tools.
   const COLOR_RESALTE = '#FFE58A', COLOR_TEXTO = '#E6544F';
   const ultimoColorDoc = (tipo) => {
     try { const g = JSON.parse(localStorage.getItem('odinote.doc_colors') || '{}'); return g[tipo] && g[tipo] !== 'transparent' ? g[tipo] : null; } catch (e) { return null; }
@@ -214,7 +216,7 @@
     const cmd = k === 'h' ? 'hiliteColor' : 'foreColor';
     const color = k === 'h' ? (ultimoColorDoc('mark') || COLOR_RESALTE) : (ultimoColorDoc('text') || COLOR_TEXTO);
     const actual = document.queryCommandValue(k === 'h' ? 'backColor' : 'foreColor');
-    // Si ya lo tiene, se quita: transparente el resalte, el color de siempre el texto.
+    // If it already has it, it is removed: transparent for the highlight, the usual color for the text.
     const quitar = actual && mismoColor(actual, color);
     document.execCommand('styleWithCSS', false, true);
     if (k === 'h') document.execCommand('hiliteColor', false, quitar ? 'transparent' : color);
@@ -222,7 +224,7 @@
     document.execCommand('styleWithCSS', false, false);
   }, true);
 
-  // Las sugerencias del corrector, reordenadas (para el menú de app.jsx).
+  // The spell checker's suggestions, reordered (for the app.jsx menu).
   window.odiOrdenaSugerencias = function (palabra, deHunspell) {
     const C = window.OdiCorrector, D = dic();
     if (!C || !enEspanol()) return deHunspell;

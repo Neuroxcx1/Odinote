@@ -1,11 +1,10 @@
-// La barra de nodos y el menú del "+".  node scripts/test-paleta.js
+// The node bar and the "+" menu.  node scripts/test-paleta.js
 //
-// El color no es decoración en esta barra: dice de qué es cada nodo. Verde lo
-// que se escribe, gris los medios y los archivos, rojo la estructura, blanco
-// las dos herramientas de trazo. Y por eso los nodos van agrupados por color,
-// no por el día en que se añadieron. El menú del "+" estaba en ese otro orden
-// —rojo, rojo, verde, gris, gris, verde, rojo— y se leía como un cajón de
-// sastre colgando de una barra ordenada.
+// Color isn't decoration in this bar: it says what each node is. Green what
+// is written, gray media and files, red structure, white the two stroke
+// tools. And that's why nodes are grouped by color, not by the day they were
+// added. The "+" menu was in that other order —red, red, green, gray, gray,
+// green, red— and it read like a junk drawer hanging from an ordered bar.
 const path = require('path');
 const fs = require('fs');
 
@@ -17,7 +16,7 @@ const check = (nombre, ok, extra) => {
 
 const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'Topbar.jsx'), 'utf-8');
 
-// Se lee la lista de verdad del código, no una copia.
+// The real list is read from the code, not a copy.
 const lee = (nombre) => {
   const m = src.match(new RegExp('const ' + nombre + ' = \\[([\\s\\S]*?)\\n\\];'));
   check('se encuentra ' + nombre + ' en Topbar.jsx', !!m);
@@ -31,11 +30,11 @@ const lee = (nombre) => {
 
 const VERDE = '#90B968', GRIS = '#E1DFE3', ROJO = '#E6544F', BLANCO = '#FFFFFF';
 const nombre = { [VERDE]: 'verde', [GRIS]: 'gris', [ROJO]: 'rojo', [BLANCO]: 'blanco' };
-// El orden en que pueden aparecer los colores, de arriba abajo.
+// The order in which colors may appear, from top to bottom.
 const ORDEN = [VERDE, GRIS, ROJO, BLANCO];
 
-// Comprueba que los colores no se repiten a saltos: una vez que la lista pasa
-// de verde a gris, no puede volver al verde.
+// Checks that colors don't repeat in jumps: once the list goes from green
+// to gray, it can't go back to green.
 const enOrden = (filas) => {
   let tope = -1;
   for (const fila of filas) {
@@ -51,8 +50,8 @@ const barra = lee('TOOLS');
 const extras = lee('EXTRA_TOOLS');
 
 check('la barra de arriba tiene sus catorce nodos', barra.length === 14, 'hay ' + barra.length);
-// Once en la 1.0.9: el separador y la ruleta con la estructura, en rojo, y la
-// carpeta y la galería con los archivos, en gris.
+// Eleven in 1.0.9: the separator and the wheel with structure, in red, and the
+// folder and the gallery with files, in gray.
 check('y el menú del "+" los doce que sobran (con el de progreso)', extras.length === 12, 'hay ' + extras.length);
 
 const malBarra = enOrden(barra);
@@ -71,7 +70,7 @@ check('y acaba con la estructura y las herramientas',
   extras.slice(6).every(x => x.bg === ROJO),
   extras.slice(6).map(x => x.id).join(', '));
 
-// Que reordenar no se haya llevado ningún nodo por delante.
+// That reordering hasn't taken any node down with it.
 const ids = [...barra, ...extras].map(x => x.id).sort();
 check('están los veintiséis nodos, sin repetidos',
   ids.length === 26 && new Set(ids).size === 26, ids.length + ' ids');

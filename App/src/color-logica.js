@@ -1,17 +1,18 @@
 // =====================================================
-// Oddinote — las cuentas del selector de color (window.OdiColor)
+// Oddinote — the color picker's math (window.OdiColor)
 //
-// Sin React y sin pantalla, para poder probarlas con node
-// (scripts/test-color-logica.js). Aquí está todo lo que el panel de color
-// (ColorPicker.jsx) necesita saber de los colores:
+// No React and no screen, so it can be tested with node
+// (scripts/test-color-logica.js). Everything the color panel (ColorPicker.jsx)
+// needs to know about colors is here:
 //
-//  · pasar de un modelo a otro: HEX, RGB, HSL y HSV. El cuadro y la rueda
-//    trabajan en HSV porque es lo que se ve (el cuadro es saturación × brillo
-//    de un tono); los campos enseñan HEX, RGB y HSL porque es lo que se copia.
-//  · leer lo que alguien escribe o pega: «#abc», «6B8E3A», «rgb(1, 2, 3)»,
-//    «107 142 58», «hsl(85, 42%, 39%)»… Quien copia un color de otro programa
-//    lo trae en cualquiera de esas formas, y ninguna debería dar error.
-//  · sacar la paleta de una imagen: los cinco o seis colores que más pesan.
+//  · converting between models: HEX, RGB, HSL and HSV. The square and the wheel
+//    work in HSV because that is what is seen (the square is saturation ×
+//    brightness of one hue); the fields show HEX, RGB and HSL because that is
+//    what gets copied.
+//  · reading what someone types or pastes: «#abc», «6B8E3A», «rgb(1, 2, 3)»,
+//    «107 142 58», «hsl(85, 42%, 39%)»… Whoever copies a color from another
+//    program brings it in any of those forms, and none should give an error.
+//  · extracting the palette of an image: the five or six colors that weigh most.
 // =====================================================
 (function () {
   const limita = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -22,7 +23,7 @@
     if (typeof hex !== 'string') return null;
     let h = hex.trim().replace(/^#/, '');
     if (/^[0-9a-f]{3}$/i.test(h)) h = h.split('').map(c => c + c).join('');
-    // Con transparencia (#RRGGBBAA) se queda el color: el panel no maneja alfa.
+    // With transparency (#RRGGBBAA) the color is kept: the panel doesn't handle alpha.
     if (/^[0-9a-f]{8}$/i.test(h)) h = h.slice(0, 6);
     if (!/^[0-9a-f]{6}$/i.test(h)) return null;
     return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) };
@@ -81,12 +82,12 @@
     return { r: f(5) * 255, g: f(3) * 255, b: f(1) * 255 };
   }
 
-  // ── Leer lo que se escribe ──
+  // ── Reading what is typed ──
   //
-  // `pista` dice en qué campo se escribió ('hex', 'rgb' o 'hsl'): tres números
-  // sueltos son RGB en el campo RGB y HSL en el de HSL. Con «rgb(…)» o «hsl(…)»
-  // delante la pista no hace falta, y así pegar «hsl(…)» en el campo HEX
-  // también funciona.
+  // `pista` says which field it was typed in ('hex', 'rgb' or 'hsl'): three
+  // loose numbers are RGB in the RGB field and HSL in the HSL field. With a
+  // leading «rgb(…)» or «hsl(…)» the hint isn't needed, so pasting «hsl(…)»
+  // into the HEX field also works.
   function lee(texto, pista) {
     if (typeof texto !== 'string') return null;
     const t = texto.trim().toLowerCase();
@@ -106,7 +107,7 @@
       if (s < 0 || s > 100 || l < 0 || l > 100) return null;
       return redondeaRgb(hslARgb({ h, s, l }));
     }
-    // rgb(10%, 20%, 30%) también existe: en porcentaje, sobre 255.
+    // rgb(10%, 20%, 30%) also exists: as a percentage, out of 255.
     const enPorcentaje = nums.slice(0, 3).every(n => /%$/.test(n));
     const rgb = enPorcentaje ? vals.map(v => v * 2.55) : vals;
     if (rgb.some(v => v < 0 || v > 255)) return null;
@@ -115,7 +116,7 @@
 
   const redondeaRgb = ({ r, g, b }) => ({ r: redondea(r), g: redondea(g), b: redondea(b) });
 
-  // ── Escribir: lo que enseña cada campo y lo que se copia ──
+  // ── Writing: what each field shows and what gets copied ──
   function textos(hex) {
     const rgb = hexARgb(hex);
     if (!rgb) return null;
@@ -133,8 +134,8 @@
     };
   }
 
-  // Lo claro que se ve un color (0 negro, 1 blanco), para elegir si se le
-  // escribe encima en negro o en blanco.
+  // How light a color looks (0 black, 1 white), to choose whether to write on
+  // top of it in black or white.
   function luminancia(hex) {
     const c = hexARgb(hex);
     if (!c) return 0;
@@ -142,17 +143,18 @@
     return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
   }
 
-  // ── La paleta de una imagen ──
+  // ── The palette of an image ──
   //
-  // k-medias sobre una muestra de la foto (no hacen falta todos los píxeles: la
-  // imagen llega ya encogida a unos 64 px). Las semillas no son al azar: la
-  // primera es el color más repetido y cada una de las siguientes la más lejana
-  // de las ya elegidas. Así la misma foto da siempre la misma paleta, y un
-  // detalle pequeño pero muy distinto (la chaqueta roja en un paisaje verde)
-  // tiene su sitio en vez de perderse entre cinco verdes.
+  // k-means over a sample of the photo (not every pixel is needed: the image
+  // arrives already shrunk to about 64 px). The seeds are not random: the first
+  // is the most repeated color and each following one is the farthest from
+  // those already chosen. This way the same photo always gives the same
+  // palette, and a small but very different detail (the red jacket in a green
+  // landscape) gets its place instead of being lost among five greens.
   //
-  // `pixeles` es lo de getImageData: RGBA seguido. Lo casi transparente no
-  // cuenta (el fondo de un PNG recortado no es un color de la imagen).
+  // `pixeles` is what getImageData returns: RGBA in sequence.
+  // Almost-transparent pixels don't count (the background of a cropped PNG is
+  // not a color of the image).
   function paletaDeImagen(pixeles, cuantos) {
     const n = cuantos || 5;
     const puntos = [];
@@ -163,7 +165,7 @@
     if (!puntos.length) return [];
     const dist = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
 
-    // El más repetido, contando en cubitos de 16 para que el ruido no lo esconda.
+    // The most repeated one, counting in buckets of 16 so noise doesn't hide it.
     const cubos = new Map();
     for (const p of puntos) {
       const k = (p[0] >> 4) * 256 + (p[1] >> 4) * 16 + (p[2] >> 4);
@@ -180,7 +182,7 @@
         const d = Math.min(...centros.map(c => dist(p, c)));
         if (d > dLejos) { dLejos = d; lejos = p; }
       }
-      // Ya no queda nada distinto: la imagen tiene menos colores que los pedidos.
+      // Nothing distinct is left: the image has fewer colors than requested.
       if (dLejos < 1) break;
       centros.push(lejos.slice());
     }
@@ -199,7 +201,7 @@
       }
     }
 
-    // Del que más pesa al que menos, y sin dos casi iguales.
+    // From the heaviest to the lightest, and without two nearly identical ones.
     const orden = centros.map((c, j) => ({ hex: rgbAHex({ r: c[0], g: c[1], b: c[2] }), peso: pesos[j], c }))
       .filter(x => x.peso > 0)
       .sort((a, b) => b.peso - a.peso);

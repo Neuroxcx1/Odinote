@@ -1,4 +1,4 @@
-// Pruebas de enlaces y backlinks (src/links.js).  node scripts/test-links.js
+// Link and backlink tests (src/links.js).  node scripts/test-links.js
 const path = require('path');
 const L = require(path.join(__dirname, '..', 'src', 'links.js'));
 
@@ -8,7 +8,7 @@ const check = (nombre, ok, extra) => {
   if (!ok) fallos++;
 };
 
-// ── Formar y volver a leer un enlace ──
+// ── Forming and reading a link back ──
 const html = L.makeLinkHtml({ itemId: 'it-99', canvasId: 'c-arte', text: 'hambre de almas' });
 check('el enlace lleva el nodo y el lienzo destino',
   html.includes('data-odi-node="it-99"') && html.includes('data-odi-canvas="c-arte"'));
@@ -16,17 +16,17 @@ const leidos = L.extractLinks('<p>El <a class="odi-link" data-odi-node="it-99" d
 check('se vuelve a leer del HTML', leidos.length === 1 && leidos[0].itemId === 'it-99');
 check('conserva el texto visible', leidos[0].text === 'hambre de almas', leidos[0].text);
 
-// ── Texto con comillas o < > no rompe el marcado ──
+// ── Text with quotes or < > doesn't break the markup ──
 const peligroso = L.makeLinkHtml({ itemId: 'it-1', canvasId: 'c', text: 'a "b" <script>x</script>' });
 check('el texto se escapa y no inyecta marcado',
   !peligroso.includes('<script>') && L.extractLinks(peligroso).length === 1);
 
-// ── Varios enlaces en un mismo texto ──
+// ── Several links in the same text ──
 const dos = '<p>' + L.makeLinkHtml({ itemId: 'a1', canvasId: 'c', text: 'uno' }) +
             ' y ' + L.makeLinkHtml({ itemId: 'b2', canvasId: 'c', text: 'dos' }) + '</p>';
 check('detecta varios enlaces seguidos', L.extractLinks(dos).length === 2);
 
-// ── Enlaces de un nodo, mirando todos sus campos ──
+// ── A node's links, looking at all its fields ──
 const nota = { id: 'n1', type: 'note', content: { es: '<p>' + L.makeLinkHtml({ itemId: 'destino', canvasId: 'c', text: 'ver' }) + '</p>' } };
 check('encuentra el enlace dentro de un campo traducido', L.linksOf(nota).length === 1);
 
@@ -41,7 +41,7 @@ const repetido = { id: 'r', content: L.makeLinkHtml({ itemId: 'destino', canvasI
                                     L.makeLinkHtml({ itemId: 'destino', canvasId: 'c', text: 'b' }) };
 check('no cuenta dos veces el mismo destino', L.linksOf(repetido).length === 1);
 
-// ── Backlinks: quién apunta a un nodo, cruzando proyectos ──
+// ── Backlinks: who points to a node, across projects ──
 const linkA = (id, t) => L.makeLinkHtml({ itemId: id, canvasId: 'c', text: t });
 const projects = [{ id: 'p1', name: { es: 'Juego 3' } }, { id: 'p2', name: { es: 'Marketing' } }, { id: 'p3', name: 'Papelera', deleted: true }];
 const canvases = {
@@ -61,7 +61,7 @@ const canvases = {
   ] },
 };
 
-// Con search.js disponible, para poder recorrer los tableros anidados
+// With search.js available, to be able to walk the nested boards
 require(path.join(__dirname, '..', 'src', 'search.js'));
 global.window = undefined;
 const back = L.backlinksFor({ projects, canvases, targetItemId: 'mecanica', lang: 'es' });
@@ -76,7 +76,7 @@ check('trae la ruta para poder ir al origen',
 check('trae el texto con el que se enlazó',
   (back.find(b => b.itemId === 'origen1') || {}).linkText === 'hambre');
 
-// ── Al borrar el destino, el texto se conserva y el enlace muere ──
+// ── When the target is deleted, the text is kept and the link dies ──
 const antes = '<p>El ' + linkA('mecanica', 'hambre') + ' manda</p>';
 const despues = L.stripLinksTo(antes, 'mecanica');
 check('al borrar el destino se conserva el texto escrito',
@@ -85,7 +85,7 @@ check('y ya no queda enlace', L.extractLinks(despues).length === 0);
 check('no toca los enlaces a otros nodos',
   L.extractLinks(L.stripLinksTo(antes, 'otro-distinto')).length === 1);
 
-// ── Entradas raras no rompen nada ──
+// ── Odd inputs break nothing ──
 let reventó = null;
 try {
   L.extractLinks(null); L.extractLinks(42); L.linksOf(null);
@@ -95,9 +95,9 @@ try {
 } catch (e) { reventó = e.message; }
 check('entradas inesperadas no rompen nada', reventó === null, reventó || '');
 
-// ── Reparación de enlaces que quedaron guardados ESCAPADOS ──
-// Pasó de verdad: una versión guardaba el título como HTML y otra lo leía como
-// texto plano, y el marcado acabó dentro del propio texto, a la vista.
+// ── Repair of links that were stored ESCAPED ──
+// It really happened: one version saved the title as HTML and another read it
+// as plain text, and the markup ended up inside the text itself, in plain sight.
 const escapado = '&lt;a class=&quot;odi-link&quot; data-odi-node=&quot;it-99&quot; data-odi-canvas=&quot;c1&quot;&gt;PAGINA &lt;/a&gt;PRICIPAL';
 const reparado = L.repairEscapedMarkup(escapado);
 check('repara un enlace guardado escapado', L.extractLinks(reparado).length === 1);

@@ -26,26 +26,27 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 /**
- * El puente entre la app (window.odiGoogleMovil, en App/src/google-movil.js) y
- * GoogleLoopback, que hace el inicio de sesión de verdad.
+ * The bridge between the app (window.odiGoogleMovil, in App/src/google-movil.js)
+ * and GoogleLoopback, which does the actual sign-in.
  *
- * El token de refresco se guarda en este teléfono, CIFRADO con una llave del
- * almacén de Android (que no sale nunca del teléfono): es lo que deja renovar el
- * permiso de Drive cada hora sin volver a pedir la cuenta. En el escritorio se
- * hace lo mismo con safeStorage.
+ * The refresh token is stored on this phone, ENCRYPTED with a key from the
+ * Android keystore (which never leaves the phone): it is what allows renewing
+ * the Drive permission every hour without asking for the account again. On the
+ * desktop the same is done with safeStorage.
  */
 @CapacitorPlugin(name = "EntrarConGoogle")
 public class EntrarConGoogle extends Plugin {
 
     private static final String ETIQUETA = "OddinoteGoogle";
-    // Los mismos permisos que pide el escritorio (main.js, GOOGLE_SCOPES).
+    // The same permissions the desktop asks for (main.js, GOOGLE_SCOPES).
     private static final String PERMISOS = "openid https://www.googleapis.com/auth/drive.file "
         + "https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile";
     private static final String PREFERENCIAS = "odinote-google";
     private static final String CLAVE_REFRESCO = "refresco";
     private static final String LLAVE = "odinote-google-refresco";
-    // Un intent:// y no oddinote://: así el navegador sabe a qué app va aunque
-    // no conozca el esquema, y no ofrece buscarla en la tienda.
+    // An intent:// and not oddinote://: that way the browser knows which app it
+    // goes to even if it doesn't know the scheme, and doesn't offer to look for
+    // it in the store.
     private static final String VUELTA = "intent://login#Intent;scheme=oddinote;package=" + BuildConfig.APPLICATION_ID + ";end";
 
     private GoogleLoopback enCurso;
@@ -65,7 +66,7 @@ public class EntrarConGoogle extends Plugin {
             call.reject("Este APK se compiló sin las credenciales de Google (App/google-oauth.json).", "sin-credenciales");
             return;
         }
-        // Un segundo toque mientras se espera: el intento viejo se abandona.
+        // A second tap while waiting: the old attempt is abandoned.
         synchronized (this) {
             if (enCurso != null) {
                 enCurso.cancela();
@@ -96,8 +97,8 @@ public class EntrarConGoogle extends Plugin {
         }, "oddinote-google").start();
     }
 
-    // «Cancelar» en la app: se deja de escuchar y la llamada de entrar acaba
-    // con «cancelado», que la app ya no espera.
+    // «Cancel» in the app: listening stops and the sign-in call ends with
+    // «cancelado», which the app no longer expects.
     @PluginMethod
     public void cancelar(PluginCall call) {
         synchronized (this) {
@@ -120,8 +121,8 @@ public class EntrarConGoogle extends Plugin {
                 r.put("expiresIn", t.expiresIn);
                 call.resolve(r);
             } catch (GoogleLoopback.Fallo f) {
-                // Revocado, contraseña cambiada o caducado: el papel ya no vale y
-                // se tira, como en el escritorio. Un fallo de red no lo toca.
+                // Revoked, password changed or expired: the token is no longer valid and
+                // is thrown away, as on the desktop. A network failure doesn't touch it.
                 if (f.codigo.equals("invalid_grant")) borraRefresco();
                 call.reject(f.getMessage(), f.codigo);
             }
@@ -141,10 +142,11 @@ public class EntrarConGoogle extends Plugin {
         call.resolve();
     }
 
-    // Si vuelve a la app sin haber terminado en el navegador (cerró la pestaña,
-    // pulsó atrás), el intento se da por cancelado: si no, el botón se quedaría
-    // «esperando a Google» para siempre. Se espera un poco porque al acabar bien
-    // también se vuelve a la app, y el código puede estar llegando justo entonces.
+    // If the user returns to the app without having finished in the browser
+    // (closed the tab, pressed back), the attempt is considered canceled:
+    // otherwise the button would stay "waiting for Google" forever. It waits a
+    // little because on a successful finish the app is also returned to, and the
+    // code may be arriving right then.
     @Override
     protected void handleOnResume() {
         final GoogleLoopback flujo;
@@ -157,8 +159,8 @@ public class EntrarConGoogle extends Plugin {
         }, 2500);
     }
 
-    // Se abre desde el hilo principal, que es donde Android quiere que se
-    // lancen las pantallas, y se espera a saber si se pudo.
+    // It is opened from the main thread, which is where Android wants screens
+    // to be launched, and we wait to find out whether it worked.
     private void abreNavegador(String url) throws Exception {
         final Exception[] fallo = { null };
         final java.util.concurrent.CountDownLatch hecho = new java.util.concurrent.CountDownLatch(1);
@@ -178,9 +180,10 @@ public class EntrarConGoogle extends Plugin {
         if (fallo[0] != null) throw fallo[0];
     }
 
-    // Que la app vuelva delante sola en cuanto el navegador trae el código. Si
-    // Android no lo deja (no siempre deja a una app en segundo plano), queda el
-    // botón «Volver a Oddinote» de la página del navegador.
+    // Bring the app back to the front by itself as soon as the browser brings
+    // the code. If Android doesn't allow it (it doesn't always allow an app in
+    // the background), there remains the «Volver a Oddinote» button on the
+    // browser's page.
     private void traeAlFrente() {
         new Handler(Looper.getMainLooper()).post(() -> {
             try {
@@ -193,7 +196,7 @@ public class EntrarConGoogle extends Plugin {
         });
     }
 
-    // ── El token de refresco, cifrado ──
+    // ── The refresh token, encrypted ──
 
     private SharedPreferences preferencias() {
         return getContext().getSharedPreferences(PREFERENCIAS, Context.MODE_PRIVATE);
@@ -219,8 +222,8 @@ public class EntrarConGoogle extends Plugin {
             String guardado = Base64.encodeToString(c.getIV(), Base64.NO_WRAP) + ":" + Base64.encodeToString(cifrado, Base64.NO_WRAP);
             preferencias().edit().putString(CLAVE_REFRESCO, guardado).apply();
         } catch (Exception e) {
-            // Sin cifrado no se guarda en claro: mejor pedir la cuenta otra vez
-            // que dejar la llave de Drive escrita en un archivo.
+            // Without encryption it isn't stored in plain text: better to ask for the
+            // account again than to leave the Drive key written in a file.
             Log.w(ETIQUETA, "No se pudo guardar el token de refresco: " + e.getMessage());
         }
     }

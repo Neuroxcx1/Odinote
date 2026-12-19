@@ -18,9 +18,9 @@ function resolveMediaSrc(src) {
     }
   }
   if (src.startsWith('media/')) {
-    // Guardado relativo a la carpeta del proyecto, así que hay que ponerle
-    // delante cuál es. Si no se sabe —al arrancar, antes de abrir ninguno— se
-    // pide sin ella y el servidor la busca en el montón de siempre.
+    // Stored relative to the project folder, so it must be prefixed with which
+    // one. If unknown —at startup, before any is open— it is requested without
+    // it and the server looks for it in the usual common pool.
     const carpeta = window.odiCarpetaProyecto;
     return carpeta ? `/vault-media/${encodeURIComponent(carpeta)}/${src}` : `/vault-media/${src}`;
   }
@@ -31,29 +31,29 @@ function resolveMediaSrc(src) {
 }
 window.resolveMediaSrc = resolveMediaSrc;
 
-// Src a mostrar para un medio: en el .exe se prioriza la copia local de la bóveda
-// (srcLocal) para que todo cargue sin internet; en la web se usa el src remoto.
+// Src to show for a media item: in the .exe the vault's local copy (srcLocal)
+// is preferred so everything loads offline; on the web the remote src is used.
 function displayMediaSrc(item) {
   if (window.electronAPI && item.srcLocal) return resolveMediaSrc(item.srcLocal);
   return resolveMediaSrc(item.src);
 }
 window.displayMediaSrc = displayMediaSrc;
 
-// Fondo de un nodo respetando el tema: si el usuario NO eligió color, el nodo
-// sigue el tema (papel oscuro en modo oscuro) en vez de quedar blanco fijo.
-// Un color elegido explícitamente (incluido el blanco) se respeta tal cual.
-// Un color de fondo puede venir de dos sitios: un nombre de la paleta de
-// siempre ("yellow", "sage") o un color libre elegido con el selector, que se
-// guarda tal cual en hexadecimal. Se distinguen por la almohadilla.
+// Node background respecting the theme: if the user did NOT pick a color, the
+// node follows the theme (dark paper in dark mode) instead of staying fixed
+// white. An explicitly chosen color (white included) is respected as is.
+// A background color can come from two places: a name from the usual palette
+// ("yellow", "sage") or a free color picked with the selector, stored as-is
+// in hexadecimal. They are told apart by the hash sign.
 function esColorLibre(c) {
   return typeof c === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(c);
 }
 window.esColorLibre = esColorLibre;
 
-// Que blanco o que negro pedir para el texto encima de un color libre. Se mira
-// el brillo percibido y no la media de los canales: el ojo ve el verde mucho
-// mas claro que el azul, y con la media un verde vivo salia "oscuro" y le
-// tocaba texto blanco, que sobre el no se lee.
+// Whether to ask for white or black text on top of a free color. Perceived
+// brightness is used, not the channel average: the eye sees green as much
+// lighter than blue, and with the average a vivid green came out "dark" and
+// got white text, which can't be read on it.
 function brilloDe(hex) {
   let h = hex.replace('#', '');
   if (h.length === 3) h = h.split('').map(x => x + x).join('');
@@ -63,9 +63,10 @@ function brilloDe(hex) {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 }
 
-// Un hexadecimal con la transparencia que se le pida. Se usa en los marcos,
-// que no son un nodo mas: son una caja que agrupa a otros, y si se pintan
-// opacos tapan lo que hay debajo, que es justo lo que fueron a rodear.
+// A hexadecimal with the requested transparency. Used in frames, which are
+// not just another node: they are a box that groups others, and if painted
+// opaque they cover what lies beneath, which is exactly what they were meant
+// to surround.
 function conAlfa(hex, alfa) {
   let h = String(hex || '').replace('#', '');
   if (h.length === 3) h = h.split('').map(x => x + x).join('');
@@ -77,13 +78,13 @@ window.conAlfa = conAlfa;
 
 function nodeBg(item) {
   if (!item.color) return 'var(--paper)';
-  // Un color libre se deja pasar sin traducir: la tabla de nombres no lo
-  // conoce y devolveria blanco, asi que el color elegido se perderia.
+  // A free color is passed through untranslated: the name table doesn't know it
+  // and would return white, so the chosen color would be lost.
   if (esColorLibre(item.color)) return item.color;
   return window.resolveStickyColor ? window.resolveStickyColor(item.color) : '#FFFFFF';
 }
-// Color de texto acorde al fondo: sin color → tinta del tema; fondo oscuro →
-// blanco; fondo claro elegido → tinta oscura fija.
+// Text color matching the background: no color → theme ink; dark background →
+// white; chosen light background → fixed dark ink.
 function nodeInk(item) {
   if (!item.color) return 'var(--ink)';
   if (esColorLibre(item.color)) return brilloDe(item.color) < 0.6 ? '#FFFFFF' : '#1A1A1A';
@@ -93,9 +94,9 @@ function nodeInk(item) {
 window.nodeBg = nodeBg;
 window.nodeInk = nodeInk;
 
-// Cadena de respaldo si una imagen no carga:
-// 1) la copia local de la bóveda falló → probar la URL remota original
-// 2) la URL lh3 de Drive falló (permiso propagándose) → probar el endpoint de miniaturas
+// Fallback chain if an image fails to load:
+// 1) the vault's local copy failed → try the original remote URL
+// 2) the Drive lh3 URL failed (permission still propagating) → try the thumbnails endpoint
 function driveImageFallback(e) {
   const img = e.currentTarget || e.target;
   if (!img) return;
@@ -150,9 +151,9 @@ const CATEGORY_HEX = {
 };
 
 function colorClass(c) {
-  // Un color libre no tiene clase. Se devuelve la de blanco para no emitir un
-  // nombre de clase con almohadilla, que no es valido en CSS; el fondo de
-  // verdad lo pone `nodeBg` en linea.
+  // A free color has no class. The white one is returned to avoid emitting a
+  // class name with a hash sign, which isn't valid in CSS; the real background
+  // is set by `nodeBg` inline.
   if (typeof c === 'string' && c.charAt(0) === '#') return 'white';
   const map = {
     yellow:'cream', pink:'rose', mint:'sage', sky:'stone',
@@ -162,25 +163,25 @@ function colorClass(c) {
   return map[c] || c || 'white';
 }
 
-// Saca el texto de un contenido guardado en varios idiomas y devuelve SIEMPRE
-// una cadena. Lo segundo es lo importante: el contenido que escribe la gente se
-// guarda como {es, en} y nada mas, aunque la interfaz tenga once idiomas. Con la
-// aplicacion en frances, `titulo[lang]` no existe, y cualquier reserva del tipo
-// `titulo[lang] || titulo` acaba devolviendo el objeto entero. React no sabe
-// pintar un objeto: lanza el error 31 y deja la pantalla en blanco.
+// Extracts the text from content stored in several languages and ALWAYS
+// returns a string. The second part is what matters: content people write is
+// stored as {es, en} and nothing else, even though the interface has eleven
+// languages. With the app in French, `titulo[lang]` doesn't exist, and any
+// fallback like `titulo[lang] || titulo` ends up returning the whole object.
+// React can't render an object: it throws error 31 and leaves the screen
+// blank.
 function pickLang(v, lang) {
   if (v == null) return '';
   if (typeof v === 'string') return v;
-  // En los otros nueve idiomas, el inglés antes que el español: a quien usa la
-  // app en francés le sirve más. Lo que escribe la gente se guarda igual en
-  // las dos, así que esto solo cambia lo que trae la app (plantillas, títulos
-  // por defecto).
+  // In the other nine languages, English before Spanish: it is more useful to
+  // someone using the app in French. What people write is stored the same in
+  // both, so this only changes what the app supplies (templates, default
+  // titles).
   if (lang !== 'es') {
     if (v[lang]) return v[lang];
-    // Un texto que puso la app (el título de una lista nueva) se guarda como
-    // { es, en } y en francés salía «To-do». Si la pareja exacta está en el
-    // catálogo se traduce; lo que escribe la gente no casa con ninguna y sigue
-    // igual.
+    // A text supplied by the app (the title of a new list) is stored as
+    // { es, en } and in French showed up as "To-do". If the exact pair is in the
+    // catalog it is translated; what people write matches none and stays as is.
     if (lang !== 'en' && window.odiTraduce && window.odiTraduce.fija && typeof v.es === 'string') {
       const t = window.odiTraduce.fija(lang, v.es, v.en);
       if (t) return t;
@@ -189,35 +190,35 @@ function pickLang(v, lang) {
   }
   return v.es || v.en || '';
 }
-// Se cuelga de window a proposito. Antes funcionaba solo porque Babel deja las
-// funciones sueltas en el ambito global, que es un accidente y no un contrato.
+// Attached to window on purpose. It used to work only because Babel leaves
+// functions loose in the global scope, which is an accident and not a contract.
 window.pickLang = pickLang;
 
 // ──────────────── NOTE ────────────────
-// ── Al entrar a escribir, el cursor dentro ──
+// ── When entering edit mode, the cursor goes inside ──
 //
-// Encontrado probando la aplicación: se ponía una nota, entraba sola a modo
-// escritura… y lo que se tecleaba no aparecía por ningún lado. Había que
-// pinchar dentro antes de escribir.
+// Found while testing the app: a note was added, it entered writing mode on
+// its own… and what was typed appeared nowhere. You had to click inside
+// before typing.
 //
-// El motivo: tras CADA cambio de selección, a los 50 ms, el lienzo le da el foco
-// a un campo invisible que existe solo para que Ctrl+V pegue imágenes — salvo
-// que ya haya algo editable con el foco. El nodo nuevo entraba en modo escritura
-// pero nadie le daba el foco, así que el campo invisible se lo quedaba y lo
-// tecleado iba a parar ahí, donde no se ve. Lo mismo al entrar con el botón
-// "Editar", que en el móvil es la única forma de hacerlo.
+// The reason: after EVERY selection change, at 50 ms, the canvas gives focus
+// to an invisible field that exists only so Ctrl+V can paste images — unless
+// something editable already has focus. The new node entered writing mode
+// but nobody gave it focus, so the invisible field kept it and what was typed
+// went there, where it can't be seen. The same happened when entering with
+// the "Edit" button, which on mobile is the only way to do it.
 //
-// Ahora el propio nodo coge el foco al entrar a escribir, y con eso el campo
-// invisible ya no se lo quita. Si se entró con doble clic sobre una palabra, esa
-// selección se respeta; si no, el cursor va al FINAL. Hay que mirarlo antes de
-// enfocar: al enfocar, Chrome planta el cursor al principio, y la primera
-// versión lo tomaba por un cursor puesto a propósito. Un cursor suelto dentro
-// tampoco cuenta: lo deja el clic con el que se seleccionó el nodo.
+// Now the node itself takes focus when entering edit mode, so the invisible
+// field no longer takes it away. If it was entered by double-clicking a word,
+// that selection is respected; otherwise the cursor goes to the END. This has
+// to be checked before focusing: on focus, Chrome puts the cursor at the
+// start, and the first version mistook that for a cursor placed on purpose.
+// A loose cursor inside doesn't count either: it is left by the click that
+// selected the node.
 //
-// seleccionarTodo: para cuando lo que hay escrito es solo el texto de ejemplo
-// con el que nace el nodo ("Título Grande"). Ahí lo que se teclea tiene que
-// SUSTITUIRLO, no ponerse detrás: probando, un título nuevo acababa diciendo
-// "Título GrandeMi título".
+// selectAll: for when what is written is only the sample text the node is
+// born with ("Título Grande"). There what is typed has to REPLACE it, not go
+// after it: while testing, a new title ended up saying "Título GrandeMi título".
 function usaCursorAlEditar(ref, editing, seleccionarTodo) {
   React.useEffect(() => {
     if (!editing || !ref.current) return;
@@ -369,9 +370,9 @@ function NoteItem({ item, lang, editing, onUpdate }) {
 
   React.useEffect(() => {
     if (!ref.current) return;
-    // Mientras se arrastra/redimensiona no recalculamos: antes este efecto
-    // revertía la altura en cada frame y por eso la nota "solo se estiraba
-    // horizontalmente".
+    // While dragging/resizing we don't recalculate: this effect used to revert
+    // the height on every frame, which is why the note "only stretched
+    // horizontally".
     if (document.body.classList.contains('odi-busy')) return;
     const contentEl = ref.current;
     const origHeight = contentEl.style.height;
@@ -379,9 +380,9 @@ function NoteItem({ item, lang, editing, onUpdate }) {
     const naturalHeight = contentEl.scrollHeight;
     contentEl.style.height = origHeight;
     const totalHeight = Math.max(80, Math.round(naturalHeight + 3));
-    // Con altura fijada a mano respetamos ese tamaño, pero SÍ crecemos si el
-    // texto ya no cabe (p. ej. al subir el tamaño con los botones A+). Nunca
-    // encogemos, para no deshacer la altura elegida.
+    // With a manually set height we respect that size, but we DO grow if the text
+    // no longer fits (e.g. when raising the size with the A+ buttons). We never
+    // shrink, so as not to undo the chosen height.
     if (item.manualH) {
       if (totalHeight > (item.h || 0)) onUpdate({ h: totalHeight });
       return;
@@ -802,15 +803,15 @@ function ImageItem({ item, lang, onUpdate, callbacks }) {
       } else if (handle === 'r') {
         newW = Math.max(10, Math.min(100 - initialCrop.x, initialCrop.w + dpX));
       } else if (handle === 'move') {
-        // Arrastrar el área completa de recorte sin cambiar su tamaño
+        // Drag the whole crop area without changing its size
         newX = Math.max(0, Math.min(100 - initialCrop.w, initialCrop.x + dpX));
         newY = Math.max(0, Math.min(100 - initialCrop.h, initialCrop.y + dpY));
       }
 
-      // En silencio: dentro del recorte nada es todavía un paso del deshacer.
-      // El paso entero (zona elegida y caja) lo apunta Canvas al pulsar Listo;
-      // si no, Ctrl+Z dejaba la caja vieja con el recorte nuevo y la foto
-      // estirada.
+      // Silently: inside the crop nothing is an undo step yet. The whole step
+      // (chosen area and box) is recorded by Canvas when Done is pressed;
+      // otherwise Ctrl+Z left the old box with the new crop and the photo
+      // stretched.
       (cb.resizeItemSilent && !item._inColumn ? (p) => cb.resizeItemSilent(item.id, p) : onUpdate)({
         crop: {
           x: parseFloat(newX.toFixed(2)),
@@ -830,20 +831,20 @@ function ImageItem({ item, lang, onUpdate, callbacks }) {
     window.addEventListener('mouseup', onUp);
   };
   
-  // ── La imagen llena su caja, aunque eso la deforme ──
+  // ── The image fills its box, even if that distorts it ──
   //
-  // Antes, si la caja no tenía la proporción de la imagen, la imagen se quedaba
-  // con la suya, centrada, y dejaba bandas vacías: estirabas una foto cuadrada
-  // hasta hacerla alargada y lo único que crecía era el hueco alrededor. No
-  // había forma de deformarla aposta.
+  // Before, if the box didn't have the image's proportion, the image kept its
+  // own, centered, and left empty bands: you stretched a square photo into an
+  // elongated one and the only thing that grew was the gap around it. There was
+  // no way to distort it on purpose.
   //
-  // Ahora la imagen ocupa la caja entera: estirarla la estira. Para devolverle
-  // su proporción está el botón "Ajustar" de la barra lateral, que ciñe la caja
-  // a la forma real de la imagen (recortada, si lo está).
+  // Now the image takes up the whole box: stretching it stretches it. To give it
+  // back its proportion there is the "Fit" button in the side bar, which fits
+  // the box to the image's real shape (cropped, if it is).
   //
-  // Las imágenes que se ponen desde la aplicación nacen ya con la caja a su
-  // proporción, así que a casi ninguna de las que ya existen les cambia nada:
-  // solo a las que alguien había estirado, que son justo las que tenían hueco.
+  // Images added from the app are born with the box already at their
+  // proportion, so almost none of the existing ones change: only the ones
+  // someone had stretched, which are exactly the ones that had a gap.
   const frameW = '100%';
   const frameH = '100%';
   const frameLeft = '0px';
@@ -886,15 +887,15 @@ function ImageItem({ item, lang, onUpdate, callbacks }) {
             />
             {isCropping && (
               <>
-                {/* Capas de mascara blanca semitransparente */}
+                {/* Semi-transparent white mask layers */}
                 <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: `${crop.y}%`, background: 'rgba(0,0,0,0.45)', pointerEvents: 'none' }} />
                 <div style={{ position: 'absolute', top: `${crop.y + crop.h}%`, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.45)', pointerEvents: 'none' }} />
                 <div style={{ position: 'absolute', top: `${crop.y}%`, left: 0, width: `${crop.x}%`, height: `${crop.h}%`, background: 'rgba(0,0,0,0.45)', pointerEvents: 'none' }} />
                 <div style={{ position: 'absolute', top: `${crop.y}%`, left: `${crop.x + crop.w}%`, right: 0, height: `${crop.h}%`, background: 'rgba(0,0,0,0.45)', pointerEvents: 'none' }} />
 
-                {/* El área que se queda: se arrastra para mover el recorte sin
-                    cambiar su tamaño. Con la cuadrícula de tercios dentro, como
-                    en el editor de fotos del teléfono. */}
+                {/* The area that stays: dragged to move the crop without changing its
+                    size. With the thirds grid inside, as in the phone's photo
+                    editor. */}
                 <div
                   className="crop-area"
                   onMouseDown={(e) => startCropDrag(e, 'move')}
@@ -905,9 +906,9 @@ function ImageItem({ item, lang, onUpdate, callbacks }) {
                   <i className="crop-tercio h1" /><i className="crop-tercio h2" />
                 </div>
 
-                {/* Los tiradores: esquinas en L y barras en los lados. Antes eran
-                    cuatro cuadraditos de 12 px que casi no se veían. El aspecto,
-                    en styles.css (.crop-handle). */}
+                {/* The handles: L-shaped corners and bars on the sides. They used to be
+                    four little 12 px squares that were barely visible. The look is in
+                    styles.css (.crop-handle). */}
                 {[
                   ['tl', crop.x, crop.y], ['tr', crop.x + crop.w, crop.y],
                   ['bl', crop.x, crop.y + crop.h], ['br', crop.x + crop.w, crop.y + crop.h],
@@ -954,10 +955,10 @@ function ImageItem({ item, lang, onUpdate, callbacks }) {
             </span>
           </div>
         )}
-        {/* La leyenda va FUERA del marco de la imagen a propósito. Dentro
-            quedaba superpuesta sobre la foto, y el marco tiene overflow:hidden,
-            así que tampoco se podía sacar solo con CSS: se recortaba. Aquí
-            abajo tiene su propia franja y la imagen se ve entera. */}
+        {/* The caption goes OUTSIDE the image frame on purpose. Inside, it
+            overlapped the photo, and the frame has overflow:hidden, so it
+            couldn't be pulled out with CSS alone either: it got clipped. Down
+            here it has its own strip and the image is seen whole. */}
         {item.showCaption && (
           <NodeCaption item={item} lang={lang} onUpdate={onUpdate} className="image-caption"/>
         )}
@@ -968,11 +969,11 @@ function ImageItem({ item, lang, onUpdate, callbacks }) {
 }
 
 // ──────────────── LINK ────────────────
-// La dirección tal como se escribió puede no llevar «https://» («example.com»).
-// La tarjeta ya se pintaba bien (parseLink se lo pone), pero «Abrir» le pasaba
-// el texto tal cual a window.open, que lo toma por una ruta de la propia app:
-// en el teléfono abría https://localhost/example.com y en el PC el servidor
-// local. Con esquema propio (https:, mailto:…) se deja como está.
+// The address as typed may not carry "https://" ("example.com"). The card
+// already rendered fine (parseLink adds it), but "Open" passed the text as is
+// to window.open, which takes it for a path within the app itself: on the
+// phone it opened https://localhost/example.com and on the PC the local
+// server. With its own scheme (https:, mailto:…) it is left as is.
 function urlParaAbrir(url) {
   const u = String(url || '').trim();
   return /^[a-z][a-z0-9+.-]*:/i.test(u) ? u : 'https://' + u;
@@ -1072,8 +1073,8 @@ function LinkItem({ item, lang, onUpdate, editing, onEndEdit }) {
   React.useEffect(() => { setPlaying(false); }, [item.url]);
 
   if (!hasUrl || editing) {
-    // Vacío: la caja para pegar y, debajo, los servicios que se ven dentro del
-    // nodo (src/EnlaceServicio.jsx), para que se sepa que se puede.
+    // Empty: the paste box and, below it, the services that are shown inside the
+    // node (src/EnlaceServicio.jsx), so it's known that it can be done.
     const SERVICIOS = [['youtube', 'YouTube', 'youtube.com'], ['spotify', 'Spotify', 'spotify.com'], ['soundcloud', 'SoundCloud', 'soundcloud.com'], ['codepen', 'CodePen', 'codepen.io']];
     return (
       <div className="link-card empty enlace-vacio" style={{width:'100%', height:'100%'}}>
@@ -1092,8 +1093,8 @@ function LinkItem({ item, lang, onUpdate, editing, onEndEdit }) {
               onBlur={(e)=>{
                 // Apply the link and exit edit mode automatically — no Enter required
                 const v = e.target.value.trim();
-                // Un enlace de YouTube, Spotify, SoundCloud o CodePen coge el
-                // tamaño de su tarjeta; uno cualquiera, el de siempre (290).
+                // A YouTube, Spotify, SoundCloud or CodePen link takes the size of its card;
+                // any other one, the usual one (290).
                 const sv = v && window.OdiIncrusta ? window.OdiIncrusta.servicio(v) : null;
                 const grow = !v ? { h: 104, _grewForUrl: false }
                   : sv ? { w: sv.tamano.w, h: sv.tamano.h, _grewForUrl: true }
@@ -1120,8 +1121,8 @@ function LinkItem({ item, lang, onUpdate, editing, onEndEdit }) {
     );
   }
 
-  // YouTube, Spotify, SoundCloud y CodePen: su propia tarjeta. Una web
-  // cualquiera, la de siempre (más abajo).
+  // YouTube, Spotify, SoundCloud and CodePen: their own card. Any other web
+  // page, the usual one (further below).
   const servicioDeEnlace = showPreview && window.OdiIncrusta && window.EnlaceServicio ? window.OdiIncrusta.servicio(item.url) : null;
   if (servicioDeEnlace) {
     return (
@@ -1138,9 +1139,9 @@ function LinkItem({ item, lang, onUpdate, editing, onEndEdit }) {
   const titlePlaceholder = window.t('Título del enlace…', 'Link title…');
   const desc = fetched?.description;
   const openLink = () => item.url && window.open(urlParaAbrir(item.url), '_blank', 'noopener,noreferrer');
-  // Spotify, SoundCloud y CodePen (src/incrustados.js): como
-  // YouTube, se ven dentro del nodo al pulsar ▶. El reproductor solo se carga
-  // entonces, no al abrir el lienzo.
+  // Spotify, SoundCloud and CodePen (src/incrustados.js): like YouTube, they
+  // are shown inside the node when pressing ▶. The player is only loaded then,
+  // not when opening the canvas.
   const embed = !ytId && window.OdiIncrusta ? window.OdiIncrusta.incrustado(item.url) : null;
   const srcReproductor = ytId ? `https://www.youtube.com/embed/${ytId}?autoplay=1` : (embed ? embed.src : null);
 
@@ -1151,10 +1152,10 @@ function LinkItem({ item, lang, onUpdate, editing, onEndEdit }) {
         <div
           className="link-thumb"
           style={ thumb && !playing ? { backgroundImage: `url(${thumb})` } : null }
-          // Un clic ya NO abre la página: era el mismo clic que elige o empieza
-          // a arrastrar el nodo, y «medio pasarle el clic» te sacaba de la app.
-          // Se abre con el botón «Abrir» (sale al pasar el ratón), con el ↗ de
-          // abajo o con Ctrl+clic, como un enlace en un editor de texto.
+          // A click NO longer opens the page: it was the same click that selects or
+          // starts dragging the node, and "half passing the click through" took you out
+          // of the app. It opens with the "Open" button (appears on hover), with the ↗
+          // below, or with Ctrl+click, like a link in a text editor.
           onClick={(e)=>{ if (!ytId && (e.ctrlKey || e.metaKey)) { e.stopPropagation(); openLink(); } }}
           title={!ytId ? window.t('Ctrl+clic para abrir el enlace', 'Ctrl+click to open the link') : null}
         >
@@ -1175,9 +1176,9 @@ function LinkItem({ item, lang, onUpdate, editing, onEndEdit }) {
               frameBorder="0"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture"
               allowFullScreen
-              // YouTube (desde 2025) y Vimeo piden saber desde qué página se
-              // incrustan: sin la dirección de origen, YouTube dice «Este video
-              // no está disponible» dentro del programa.
+              // YouTube (since 2025) and Vimeo need to know which page they are embedded
+              // from: without the origin address, YouTube says "This video is not
+              // available" inside the program.
               referrerPolicy="strict-origin-when-cross-origin"
               style={{ position:'absolute', inset: 0, width:'100%', height:'100%', border: 0 }}
               onMouseDown={(e)=>e.stopPropagation()}
@@ -1272,11 +1273,11 @@ function LinkItem({ item, lang, onUpdate, editing, onEndEdit }) {
 }
 
 // ──────────────── TODO ────────────────
-// Las tareas se guardaban como texto plano y ahora se guardan con formato. Al
-// abrir una lista escrita antes hay que decidir cuál de las dos cosas es lo que
-// hay: si el texto no trae ninguna etiqueta de las que genera el programa, es
-// texto plano y se escapa. Sin esto, una tarea que dijera "arreglar x < y" se
-// interpretaría como marcado y desaparecería media línea.
+// Tasks used to be stored as plain text and are now stored with formatting.
+// When opening a list written earlier we must decide which of the two it is:
+// if the text carries none of the tags the program generates, it is plain
+// text and gets escaped. Without this, a task saying "fix x < y" would be
+// interpreted as markup and half a line would vanish.
 const ETIQUETAS_DE_FILA = /<\/?(b|i|u|s|em|strong|strike|br|span|a|font)[ >\/]/i;
 function htmlDeFila(txt) {
   const t = txt == null ? '' : String(txt);
@@ -1284,13 +1285,13 @@ function htmlDeFila(txt) {
   return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-// Pone el cursor en la tarea número «i» de la lista en cuanto exista. Con un
-// setTimeout fijo (10 ms tras Intro, 50 tras «Nueva tarea») la fila nueva a
-// veces aún no estaba pintada: no había dónde poner el cursor y lo que se
-// tecleaba seguía en la tarea de antes («Wind gust attacksP» + «hase music»).
-// Se espera a que haya «cuantas» filas (si no, al pulsar Intro en medio de la
-// lista el cursor iba a la fila de después, que ya existía) y se reintenta en
-// cada fotograma, medio segundo como mucho.
+// Puts the cursor in task number "i" of the list as soon as it exists. With a
+// fixed setTimeout (10 ms after Enter, 50 after "New task") the new row
+// sometimes wasn't painted yet: there was nowhere to put the cursor and what
+// was typed stayed in the previous task ("Wind gust attacksP" + "hase music").
+// It waits until there are "cuantas" rows (otherwise, pressing Enter in the
+// middle of the list sent the cursor to the next row, which already existed)
+// and retries on every frame, half a second at most.
 function enfocaFilaTodo(lista, i, cuantas) {
   let intentos = 0;
   const prueba = () => {
@@ -1472,15 +1473,15 @@ function TodoItem({ item, lang, onUpdate, editing, callbacks }) {
     // Restore the original styles so DOM matches state until update completes
     restores.forEach(restore => restore?.());
 
-    // La altura que se pone sola va en silencio, sin paso de deshacer: al
-    // elegir la lista aparece la barra de la tarea enfocada y crece, y al
-    // soltarla vuelve. Con onUpdate, solo elegir un to-do gastaba un Ctrl+Z
-    // (de 22 tipos de nodo, era el único; lo vio el bot del lienzo).
-    // Dentro de una columna no: el silencioso busca el nodo en el lienzo y
-    // la tarea de una columna no está ahí, así que no crecería nunca.
+    // The height that is set automatically goes silently, with no undo step: when
+    // the list is selected the focused task's bar appears and grows, and when
+    // released it goes back. With onUpdate, merely selecting a to-do used up a
+    // Ctrl+Z (of 22 node types, it was the only one; the canvas bot saw it).
+    // Not inside a column: the silent one looks for the node in the canvas and a
+    // column's task isn't there, so it would never grow.
     const ponAlto = (h) => (callbacks && callbacks.resizeItemSilent && !item._inColumn ? callbacks.resizeItemSilent(item.id, { h }) : onUpdate({ h }));
-    // Con altura fijada a mano respetamos ese tamaño, pero crecemos si el
-    // contenido ya no cabe (si no, "Nueva tarea" quedaría cortado abajo).
+    // With a manually set height we respect that size, but grow if the content no
+    // longer fits (otherwise "New task" would be cut off at the bottom).
     if (item.manualH) {
       if (calculatedHeight > (item.h || 0)) ponAlto(calculatedHeight);
       return;
@@ -1488,9 +1489,9 @@ function TodoItem({ item, lang, onUpdate, editing, callbacks }) {
     if (Math.abs((item.h || 0) - calculatedHeight) > 3) {
       ponAlto(calculatedHeight);
     }
-  // focusedRowId y la selección entran en las dependencias: al enfocar una tarea
-  // aparece su barra de controles (~20px) y sin recalcular aquí el contenido
-  // desbordaba y escondía el botón "Nueva tarea".
+  // focusedRowId and the selection are in the dependencies: when a task is
+  // focused its control bar appears (~20px) and without recalculating here the
+  // content overflowed and hid the "New task" button.
   }, [subs, item.title, editing, item.h, lang, item.manualH, item.textScale, focusedRowId,
       callbacks?.isSelectedItem ? callbacks.isSelectedItem(item.id) : false]);
 
@@ -1512,12 +1513,11 @@ function TodoItem({ item, lang, onUpdate, editing, callbacks }) {
                   if (el) {
                     el.style.height = 'auto';
                     el.style.height = el.scrollHeight + 'px';
-                    // El título coge el cursor al abrirse, SALVO si se está
-                    // escribiendo en una tarea: escribir en una tarea también
-                    // abre la edición de la lista (startEdit en su onFocus), y
-                    // con autoFocus el título le quitaba el cursor. Pulsabas
-                    // «Nueva tarea», escribías, y el texto acababa delante del
-                    // título. Solo una vez por apertura (el ref corre en cada pintada).
+                    // The title takes the cursor on opening, EXCEPT when typing in a task:
+                    // typing in a task also opens the list's editing (startEdit in its onFocus),
+                    // and with autoFocus the title took the cursor away. You pressed "New
+                    // task", typed, and the text ended up before the title. Only once per
+                    // opening (the ref runs on every paint).
                     if (!el.dataset.enfocado) {
                       el.dataset.enfocado = '1';
                       const ae = document.activeElement;
@@ -1611,15 +1611,14 @@ function TodoItem({ item, lang, onUpdate, editing, callbacks }) {
                   onMouseDown={(e)=>{ callbacks?.selectItem?.(item.id); e.stopPropagation(); }}
                 />
                 <div className="todo-row-body">
-                  {/* Texto con formato, no texto plano.
-                      Antes esto era un <textarea>, y en un <textarea> no cabe el
-                      formato: la negrita tenía que guardarse como propiedad de
-                      la TAREA ENTERA, así que se aplicaba a toda la línea aunque
-                      solo hubieras marcado una palabra. Siendo un editable con
-                      formato, la negrita, la cursiva, el color y los enlaces se
-                      aplican a lo seleccionado, igual que en una nota. Las
-                      propiedades antiguas se respetan como estilo de base de la
-                      fila, para no cambiar lo que ya estaba escrito. */}
+                  {/* Formatted text, not plain text.
+                      It used to be a <textarea>, and a <textarea> can't hold formatting:
+                      bold had to be stored as a property of the WHOLE TASK, so it was
+                      applied to the entire line even if you had only marked one word.
+                      Being an editable with formatting, bold, italic, color and links
+                      apply to what is selected, just like in a note. The old properties
+                      are respected as the row's base style, so as not to change what
+                      was already written. */}
                   <div
                     className="todo-input"
                     contentEditable
@@ -1629,9 +1628,8 @@ function TodoItem({ item, lang, onUpdate, editing, callbacks }) {
                     ref={(el) => {
                       if (!el) return;
                       const html = htmlDeFila(pickLang(ti.text, lang));
-                      // Solo se escribe si hace falta, y nunca mientras se está
-                      // escribiendo: rehacer el contenido manda el cursor al
-                      // principio en cada tecla.
+                      // Only written if needed, and never while typing: rebuilding the
+                      // content sends the cursor to the start on every key.
                       if (el.innerHTML !== html && document.activeElement !== el) {
                         el.innerHTML = html;
                       }
@@ -1644,16 +1642,15 @@ function TodoItem({ item, lang, onUpdate, editing, callbacks }) {
                     onMouseDown={(e)=>{ callbacks?.selectItem?.(item.id); e.stopPropagation(); }}
                     onFocus={()=>{
                       setFocusedRow(ti.id);
-                      // Al escribir en una tarea se entra en modo edición, igual
-                      // que en una nota. Sin esto el lienzo seguía creyendo que
-                      // el nodo solo estaba SELECCIONADO, así que la barra
-                      // lateral seguía enseñando las opciones del to-do en vez
-                      // de las del texto que estabas escribiendo.
+                      // Typing in a task enters edit mode, just like in a note. Without
+                      // this the canvas kept thinking the node was only SELECTED, so the
+                      // side bar kept showing the to-do's options instead of those of
+                      // the text you were typing.
                       callbacks?.startEdit?.(item.id);
                     }}
                     onPaste={(e)=>{
-                      // Se pega como texto plano: si no, una tarea arrastra los
-                      // colores y los tamaños de la página de la que venga.
+                      // Pasted as plain text: otherwise a task drags along the colors
+                      // and sizes of the page it comes from.
                       e.preventDefault();
                       const t = (e.clipboardData || window.clipboardData).getData('text/plain');
                       document.execCommand('insertText', false, t);
@@ -1662,7 +1659,7 @@ function TodoItem({ item, lang, onUpdate, editing, callbacks }) {
                       const vacia = !(e.currentTarget.textContent || '').trim();
                       if (e.key === 'Enter') {
                         if (e.shiftKey) {
-                          // Shift+Intro parte la línea dentro de la misma tarea
+                          // Shift+Enter splits the line within the same task
                         } else {
                           e.preventDefault();
                           addRow(idx);
@@ -1674,7 +1671,7 @@ function TodoItem({ item, lang, onUpdate, editing, callbacks }) {
                         indentRow(idx, e.shiftKey ? -1 : +1);
                       }
                       if (e.key === 'Backspace' && vacia) {
-                        // Primero se sale de la sangría; ya en el nivel 0, se borra la fila
+                        // First leave the indentation; once at level 0, the row is deleted
                         if ((ti.indent || 0) > 0) {
                           e.preventDefault();
                           indentRow(idx, -1);
@@ -1689,10 +1686,9 @@ function TodoItem({ item, lang, onUpdate, editing, callbacks }) {
                       }
                     }}
                     style={{
-                      // Tamaño desde los botones A+/A− (inline: la variable CSS
-                      // heredada no llegaba hasta aquí). Lo demás son las
-                      // propiedades antiguas por fila, que siguen valiendo como
-                      // estilo de base de la tarea.
+                      // Size from the A+/A− buttons (inline: the inherited CSS variable
+                      // didn't reach here). The rest are the old per-row properties,
+                      // which still count as the task's base style.
                       fontSize: `calc(13px * var(--node-scale, 1) * var(--vista-escala, ${item.textScale || 1}))`,
                       fontWeight: ti.bold ? 700 : undefined,
                       fontStyle: ti.italic ? 'italic' : undefined,
@@ -1794,13 +1790,13 @@ function ColumnItem({ item, lang, onUpdate, editing, callbacks }) {
   const stripIsDark = isColorDark(stripColor);
   const children = item.children || [];
 
-  // La columna calcula su alto sumando el de sus tarjetas y el de la franja de
-  // arriba (colNeededHeight, en Canvas.jsx). La franja mide 58 px con una línea
-  // de título, pero un título largo salta a dos y entonces la última tarjeta
-  // quedaba cortada. Así que se mide de verdad y, si no es lo que se contó, se
-  // apunta en la columna (en silencio: no es un paso de deshacer, es la app
-  // ajustándose). offsetHeight va en px del lienzo: el zoom es una transformación
-  // y no lo cambia.
+  // The column computes its height by adding its cards' heights and the top
+  // strip's (colNeededHeight, in Canvas.jsx). The strip measures 58 px with a
+  // one-line title, but a long title wraps to two and then the last card got
+  // cut off. So it is really measured and, if it isn't what was counted, it is
+  // noted on the column (silently: not an undo step, it's the app adjusting
+  // itself). offsetHeight is in canvas px: zoom is a transformation and doesn't
+  // change it.
   const tiraRef = React.useRef(null);
   const colRef = React.useRef(item);
   colRef.current = item;
@@ -1810,9 +1806,9 @@ function ColumnItem({ item, lang, onUpdate, editing, callbacks }) {
     const mira = () => {
       const col = colRef.current;
       if (!(col.children || []).length) return;
-      const alto = Math.round(el.offsetHeight + 3); // + el borde de la tarjeta, arriba y abajo
-      // Con un margen: por un píxel no merece la pena tocar la columna (y
-      // guardarla) cada vez que se abre el proyecto.
+      const alto = Math.round(el.offsetHeight + 3); // + the card border, top and bottom
+      // With a margin: for one pixel it's not worth touching the column (and
+      // saving it) every time the project is opened.
       if (!alto || Math.abs(alto - (col.altoCabecera || 58)) < 3) return;
       const conAlto = Object.assign({}, col, { altoCabecera: alto });
       callbacks.resizeItemSilent(col.id, { altoCabecera: alto, h: window.colNeededHeight(conAlto, false) });
@@ -1907,9 +1903,9 @@ function ColumnItem({ item, lang, onUpdate, editing, callbacks }) {
                 data-item-id={child.id}
                 style={{
                   height: h, width: '100%', position: 'relative',
-                  // El giro también dentro de una columna: el botón Girar lo
-                  // guardaba (rot) pero aquí no se pintaba. Gira en su sitio,
-                  // sobre su centro, y queda por encima de las de al lado.
+                  // Rotation also inside a column: the Rotate button saved it (rot) but here it
+                  // wasn't painted. It rotates in place, around its center, and stays above the
+                  // neighbors.
                   transform: child.rot ? `rotate(${child.rot}deg)` : undefined,
                   transition: 'transform 320ms var(--muelle)',
                   zIndex: child.rot ? 1 : undefined,
@@ -1985,12 +1981,11 @@ function BoardItem({ item, lang, onUpdate, onOpenBoard, editing, getNestedItems,
 
   const cardRef = React.useRef(null);
   const lastCalculatedH = React.useRef(item.h);
-  // El título del tablero pasó de <textarea> a un editable con formato,
-  // igual que el título grande: así puede llevar un enlace a otro nodo
-  // (Enlazar necesita seleccionar texto de verdad, y un textarea no lo
-  // permite), y el color/negrita/cursiva siguen siendo propiedades del
-  // nodo entero —no por selección—, para que el pie del tablero no acabe
-  // con dos tamaños de letra distintos en dos palabras.
+  // The board title went from <textarea> to an editable with formatting, like
+  // the big title: this way it can carry a link to another node (Link needs to
+  // select real text, and a textarea doesn't allow it), and color/bold/italic
+  // remain properties of the whole node —not per selection—, so the board's
+  // footer doesn't end up with two different font sizes in two words.
   const titleRef = React.useRef(null);
   const boardTitleText = pickLang(item.content, lang);
   React.useEffect(() => {
@@ -2000,9 +1995,10 @@ function BoardItem({ item, lang, onUpdate, onOpenBoard, editing, getNestedItems,
     if (sano !== (boardTitleText || '')) onUpdate({ content: { es: sano, en: sano } });
   }, [item.id, boardTitleText]);
 
-  // null hasta el primer efecto: se calibra con las medidas REALES del pie.
-  // (Antes se estimaba con un -60 fijo que no coincidía con el pie medido —
-  // sobre todo con títulos de dos líneas — y el nodo crecía ~12px en cada arranque.)
+  // null until the first effect: calibrated with the footer's REAL measurements.
+  // (Before, it was estimated with a fixed -60 that didn't match the measured
+  // footer — especially with two-line titles — and the node grew ~12px on every
+  // startup.)
   const desiredPreviewH = React.useRef(null);
   const [iconPickerOpen, setIconPickerOpen] = React.useState(false);
 
@@ -2060,8 +2056,8 @@ function BoardItem({ item, lang, onUpdate, onOpenBoard, editing, getNestedItems,
     // Restore the original styles
     restores.forEach(restore => restore?.());
 
-    // Primer render: derivar el alto del preview de item.h con las medidas reales.
-    // item.h guardado ya es correcto — no hay nada que actualizar.
+    // First render: derive the preview height from item.h with the real measurements.
+    // The saved item.h is already correct — there is nothing to update.
     if (desiredPreviewH.current === null) {
       desiredPreviewH.current = Math.max(50, item.h - colorBarH - footH - captionH - borderH);
       lastCalculatedH.current = item.h;
@@ -2231,7 +2227,7 @@ function BoardItem({ item, lang, onUpdate, onOpenBoard, editing, getNestedItems,
               }}
             />
           )}
-          {/* Tablero favorito (la marca va en su lienzo: ver «Tableros favoritos» en Canvas.jsx). */}
+          {/* Favorite board (the mark lives on its canvas: see "Favorite boards" in Canvas.jsx). */}
           {favorito && <span className="material-symbols-rounded board-fav" style={{ fontVariationSettings: "'FILL' 1" }} title={window.t('Tablero favorito', 'Favourite board')}>star</span>}
           <span className="board-count">{nestedItems.length}</span>
         </div>
@@ -3160,10 +3156,10 @@ function AudioItem({ item, lang, onUpdate }) {
 
   const bg = window.resolveStickyColor ? window.resolveStickyColor(item.color || 'white') : '#FFFFFF';
   const isDark = isAudioColorDark(bg);
-  // Sobre fondo claro la tinta va FIJA en oscuro, no 'inherit' ni var(--ink-3).
-  // La tarjeta de audio se pinta siempre clara si no se le eligió color, pero
-  // esos dos valores los decide el tema: en modo oscuro salían casi blancos y
-  // el nombre del archivo desaparecía sobre el blanco de la propia tarjeta.
+  // On a light background the ink is FIXED dark, not 'inherit' nor var(--ink-3).
+  // The audio card is always painted light if no color was chosen, but those
+  // two values are decided by the theme: in dark mode they came out almost
+  // white and the file name vanished against the card's own white.
   const nameColor = isDark ? 'white' : '#1A1A1A';
   const metaColor = isDark ? 'rgba(255,255,255,0.65)' : '#595459';
 
@@ -3355,16 +3351,16 @@ function ColorItem({ item, lang, onUpdate }) {
   );
 }
 
-// ──────────────── TIEMPO ────────────────
+// ──────────────── TIME ────────────────
 //
-// Tres en uno: cuenta atrás, cronómetro y pomodoro. Cuál de los tres se elige
-// desde la barra del nodo.
+// Three in one: countdown, stopwatch and pomodoro. Which of the three is
+// chosen from the node's bar.
 //
-// El tiempo NO se cuenta sumando en un intervalo: un intervalo se retrasa en
-// cuanto la pestaña pierde el foco o el lienzo va cargado, y a los diez
-// minutos la cuenta va desfasada. Se guarda el instante en que se puso en
-// marcha y se resta del reloj — así da igual que el intervalo llegue tarde,
-// porque solo sirve para repintar.
+// Time is NOT counted by adding up on an interval: an interval falls behind
+// as soon as the tab loses focus or the canvas is busy, and after ten minutes
+// the count is off. The instant it was started is stored and subtracted from
+// the clock — so it doesn't matter if the interval arrives late, because it
+// only serves to repaint.
 
 const MODOS_TIEMPO = ['cuentaAtras', 'cronometro', 'pomodoro'];
 
@@ -3376,7 +3372,7 @@ function nombreModoTiempo(modo) {
 window.MODOS_TIEMPO = MODOS_TIEMPO;
 window.nombreModoTiempo = nombreModoTiempo;
 
-// De milisegundos a "12:34" (o "1:02:03" si pasa de una hora).
+// From milliseconds to "12:34" (or "1:02:03" if it goes past an hour).
 function formateaTiempo(ms) {
   const total = Math.max(0, Math.round(ms / 1000));
   const h = Math.floor(total / 3600);
@@ -3387,14 +3383,14 @@ function formateaTiempo(ms) {
 }
 window.formateaTiempo = formateaTiempo;
 
-// Cuánto dura la fase actual, en milisegundos.
+// How long the current phase lasts, in milliseconds.
 function duracionFase(item) {
   const modo = item.modoTiempo || 'cuentaAtras';
-  if (modo === 'cronometro') return 0;   // hacia arriba, sin final
+  if (modo === 'cronometro') return 0;   // counting up, with no end
   if (modo === 'pomodoro') {
-    // El pomodoro también cuenta segundos: el reloj se edita en el propio
-    // nodo con dos casillas (mm:ss) y sería raro que una de las dos no se
-    // guardara según en qué fase estuvieras.
+    // The pomodoro also counts seconds: the clock is edited in the node itself
+    // with two boxes (mm:ss) and it would be odd if one of the two weren't
+    // saved depending on which phase you were in.
     const trabajo = ((item.minutosTrabajo != null ? item.minutosTrabajo : 25) * 60 + (item.segundosTrabajo || 0)) * 1000;
     const descanso = ((item.minutosDescanso != null ? item.minutosDescanso : 5) * 60 + (item.segundosDescanso || 0)) * 1000;
     return item.faseDescanso ? descanso : trabajo;
@@ -3405,19 +3401,21 @@ function duracionFase(item) {
 }
 window.duracionFase = duracionFase;
 
-// Qué toca al terminar una fase del pomodoro. Vive aquí fuera, sin tocar el
-// reloj ni React, por una razón concreta: el salto de trabajo a descanso solo
-// se podía ver esperando los minutos de verdad, así que nunca se comprobó.
-// Siendo una función aparte se le pueden pasar los cuatro casos y medirlos.
+// What comes next when a pomodoro phase ends. It lives out here, without
+// touching the clock or React, for a specific reason: the jump from work to
+// break could only be seen by waiting the real minutes, so it was never
+// checked. As a separate function the four cases can be passed in and
+// measured.
 //
-// `sigueCorriendo` distingue las dos formas de cambiar de fase: encadenando
-// sola (arranca la siguiente) y a mano (arranca solo si ya estaba en marcha).
+// `sigueCorriendo` distinguishes the two ways of changing phase: chaining on
+// its own (the next one starts) and by hand (it starts only if it was already
+// running).
 function siguienteFasePomodoro(item, ahora, sigueCorriendo) {
   const enDescanso = !!item.faseDescanso;
   return {
     faseDescanso: !enDescanso,
-    // La ronda se cuenta al acabar el TRABAJO, no al acabar el descanso: lo
-    // que uno cuenta al final del día son los ratos trabajados.
+    // The round is counted when WORK ends, not when the break ends: what one
+    // tallies at the end of the day is the work sessions.
     rondas: enDescanso ? (item.rondas || 0) : (item.rondas || 0) + 1,
     arrancadoEn: sigueCorriendo ? ahora : null,
     acumulado: 0,
@@ -3428,12 +3426,12 @@ window.siguienteFasePomodoro = siguienteFasePomodoro;
 function TimerItem({ item, lang, onUpdate }) {
   const modo = MODOS_TIEMPO.indexOf(item.modoTiempo) !== -1 ? item.modoTiempo : 'cuentaAtras';
   const enMarcha = !!item.arrancadoEn;
-  const acumulado = item.acumulado || 0;      // lo que ya corrió antes de la última pausa
+  const acumulado = item.acumulado || 0;      // what had already run before the last pause
   const duracion = duracionFase(item);
-  // El cronómetro no tiene nada que poner: cuenta desde cero hacia arriba.
+  // The stopwatch has nothing to set: it counts up from zero.
   const seAjusta = modo !== 'cronometro';
 
-  // Solo sirve para repintar: la cuenta de verdad sale del reloj, no de aquí.
+  // It only serves to repaint: the real count comes from the clock, not from here.
   const [, repinta] = React.useState(0);
   React.useEffect(() => {
     if (!enMarcha) return;
@@ -3441,18 +3439,18 @@ function TimerItem({ item, lang, onUpdate }) {
     return () => clearInterval(id);
   }, [enMarcha]);
 
-  // El reloj se escribe EN EL NODO, no en el menú de la izquierda: poner tres
-  // minutos es lo que más se hace con este nodo y mandarte a un panel lateral
-  // para eso convertía el gesto más corto en el más largo.
+  // The clock is typed IN THE NODE, not in the left-hand menu: setting three
+  // minutes is what's done most with this node, and sending you to a side panel
+  // for that turned the shortest gesture into the longest.
   const [borrador, setBorrador] = React.useState(null);
-  // Qué modo se enseña al pulsar la insignia de la barra.
+  // Which mode is shown when pressing the badge in the bar.
   const [eligiendoModo, setEligiendoModo] = React.useState(false);
 
   const transcurrido = acumulado + (enMarcha ? Date.now() - item.arrancadoEn : 0);
   const restante = Math.max(0, duracion - transcurrido);
   const seAcabo = modo !== 'cronometro' && duracion > 0 && restante <= 0;
 
-  // Que suene UNA vez por vencimiento, no en cada repintado.
+  // Sound ONCE per expiry, not on every repaint.
   const yaSono = React.useRef(false);
   React.useEffect(() => {
     if (!seAcabo) { yaSono.current = false; return; }
@@ -3460,8 +3458,8 @@ function TimerItem({ item, lang, onUpdate }) {
     yaSono.current = true;
     window.playAudioTone && window.playAudioTone('alarma');
     if (modo === 'pomodoro' && item.autoCambio !== false) {
-      // Encadenar solo es lo que uno quiere no tener que recordar… pero solo
-      // si lo ha pedido: con el interruptor apagado se para y espera.
+      // Chaining on its own is what one wants not to have to remember… but only if
+      // it was requested: with the switch off it stops and waits.
       onUpdate(siguienteFasePomodoro(item, Date.now(), true));
     } else {
       onUpdate({ arrancadoEn: null, acumulado: duracion });
@@ -3486,7 +3484,7 @@ function TimerItem({ item, lang, onUpdate }) {
     onUpdate(siguienteFasePomodoro(item, Date.now(), enMarcha));
   };
 
-  // ── Escribir el tiempo en el propio reloj ──
+  // ── Typing the time into the clock itself ──
   const abreReloj = () => {
     if (!seAjusta) return;
     const total = Math.round(duracion / 1000);
@@ -3497,8 +3495,8 @@ function TimerItem({ item, lang, onUpdate }) {
     const min = Math.max(0, Math.min(600, parseInt(borrador.min, 10) || 0));
     const seg = Math.max(0, Math.min(59, parseInt(borrador.seg, 10) || 0));
     setBorrador(null);
-    // Un reloj a cero no cuenta nada, y casi siempre es una casilla que se
-    // vació para escribir y se dejó a medias: se queda como estaba.
+    // A clock at zero counts nothing, and it's almost always a box that was
+    // emptied to type and left half done: it stays as it was.
     if (min === 0 && seg === 0) return;
     const patch = { arrancadoEn: null, acumulado: 0 };
     if (modo === 'pomodoro') {
@@ -3510,36 +3508,37 @@ function TimerItem({ item, lang, onUpdate }) {
     onUpdate(patch);
   };
 
-  // Lo que se enseña en grande.
+  // What is shown big.
   const mostrado = modo === 'cronometro' ? transcurrido : restante;
-  // Cuánto queda, de 0 a 1, para el aro de progreso.
+  // How much remains, from 0 to 1, for the progress ring.
   const avance = duracion > 0 ? Math.min(1, transcurrido / duracion) : 0;
 
   const colorSolido = item.color && item.color !== 'white'
     ? (window.resolveStickyColor ? window.resolveStickyColor(item.color) : item.color)
     : '#FFFFFF';
-  // Semitransparente y desenfocando lo de detrás: un reloj es un cacharro que
-  // se pone ENCIMA del tablero, no un papel más pegado al tablero. Opaco
-  // tapaba las notas sobre las que uno lo deja.
+  // Semi-transparent and blurring what's behind: a clock is a gadget placed ON
+  // TOP of the board, not one more sheet of paper stuck to it. Opaque, it
+  // covered the notes it was left over.
   const colorFondo = window.conAlfa ? window.conAlfa(colorSolido, 0.58) : colorSolido;
-  // El color de los números lo elige el usuario; si no ha elegido, se saca del
-  // fondo SÓLIDO —no del transparente— para que siempre se lea.
+  // The color of the numbers is chosen by the user; if none was chosen, it is
+  // taken from the SOLID background —not the transparent one— so it's always
+  // readable.
   const colorNumeros = item.numberColor || (window.tintaLegible ? window.tintaLegible(colorSolido) : '#1A1A1A');
 
-  // La barra de arriba lleva color de verdad, que es lo que la separa del
-  // cuerpo translúcido y le da sitio al nombre. Nace en el rojo del propio
-  // nodo, el mismo de su botón en la barra de herramientas.
+  // The top bar carries a real color, which is what separates it from the
+  // translucent body and makes room for the name. It is born in the node's own
+  // red, the same as its button in the toolbar.
   const colorBarra = item.barColor || '#E6544F';
   const titulo = item.timerTitle || '';
-  // El título se edita desde su propio botón del menú del nodo, igual que el
-  // del bloque de código: el aviso viaja en el item porque la barra lateral
-  // también tiene que verlo para enseñar las opciones de texto.
+  // The title is edited from its own button in the node's menu, like the code
+  // block's: the flag travels in the item because the side bar also has to see
+  // it to show the text options.
   const editandoTitulo = item._editingTitle === true;
   const colorTitulo = item.titleColor && item.titleColor !== 'inherit'
     ? item.titleColor
     : (window.tintaLegible ? window.tintaLegible(colorBarra) : '#FFFFFF');
-  // Los mismos campos que escribe la barra de texto en el marco, el mapa y el
-  // bloque de código, para que este título se comporte como los demás.
+  // The same fields the text bar writes on the frame, the map and the code
+  // block, so this title behaves like the others.
   const estiloTitulo = {
     color: colorTitulo,
     fontWeight: item.bold === false ? 500 : 700,
@@ -3556,16 +3555,15 @@ function TimerItem({ item, lang, onUpdate }) {
         className="item-card timer-body"
         style={{ background: colorFondo, borderColor: window.conAlfa ? window.conAlfa(colorNumeros, 0.22) : undefined }}
       >
-        {/* La barra de arriba: el nombre y qué está contando */}
+        {/* The top bar: the name and what is being counted */}
         <div className="timer-bar" style={{ background: colorBarra }}>
           {editandoTitulo ? (
             <input
               className="timer-title-input"
               style={estiloTitulo}
-              /* Se guarda según se escribe y no al perder el foco: la barra
-                 de texto se cierra con su propia flecha, y eso desmonta este
-                 campo sin que llegue a haber un blur — lo tecleado se perdía
-                 sin decir nada. */
+              /* Saved as it is typed, not on blur: the text bar closes with its own
+                 arrow, and that unmounts this field without a blur ever happening —
+                 what was typed was lost without a word. */
               value={titulo}
               autoFocus
               onMouseDown={(e)=>e.stopPropagation()}
@@ -3582,9 +3580,9 @@ function TimerItem({ item, lang, onUpdate }) {
               {titulo || window.t('sin nombre', 'untitled')}
             </span>
           )}
-          {/* La insignia dice qué de los tres es Y sirve para cambiarlo: el
-              modo es lo primero que se toca al poner el nodo, y tenerlo solo
-              en el menú de la izquierda lo escondía. */}
+          {/* The badge says which of the three it is AND serves to change it: the
+              mode is the first thing touched when placing the node, and having it
+              only in the left-hand menu hid it. */}
           <button
             className="timer-modo"
             style={{ color: colorTitulo, borderColor: window.conAlfa ? window.conAlfa(colorTitulo, 0.45) : colorTitulo }}
@@ -3599,17 +3597,17 @@ function TimerItem({ item, lang, onUpdate }) {
 
         {eligiendoModo && (
           <>
-            {/* Una tapa por debajo para que el siguiente clic cierre la lista,
-                sin salirse del nodo (la tarjeta recorta lo que sobresale). */}
+            {/* A cover underneath so that the next click closes the list, without
+                leaving the node (the card clips whatever sticks out). */}
             <div className="timer-modos-tapa" onMouseDown={(e)=>e.stopPropagation()} onClick={()=>setEligiendoModo(false)}/>
             <div className="timer-modos" onMouseDown={(e)=>e.stopPropagation()}>
               {MODOS_TIEMPO.map(m => (
                 <button
                   key={m}
                   className={`timer-modo-item ${modo === m ? 'activo' : ''}`}
-                  /* Cambiar de modo pone el reloj a cero: dejar corriendo la
-                     cuenta de otro modo enseñaría un número que no significa
-                     nada en el que acabas de elegir. */
+                  /* Changing mode resets the clock to zero: leaving the count of another
+                     mode running would show a number that means nothing in the one you
+                     just chose. */
                   onClick={()=>{
                     setEligiendoModo(false);
                     setBorrador(null);
@@ -3626,8 +3624,8 @@ function TimerItem({ item, lang, onUpdate }) {
         )}
 
         <div className="timer-cuerpo">
-          {/* Solo en el pomodoro: en los otros dos modos esta fila repetía
-              letra por letra la insignia de la barra de arriba. */}
+          {/* Pomodoro only: in the other two modes this row repeated the top
+              bar's badge letter for letter. */}
           {modo === 'pomodoro' && (
             <div className="timer-fase" style={{ color: colorNumeros, opacity: 0.65 }}>
               {faseTexto}
@@ -3676,7 +3674,7 @@ function TimerItem({ item, lang, onUpdate }) {
             </div>
           )}
 
-          {/* La barra de avance solo tiene sentido si hay un final al que llegar. */}
+          {/* The progress bar only makes sense if there is an end to reach. */}
           {modo !== 'cronometro' && (
             <div className="timer-barra" style={{ borderColor: colorNumeros }}>
               <i style={{ width: `${avance * 100}%`, background: colorNumeros }}/>
@@ -3700,9 +3698,9 @@ function TimerItem({ item, lang, onUpdate }) {
             >
               <span className="material-symbols-rounded">refresh</span>
             </button>
-            {/* Pasar a descanso (o volver al trabajo) a mano. Hace falta
-                incluso con el encadenado puesto: se acaba antes de tiempo, o
-                se alarga, y hasta ahora la única salida era reiniciarlo todo. */}
+            {/* Switching to break (or back to work) by hand. It's needed even with
+                chaining on: a phase ends early or runs long, and until now the only
+                way out was restarting everything. */}
             {modo === 'pomodoro' && (
               <button
                 className="timer-btn"
@@ -3743,22 +3741,22 @@ function TimerItem({ item, lang, onUpdate }) {
   );
 }
 
-// ──────────────── CÓDIGO ────────────────
+// ──────────────── CODE ────────────────
 //
-// Un bloque de código de verdad: fondo azul oscuro, el texto coloreado solo
-// según el lenguaje, y una barra arriba con el nombre y el lenguaje.
+// A real code block: dark blue background, text colored only according to
+// the language, and a bar on top with the name and the language.
 //
-// El coloreado lo hace highlight.js, que YA viaja dentro de la aplicación
-// (App/lib/highlight.min.js, 36 lenguajes) — no hace falta traer nada nuevo ni
-// pedir nada por internet, que es justo lo que no puede hacer una aplicación
-// que tiene que funcionar sin conexión.
+// The coloring is done by highlight.js, which ALREADY ships inside the
+// application (App/lib/highlight.min.js, 36 languages) — nothing new needs
+// to be brought in or requested over the internet, which is exactly what an
+// application that has to work offline can't do.
 
-// Lo que se ofrece en el menú, con el nombre que usa la gente y no el interno.
+// What is offered in the menu, with the name people use and not the internal one.
 const LENGUAJES_CODIGO = [
-  // El primero y el de por defecto: que lo adivine él. Nadie viene a un lienzo
-  // a decirle a un cuadro de texto en qué lenguaje está escribiendo, y si te
-  // equivocas de lenguaje el código sale sin colores y parece que está roto.
-  // highlight.js compara con los 34 y se queda con el que mejor encaja.
+  // The first and the default: let it guess. Nobody comes to a canvas to tell a
+  // text box which language they're writing in, and if you get the language
+  // wrong the code shows up uncolored and looks broken. highlight.js compares
+  // against the 34 and keeps the best fit.
   { id: 'auto',       nombre: 'Automático',  comentario: '// ' },
   { id: 'plaintext',  nombre: 'Texto plano', comentario: '# ' },
   { id: 'javascript', nombre: 'JavaScript',  comentario: '// ' },
@@ -3801,8 +3799,8 @@ function lenguajeCodigo(id) {
   const l = LENGUAJES_CODIGO.find(x => x.id === id) || LENGUAJES_CODIGO[0];
   return Object.assign({}, l, { nombre: nombreLenguaje(l) });
 }
-// Los dos que no son un lenguaje de verdad se dicen en el idioma de la
-// interfaz; los demás se llaman igual en todas partes.
+// The two that aren't a real language are said in the interface's language;
+// the others are called the same everywhere.
 function nombreLenguaje(l) {
   if (!l) return '';
   if (l.id === 'auto') return window.t('Automático', 'Auto');
@@ -3812,8 +3810,8 @@ function nombreLenguaje(l) {
 window.nombreLenguaje = nombreLenguaje;
 window.lenguajeCodigo = lenguajeCodigo;
 
-// Colorea un trozo de código. Si el lenguaje no está o el resaltador falla, se
-// devuelve el texto escapado: mejor sin color que sin texto.
+// Colors a piece of code. If the language isn't there or the highlighter
+// fails, the escaped text is returned: better without color than without text.
 function coloreaCodigo(texto, lenguaje) {
   const plano = String(texto || '');
   const escapado = plano
@@ -3821,9 +3819,9 @@ function coloreaCodigo(texto, lenguaje) {
   const hljs = window.hljs;
   if (!hljs || !lenguaje || lenguaje === 'plaintext') return escapado;
   try {
-    // Automático: se lo pregunta a la propia librería, que compara con los 34
-    // que trae y se queda con el que más encaja. Así el código sale coloreado
-    // aunque el lenguaje elegido no sea el que se está escribiendo.
+    // Automatic: asks the library itself, which compares against the 34 it
+    // carries and keeps the best fit. This way the code comes out colored even if
+    // the chosen language isn't the one being written.
     if (lenguaje === 'auto') return hljs.highlightAuto(plano).value;
     if (hljs.listLanguages && hljs.listLanguages().indexOf(lenguaje) === -1) return escapado;
     return hljs.highlight(plano, { language: lenguaje, ignoreIllegals: true }).value;
@@ -3832,8 +3830,9 @@ function coloreaCodigo(texto, lenguaje) {
   }
 }
 
-// Qué lenguaje ha adivinado, para poder enseñarlo en la barra del nodo: si no
-// se dice, "Automático" no informa de nada y no se sabe si acertó.
+// Which language it guessed, so it can be shown in the node's bar: if it
+// isn't said, "Automático" tells nothing and there's no way to know if it
+// got it right.
 function adivinaLenguaje(texto) {
   const hljs = window.hljs;
   if (!hljs || !hljs.highlightAuto || !String(texto || '').trim()) return null;
@@ -3847,15 +3846,15 @@ function adivinaLenguaje(texto) {
 window.adivinaLenguaje = adivinaLenguaje;
 window.coloreaCodigo = coloreaCodigo;
 
-// Comentar o descomentar las líneas que abarque la selección.
+// Comment or uncomment the lines the selection spans.
 //
-// Se decide una sola vez para todo el bloque: si TODAS las líneas ya están
-// comentadas, se descomenta; si hay una sola sin comentar, se comenta todo.
-// Es lo que hace cualquier editor, y evita el efecto cremallera de ir línea
-// por línea alternando.
+// It is decided once for the whole block: if ALL the lines are already
+// commented, they are uncommented; if even one is uncommented, everything is
+// commented. It is what any editor does, and avoids the zipper effect of
+// going line by line alternating.
 function alternaComentario(texto, ini, fin, marca) {
   const lineas = String(texto).split('\n');
-  // De posición de carácter a número de línea.
+  // From character position to line number.
   let pos = 0, primera = 0, ultima = 0;
   for (let i = 0; i < lineas.length; i++) {
     const finLinea = pos + lineas[i].length;
@@ -3893,17 +3892,17 @@ function CodeItem({ item, lang, editing, onUpdate, callbacks }) {
   const codigo = typeof item.code === 'string' ? item.code : '';
   const lenguaje = lenguajeCodigo(item.codeLang || 'auto');
   const titulo = item.codeTitle || '';
-  // El título se edita desde su propio botón de la barra del nodo, que además
-  // abre SU menú (color, negrita…). Por eso el aviso viaja en el item y no en
-  // un estado de aquí dentro: la barra lateral también tiene que verlo.
+  // The title is edited from its own button in the node's bar, which also opens
+  // ITS menu (color, bold…). That's why the flag travels in the item and not in
+  // a state in here: the side bar also has to see it.
   const editandoTitulo = item._editingTitle === true;
 
-  // El color del título y el de su barra sí se pueden cambiar; el del fondo no,
-  // porque el azul oscuro con el degradado ES el nodo.
+  // The title's color and its bar's can be changed; the background's can't,
+  // because the dark blue with the gradient IS the node.
   const colorBarra = item.barColor || 'rgba(255,255,255,0.06)';
   const colorTitulo = item.titleColor && item.titleColor !== 'inherit' ? item.titleColor : '#DDE6F5';
-  // Los mismos campos que escribe la barra de texto en el marco y en el mapa,
-  // para que el titulo de aqui se comporte como los demas titulos.
+  // The same fields the text bar writes on the frame and the map, so the title
+  // here behaves like the other titles.
   const estiloTitulo = {
     color: colorTitulo,
     fontWeight: item.bold === false ? 500 : 700,
@@ -3912,10 +3911,10 @@ function CodeItem({ item, lang, editing, onUpdate, callbacks }) {
     textAlign: item.titleAlign || 'left',
   };
 
-  // Comentar la selección se pide desde la barra del nodo, que no tiene acceso
-  // al textarea: se deja aquí una función colgada del nodo mientras se edita.
-  // `editing` llega como SÍ/NO, no como el id del nodo: así se lo pasa el
-  // lienzo a todos los nodos.
+  // Commenting the selection is requested from the node's bar, which has no
+  // access to the textarea: a function hanging from the node is left here while
+  // editing. `editing` arrives as YES/NO, not as the node's id: that is how the
+  // canvas passes it to all nodes.
   React.useEffect(() => {
     if (!editing) return;
     const clave = `__codigoComentar_${item.id}`;
@@ -3925,8 +3924,8 @@ function CodeItem({ item, lang, editing, onUpdate, callbacks }) {
       const ini = ta.selectionStart, fin = ta.selectionEnd;
       const nuevo = alternaComentario(ta.value, ini, fin, lenguaje.comentario);
       onUpdate({ code: nuevo });
-      // El texto cambia de largo: se deja el cursor donde estaba en vez de
-      // mandarlo al final, que es lo que hace perder el sitio.
+      // The text changes length: the cursor is left where it was instead of sending
+      // it to the end, which is what makes you lose your place.
       requestAnimationFrame(() => {
         const t = areaRef.current;
         if (!t) return;
@@ -3938,17 +3937,17 @@ function CodeItem({ item, lang, editing, onUpdate, callbacks }) {
     return () => { delete window[clave]; };
   }, [editing, item.id, lenguaje.comentario, onUpdate]);
 
-  // El resaltado se pinta detrás y el textarea encima, transparente. Así se
-  // escribe con el cursor y la selección de siempre PERO con los colores
-  // debajo, en vez de tener que salir del modo edición para verlos.
+  // The highlighting is painted behind and the textarea on top, transparent.
+  // This way you type with the usual cursor and selection BUT with the colors
+  // underneath, instead of having to leave edit mode to see them.
   const alDesplazar = () => {
     const ta = areaRef.current, pre = preRef.current;
     if (ta && pre) { pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; }
   };
 
   const alEscribirTecla = (e) => {
-    // El tabulador dentro del código es un tabulador, no el salto al siguiente
-    // control: sin esto no se puede sangrar nada.
+    // Tab inside code is a tab, not a jump to the next control: without this
+    // nothing can be indented.
     if (e.key === 'Tab') {
       e.preventDefault();
       const ta = e.currentTarget;
@@ -3971,11 +3970,12 @@ function CodeItem({ item, lang, editing, onUpdate, callbacks }) {
 
   const estaEditando = !!editing;
 
-  // ── La terminal ──
-  // Ejecuta el bloque (solo JavaScript: es lo que el navegador sabe correr sin
-  // descargar nada) en un worker aislado, sin red ni acceso a la aplicación
-  // (ejecuta-codigo.js), y enseña debajo lo que imprime. Lo que sale no se
-  // guarda en el proyecto: es del momento, como la consola de cualquier editor.
+  // ── The terminal ──
+  // Runs the block (JavaScript only: it is what the browser knows how to run
+  // without downloading anything) in an isolated worker, with no network or
+  // access to the application (ejecuta-codigo.js), and shows what it prints
+  // below. What comes out isn't saved in the project: it's of the moment, like
+  // any editor's console.
   const adivinado = lenguaje.id === 'auto' ? adivinaLenguaje(codigo) : null;
   const ejecutable = !!window.OdiEjecuta && (lenguaje.id === 'javascript' || adivinado === 'JavaScript');
   const [terminal, setTerminal] = React.useState(null);
@@ -3987,8 +3987,9 @@ function CodeItem({ item, lang, editing, onUpdate, callbacks }) {
     if (el) el.scrollTop = el.scrollHeight;
   }, [terminal]);
   const ejecutar = () => {
-    // Con otro lenguaje no se ejecuta, pero se dice por qué y cómo cambiarlo:
-    // un ▶ que no hace nada, o que no sale, parece que la terminal no existe.
+    // With another language it doesn't run, but it says why and how to change it:
+    // a ▶ that does nothing, or that doesn't appear, makes it look like the
+    // terminal doesn't exist.
     if (!ejecutable) {
       const nombre = lenguaje.id === 'auto' ? (adivinado || window.t('un lenguaje que no se reconoce', 'an unrecognised language')) : lenguaje.nombre;
       setTerminal({ lineas: [{ tipo: 'info', texto: window.t(
@@ -4026,17 +4027,16 @@ function CodeItem({ item, lang, editing, onUpdate, callbacks }) {
   return (
     <div className="code-card" style={{ width: '100%', height: '100%' }}>
       <div className="item-card code-body">
-        {/* Barra de arriba: nombre y lenguaje */}
+        {/* Top bar: name and language */}
         <div className="code-bar" style={{ background: colorBarra }}>
           <span className="code-dots"><i/><i/><i/></span>
           {editandoTitulo ? (
             <input
               className="code-title-input"
               style={estiloTitulo}
-              /* Se guarda según se escribe. Guardándolo solo al perder el
-                 foco se perdía entero: la barra de texto se cierra con su
-                 flecha de volver, eso desmonta este campo, y de un campo
-                 desmontado el navegador no manda ningún blur. */
+              /* Saved as it is typed. Saving it only on blur lost it entirely: the
+                 text bar closes with its back arrow, that unmounts this field, and
+                 from an unmounted field the browser sends no blur. */
               value={titulo}
               autoFocus
               onMouseDown={(e)=>e.stopPropagation()}
@@ -4053,8 +4053,9 @@ function CodeItem({ item, lang, editing, onUpdate, callbacks }) {
               {titulo || window.t('sin nombre', 'untitled')}
             </span>
           )}
-          {/* En automático se enseña lo que ha adivinado, con un punto delante:
-              si solo pusiera "Automático" no habría forma de saber si acertó. */}
+          {/* In automatic it shows what it guessed, with a dot in front: if it
+              only said "Automático" there would be no way to know if it got it
+              right. */}
           <span className="code-lang">
             {lenguaje.id === 'auto'
               ? (adivinado ? `• ${adivinado}` : window.t('Automático', 'Auto'))
@@ -4077,22 +4078,21 @@ function CodeItem({ item, lang, editing, onUpdate, callbacks }) {
           )}
         </div>
 
-        {/* El código */}
+        {/* The code */}
         <div className="code-scroll">
           <pre ref={preRef} className="code-pre" aria-hidden="true">
             <code
               className="hljs"
-              /* Ni un salto de línea de más: la capa de color y la de escribir
-                 tienen que medir EXACTAMENTE lo mismo. Con el '\n' que había
-                 aquí, la de color era una línea más alta, y al desplazarse
-                 hacia abajo las dos capas dejaban de coincidir — el texto de
-                 colores quedaba una línea por encima del cursor. */
+              /* Not one extra line break: the color layer and the typing layer have
+                 to measure EXACTLY the same. With the '\n' that was here, the color
+                 one was a line taller, and on scrolling down the two layers stopped
+                 matching — the colored text ended up a line above the cursor. */
               dangerouslySetInnerHTML={{ __html: coloreaCodigo(codigo, lenguaje.id) }}
             />
           </pre>
-          {/* Mientras se escribe el TÍTULO, el código no recibe nada: si no,
-              se podía picar dentro y acababas escribiendo en dos sitios a la
-              vez, o entrando al código sin que saliera su menú. */}
+          {/* While the TITLE is being typed, the code receives nothing: otherwise
+              you could click inside and end up typing in two places at once, or
+              entering the code without its menu showing up. */}
           {estaEditando && !editandoTitulo && (
             <textarea
               ref={areaRef}
@@ -4147,11 +4147,11 @@ function CodeItem({ item, lang, editing, onUpdate, callbacks }) {
 function fileKind(ext) {
   const e = (ext || '').toLowerCase();
   if (['png','jpg','jpeg','gif','webp','svg','bmp'].includes(e)) return 'image';
-  // Un vídeo y un audio no son "otros": son lo que la gente suelta más a menudo
-  // después de una imagen, y hasta ahora los dos acababan en un cuadrado gris
-  // con un logo en medio. Mkv y avi entran a propósito aunque el navegador no
-  // sepa reproducirlos casi nunca: si no puede, lo dice, que es mejor que
-  // fingir que el archivo no es un vídeo.
+  // A video and an audio aren't "others": they are what people drop most often
+  // after an image, and until now both ended up as a gray square with a logo in
+  // the middle. Mkv and avi are included on purpose even though the browser
+  // almost never knows how to play them: if it can't, it says so, which is
+  // better than pretending the file isn't a video.
   if (['mp4','webm','ogv','mov','m4v','mkv','avi'].includes(e)) return 'video';
   if (['mp3','wav','ogg','oga','m4a','flac','aac'].includes(e)) return 'audio';
   if (e === 'pdf') return 'pdf';
@@ -4159,19 +4159,19 @@ function fileKind(ext) {
   if (['mp3','wav','ogg','oga','m4a','flac','aac'].includes(e)) return 'audio';
   if (e === 'docx' || e === 'doc') return 'docx';
   if (['xlsx','xls','ods'].includes(e)) return 'excel';   // SheetJS also reads .ods
-  if (['pptx','odp'].includes(e)) return 'slides';        // son zip: se saca el texto de cada diapositiva
-  if (e === 'odt') return 'odt';                          // zip también: texto del documento
+  if (['pptx','odp'].includes(e)) return 'slides';        // they are zip: the text of each slide is extracted
+  if (e === 'odt') return 'odt';                          // also zip: the document's text
   if (['txt','md','csv','json','js','jsx','ts','tsx','html','css','xml','log','yml','yaml'].includes(e)) return 'text';
-  return 'other';   // .ppt y .doc viejos (binarios OLE) caen aquí: no hay con qué abrirlos
+  return 'other';   // old .ppt and .doc (binary OLE) fall here: there is nothing to open them with
 }
 
-// Los bytes de un archivo de la bóveda.
+// The bytes of a vault file.
 //
-// Antes esto decodificaba base64 del propio `src` dando por hecho que era una
-// data: URL. En la bóveda NO lo es: un archivo se guarda como
-// "media/algo.xlsx" (o "file:///…/media/algo.xlsx"), así que el decodificador
-// devolvía CERO bytes y las vistas de Word y Excel salían en blanco. `fetch`
-// sirve para los tres casos: data:, /vault-media/… y http(s).
+// This used to decode base64 from `src` itself, assuming it was a data: URL.
+// In the vault it is NOT: a file is stored as "media/algo.xlsx" (or
+// "file:///…/media/algo.xlsx"), so the decoder returned ZERO bytes and the
+// Word and Excel views came out blank. `fetch` works for all three cases:
+// data:, /vault-media/… and http(s).
 function fetchFileBytes(src) {
   return fetch(window.resolveMediaSrc(src)).then(r => {
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -4179,9 +4179,9 @@ function fetchFileBytes(src) {
   });
 }
 
-// Un pptx, un odt y un odp son carpetas comprimidas. La librería de Excel que
-// ya viaja dentro (SheetJS) sabe descomprimir, así que se aprovecha en vez de
-// añadir otra librería solo para esto.
+// A pptx, an odt and an odp are compressed folders. The Excel library that
+// already ships inside (SheetJS) knows how to decompress, so it is reused
+// instead of adding another library just for this.
 function zipEntries(buf) {
   if (!window.XLSX || !window.XLSX.CFB) return null;
   const cfb = window.XLSX.CFB.read(new Uint8Array(buf), { type: 'array' });
@@ -4189,7 +4189,7 @@ function zipEntries(buf) {
   (cfb.FullPaths || []).forEach((full, i) => {
     const f = cfb.FileIndex && cfb.FileIndex[i];
     if (!f || !f.content) return;
-    out[String(full).replace(/^[^/]*\//, '')] = f.content;   // fuera el "Root Entry/"
+    out[String(full).replace(/^[^/]*\//, '')] = f.content;   // out goes the "Root Entry/"
   });
   return out;
 }
@@ -4201,7 +4201,7 @@ function zipText(entries, name) {
 function escapaHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
-// Deshace las entidades XML que salen del texto ya sin etiquetas.
+// Undoes the XML entities that come out of the already tag-free text.
 function desescapaXml(s) {
   return String(s)
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
@@ -4210,7 +4210,7 @@ function desescapaXml(s) {
     .replace(/&amp;/g, '&');
 }
 
-// PowerPoint (.pptx): cada diapositiva es un XML con el texto en <a:t>.
+// PowerPoint (.pptx): each slide is an XML with the text in <a:t>.
 function renderPptx(entries) {
   const nombres = Object.keys(entries)
     .filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n))
@@ -4221,8 +4221,8 @@ function renderPptx(entries) {
   if (!nombres.length) return null;
   const bloques = nombres.map((n, i) => {
     const xml = zipText(entries, n);
-    // Los <a:t> de un mismo <a:p> son trozos de un mismo párrafo (cambios de
-    // formato dentro de la línea), así que se pegan por párrafo.
+    // The <a:t> of a single <a:p> are pieces of one paragraph (formatting
+    // changes within the line), so they are joined per paragraph.
     const parrafos = [...xml.matchAll(/<a:p\b[^>]*>([\s\S]*?)<\/a:p>/g)]
       .map(m => [...m[1].matchAll(/<a:t>([\s\S]*?)<\/a:t>/g)].map(t => desescapaXml(t[1])).join(''))
       .map(t => t.trim())
@@ -4237,8 +4237,8 @@ function renderPptx(entries) {
   return `<div class="file-slides">${bloques.join('')}</div>`;
 }
 
-// OpenDocument (.odt texto, .odp presentación): el contenido está en
-// content.xml, con los párrafos en <text:p> / <text:h>.
+// OpenDocument (.odt text, .odp presentation): the content is in
+// content.xml, with the paragraphs in <text:p> / <text:h>.
 function renderOdf(entries, kind) {
   const xml = zipText(entries, 'content.xml');
   if (!xml) return null;
@@ -4247,7 +4247,7 @@ function renderOdf(entries, kind) {
     .filter(Boolean);
 
   if (kind === 'slides') {
-    // .odp: una <draw:page> por diapositiva.
+    // .odp: one <draw:page> per slide.
     const paginas = [...xml.matchAll(/<draw:page\b[^>]*>([\s\S]*?)<\/draw:page>/g)];
     if (paginas.length) {
       const bloques = paginas.map((pg, i) => {
@@ -4265,11 +4265,11 @@ function renderOdf(entries, kind) {
   return parrafos.map(p => `<p>${escapaHtml(p)}</p>`).join('');
 }
 
-// docx → html (mammoth) · xlsx/ods → tabla (SheetJS) · pptx/odp → texto de las
-// diapositivas · odt → texto del documento. Resuelve null si no se puede.
+// docx → html (mammoth) · xlsx/ods → table (SheetJS) · pptx/odp → the slides'
+// text · odt → the document's text. Resolves null if it can't be done.
 function renderOfficeFile(kind, src, ext) {
-  // Las librerías ya no se cargan al arrancar (ver window.odiLib en index.html):
-  // se piden aquí, a la vez que los bytes del archivo.
+  // The libraries are no longer loaded at startup (see window.odiLib in
+  // index.html): they are requested here, along with the file's bytes.
   const lib = kind === 'docx' ? 'mammoth' : 'xlsx';
   const pideLib = window.odiLib ? window.odiLib(lib).catch(() => null) : Promise.resolve();
   return Promise.all([fetchFileBytes(src), pideLib]).then(([buf]) => {
@@ -4320,10 +4320,10 @@ function fileMeta(ext) {
   return { label: (e ? e.slice(0, 4).toUpperCase() : 'FILE'), color: '#595459' };
 }
 
-// Un vídeo no cabe en la misma caja que un PDF. Al llegar el archivo se le da
-// al nodo la forma de lo que lleva dentro: apaisado para el vídeo, de página
-// para los documentos, una tira para el audio, y la caja pequeña de siempre
-// para lo que no se puede enseñar.
+// A video doesn't fit in the same box as a PDF. When the file arrives, the
+// node is given the shape of what it holds: landscape for video, page-shaped
+// for documents, a strip for audio, and the usual small box for what can't
+// be shown.
 const FORMA_POR_TIPO = {
   video: { w: 340, h: 230 },
   image: { w: 300, h: 220 },
@@ -4345,7 +4345,7 @@ function FileItem({ item, lang, onUpdate, onOpenFile }) {
   const [uploading, setUploading] = React.useState(false);
   const [progress, setProgress] = React.useState(0);
   const [docHtml, setDocHtml] = React.useState(null); // rendered docx preview
-  const [mediaError, setMediaError] = React.useState(false); // vídeo que Chromium no sabe reproducir
+  const [mediaError, setMediaError] = React.useState(false); // video that Chromium doesn't know how to play
   const hasFile = !!item.src;
   const ext = item.fileType || (item.name ? item.name.split('.').pop() : '');
   const meta = fileMeta(ext);
@@ -4373,11 +4373,10 @@ function FileItem({ item, lang, onUpdate, onOpenFile }) {
       const rutaOrigen = window.rutaDeArchivo ? window.rutaDeArchivo(file) : null;
       const base = { src, name: file.name, size: file.size, fileType: fext, rutaOrigen };
 
-      // Un nodo de archivo que recibe una imagen o un audio SE CONVIERTE en el
-      // nodo de imagen o de audio. Ahí la cosa se ve y se escucha de verdad,
-      // con el reproductor y el recorte que ya tienen esos nodos, en vez de
-      // quedarse en una tarjeta con el nombre del fichero. El resto
-      // (documentos, vídeo, comprimidos…) se queda como archivo.
+      // A file node that receives an image or an audio BECOMES the image or audio
+      // node. There it can really be seen and heard, with the player and the crop
+      // those nodes already have, instead of staying as a card with the file's
+      // name. The rest (documents, video, archives…) stays as a file.
       if (k === 'image') {
         const img = new Image();
         const conRatio = (ratio) => {
@@ -4399,12 +4398,12 @@ function FileItem({ item, lang, onUpdate, onOpenFile }) {
         return;
       }
 
-      // Solo la primera vez: si ya se cambió el tamaño a mano, se respeta.
+      // Only the first time: if the size was already changed by hand, it is respected.
       const forma = formaDeArchivo(fext);
       onUpdate(Object.assign({
         ...base,
-        // Nace enseñando lo que es. Un cuadrado con un logo en medio no dice
-        // nada que el nombre del archivo no dijera ya.
+        // Born showing what it is. A square with a logo in the middle says nothing
+        // the file's name didn't already say.
         showPreview: item.showPreview !== false,
       }, (forma && !item.manualH) ? forma : {}));
       setUploading(false); setProgress(100);
@@ -4414,13 +4413,13 @@ function FileItem({ item, lang, onUpdate, onOpenFile }) {
     e.target.value = '';
   };
 
-  // Auto-open the picker right after the node is created — SOLO en el montaje.
-  // Antes dependía de `item._triggerFilePick` en el array de dependencias, así
-  // que si esa bandera volvía a valer true por cualquier motivo ajeno a la
-  // creación (una recarga del proyecto, deshacer, sincronización) el efecto
-  // se disparaba otra vez y reabría el selector de Windows sin que el usuario
-  // tocara nada. Con la referencia solo puede abrirse una vez por cada vez que
-  // el componente se monta de verdad, y solo si de verdad no hay archivo.
+  // Auto-open the picker right after the node is created — ONLY on mount.
+  // Before, it depended on `item._triggerFilePick` in the dependency array, so
+  // if that flag became true again for any reason unrelated to creation (a
+  // project reload, undo, sync) the effect fired again and reopened the Windows
+  // picker without the user touching anything. With the ref it can only open
+  // once each time the component truly mounts, and only if there really is no
+  // file.
   const autoOpenedRef = React.useRef(false);
   React.useEffect(() => {
     if (autoOpenedRef.current) return;
@@ -4432,12 +4431,12 @@ function FileItem({ item, lang, onUpdate, onOpenFile }) {
     // eslint-disable-next-line
   }, []);
 
-  // Cambiar el archivo es ahora una petición EXPLÍCITA desde la barra del nodo
-  // ("Cambiar archivo"). Antes la única forma era doble clic sobre la tarjeta,
-  // y ese gesto es el que uno hace para VER el archivo — además de ser el que
-  // se cuela solo: al elegir un archivo con doble clic en la ventana de
-  // Windows, el segundo clic aterriza en la tarjeta que acaba de aparecer
-  // debajo del cursor y volvía a abrir el selector.
+  // Changing the file is now an EXPLICIT request from the node's bar
+  // ("Cambiar archivo"). Before, the only way was a double click on the card,
+  // and that gesture is the one you make to VIEW the file — besides being the
+  // one that sneaks in on its own: when picking a file with a double click in
+  // the Windows dialog, the second click lands on the card that just appeared
+  // under the cursor and reopened the picker.
   React.useEffect(() => {
     if (!item._replaceFile) return;
     onUpdate({ _replaceFile: false });
@@ -4461,44 +4460,44 @@ function FileItem({ item, lang, onUpdate, onOpenFile }) {
     return () => { cancelled = true; };
   }, [showPreview, kind, item.src]);
 
-  // Otro archivo, otra oportunidad: si se cambia el archivo del nodo, el aviso
-  // de "no se puede reproducir" del anterior no debe quedarse pegado.
+  // Another file, another chance: if the node's file is changed, the "cannot be
+  // played" notice from the previous one must not stay stuck.
   React.useEffect(() => { setMediaError(false); }, [item.src]);
 
-  // La vista previa no se monta hasta que se enseña por PRIMERA vez, y a
-  // partir de ahí ya no se desmonta.
+  // The preview isn't mounted until it is shown for the FIRST time, and from
+  // then on it is never unmounted.
   //
-  // Las dos mitades importan. Sin la segunda, un PDF se quedaba en blanco al
-  // apagar y encender la vista. Y sin la PRIMERA pasaba algo peor: el
-  // <iframe> existía desde el arranque, así que al abrir un proyecto se pedían
-  // de golpe todos los archivos — y un PDF alojado en Google Drive lo sirve
-  // como descarga, con lo que Electron sacaba su ventana de "Guardar como"
-  // cada vez que se abría el proyecto, sin que nadie hubiera pedido nada.
+  // Both halves matter. Without the second, a PDF went blank when the preview
+  // was toggled off and on. And without the FIRST, something worse happened:
+  // the <iframe> existed from startup, so opening a project requested all the
+  // files at once — and a PDF hosted on Google Drive is served as a download,
+  // so Electron popped up its "Save as" window every time the project was
+  // opened, without anyone having asked for anything.
   const [yaSeMostro, setYaSeMostro] = React.useState(showPreview);
   React.useEffect(() => { if (showPreview) setYaSeMostro(true); }, [showPreview]);
 
-  // Qué dirección se le da al visor.
+  // Which address is given to the viewer.
   //
-  // Primero la copia local de la bóveda (srcLocal): en el .exe está y evita
-  // ir a la nube para algo que ya está en el disco. Antes este nodo usaba
-  // siempre `item.src` y se saltaba esa copia, que existe precisamente para
-  // esto.
-  // La copia local solo vale si es del MISMO tipo que el archivo.
+  // First the vault's local copy (srcLocal): in the .exe it is there and avoids
+  // going to the cloud for something already on disk. Before, this node always
+  // used `item.src` and skipped that copy, which exists precisely for this.
+  // The local copy is only valid if it is of the SAME type as the file.
   //
-  // Las copias guardadas antes de arreglar la caché llevan extensión `.png`
-  // aunque dentro haya un PDF: el servidor las sirve como imagen y el visor
-  // no puede pintarlas. Cuando la extensión no cuadra con el tipo del nodo,
-  // se tira de la dirección original en vez de enseñar una vista rota — y así
-  // las notas que ya estaban guardadas se arreglan solas, sin tocar el disco.
+  // Copies saved before the cache was fixed carry a `.png` extension even
+  // though there is a PDF inside: the server serves them as an image and the
+  // viewer can't paint them. When the extension doesn't match the node's type,
+  // the original address is used instead of showing a broken view — and this
+  // way the notes that were already saved fix themselves, without touching the
+  // disk.
   const extLocal = item.srcLocal ? String(item.srcLocal).split('.').pop().toLowerCase() : '';
   const copiaLocalSirve = !!item.srcLocal && (!ext || fileKind(extLocal) === fileKind(ext));
   const srcVisor = (window.displayMediaSrc && copiaLocalSirve)
     ? window.displayMediaSrc(item)
     : window.resolveMediaSrc(item.src);
-  // Un PDF de Google Drive NO se puede meter en un <iframe>: Drive lo sirve
-  // como descarga, así que Chromium no lo pinta y Electron acaba sacando su
-  // ventana de "Guardar como". Se detecta y se enseña una tarjeta con un
-  // botón, en vez de disparar una descarga que nadie pidió.
+  // A Google Drive PDF can NOT be put in an <iframe>: Drive serves it as a
+  // download, so Chromium doesn't paint it and Electron ends up popping up its
+  // "Save as" window. It is detected and a card with a button is shown, instead
+  // of triggering a download nobody asked for.
   const pdfRemoto = kind === 'pdf' && /^https?:\/\//i.test(String(srcVisor || ''));
 
   // Uploading state
@@ -4534,12 +4533,11 @@ function FileItem({ item, lang, onUpdate, onOpenFile }) {
   return (
     <div className="file-card" style={{width:'100%', height:'100%'}}>
       <div className="item-card" style={{ display:'flex', flexDirection:'column', overflow:'hidden', backgroundColor: cardBg }}>
-        {/* La vista previa se queda SIEMPRE montada (solo se le cambia el
-            display) en vez de quitarla del DOM cuando showPreview es false.
-            Un PDF dentro de un <iframe> es frágil: desmontarlo y volver a
-            montarlo hacía que el visor de Chromium se quedara en blanco la
-            segunda vez que se activaba la vista previa. Ocultándolo con CSS
-            el <iframe> nunca se recarga. */}
+        {/* The preview stays ALWAYS mounted (only its display is changed)
+            instead of being removed from the DOM when showPreview is false.
+            A PDF inside an <iframe> is fragile: unmounting and remounting it
+            made Chromium's viewer go blank the second time the preview was
+            activated. Hiding it with CSS, the <iframe> never reloads. */}
         <div
           className="file-preview"
           style={{ display: showPreview ? undefined : 'none' }}
@@ -4553,31 +4551,30 @@ function FileItem({ item, lang, onUpdate, onOpenFile }) {
                   <div className="file-icon" style={{ '--file-accent': meta.color }}><span className="file-icon-label">{meta.label}</span></div>
                   <span>{window.t('En la nube · doble clic para abrirlo', 'In the cloud · double-click to open')}</span>
                 </div>
-              // En el iPad y en Android un <iframe> no deja pasar de página (o ni
-              // pinta el PDF): ahí va el visor propio (src/VisorPdf.jsx).
+              // On iPad and Android an <iframe> doesn't let you turn pages (or doesn't even
+              // paint the PDF): the in-house viewer goes there (src/VisorPdf.jsx).
               : (yaSeMostro && (window.VisorPdf && window.odiPdfConVisorPropio && window.odiPdfConVisorPropio()
                   ? <window.VisorPdf src={srcVisor}/>
                   : <iframe title={item.name} src={srcVisor}/>))
           )}
-          {/* Vídeo y audio se reproducen aquí mismo, en el lienzo.
-              El reparto del ratón tiene truco: el reproductor necesita los
-              clics para que funcione "play", pero si se los queda TODOS el
-              nodo deja de poder arrastrarse y hay que rodearlo con un
-              recuadro de selección para moverlo. Así que encima del vídeo va
-              una capa transparente que cubre todo MENOS la tira de controles
-              de abajo: por ahí se arrastra el nodo como por cualquier otro
-              sitio, y los controles siguen respondiendo.
-              Si Chromium no sabe con el formato (un .mkv, un .avi), onError
-              lo dice en vez de dejar un reproductor roto. */}
+          {/* Video and audio play right here, on the canvas.
+              The mouse split has a trick: the player needs the clicks for "play"
+              to work, but if it keeps ALL of them the node can no longer be
+              dragged and you have to surround it with a selection box to move
+              it. So on top of the video goes a transparent layer covering
+              everything EXCEPT the controls strip at the bottom: there the node
+              is dragged like anywhere else, and the controls keep responding.
+              If Chromium doesn't know the format (an .mkv, an .avi), onError
+              says so instead of leaving a broken player. */}
           {kind === 'video' && (
             mediaError
               ? <div className="file-preview-empty">
                   <div className="file-icon" style={{ '--file-accent': meta.color }}><span className="file-icon-label">{meta.label}</span></div>
                   <span>{window.t('Este vídeo no se puede reproducir aquí', 'This video cannot play here')}</span>
                 </div>
-              // El reproductor propio (src/Reproductor.jsx): clic = play/pausa,
-              // arrastrar desde el vídeo mueve el nodo, la barra no deja pasar
-              // clics al lienzo. Sin él (no cargó), el de Chromium de antes.
+              // The in-house player (src/Reproductor.jsx): click = play/pause, dragging
+              // from the video moves the node, the bar doesn't let clicks through to the
+              // canvas. Without it (it didn't load), Chromium's, as before.
               : window.ReproductorVideo
                 ? <div className="file-video-wrap">
                     <window.ReproductorVideo id={item.id} src={srcVisor} onError={()=>setMediaError(true)} velocidad={item.velocidad}/>
@@ -4645,13 +4642,13 @@ function FileItem({ item, lang, onUpdate, onOpenFile }) {
   );
 }
 
-// El texto de un .txt/.md/.csv para la vista previa.
+// The text of a .txt/.md/.csv for the preview.
 //
-// Esto también daba por hecho que el src era una data: URL y decodificaba
-// base64 a mano; con un archivo de la bóveda ("media/notas.txt") no sacaba
-// nada y la vista salía vacía. Se pide con fetch, que vale para data:, para
-// /vault-media/… y para http(s). Se corta a 20.000 caracteres: un log de
-// varios megas no tiene por qué colgar el lienzo para una miniatura.
+// This also assumed the src was a data: URL and decoded base64 by hand; with
+// a vault file ("media/notas.txt") it got nothing and the view came out
+// empty. It is requested with fetch, which works for data:, /vault-media/…
+// and http(s). It is cut at 20,000 characters: a log of several megabytes has
+// no reason to hang the canvas for a thumbnail.
 function FilePreviewText({ src }) {
   const [txt, setTxt] = React.useState('');
   React.useEffect(() => {
@@ -4667,9 +4664,9 @@ function FilePreviewText({ src }) {
 
 // ──────────────── FILE VIEWER (read-only, large, dark backdrop) ────────────────
 function FileViewerModal({ fileItem, lang, onClose, onUpdate }) {
-  // La misma dirección que la vista del nodo: la copia local de la bóveda
-  // si la hay. Con fileItem.src a secas un vídeo subido a Drive no cargaba
-  // (salía el reproductor vacío en 0:00).
+  // The same address as the node's view: the vault's local copy if there is
+  // one. With bare fileItem.src a video uploaded to Drive didn't load (the
+  // empty player showed up at 0:00).
   const srcVer = window.displayMediaSrc ? window.displayMediaSrc(fileItem) : window.resolveMediaSrc(fileItem.src);
   const ext = (fileItem.fileType || (fileItem.name ? fileItem.name.split('.').pop() : '') || '').toLowerCase();
   const kind = fileKind(ext);
@@ -4697,9 +4694,9 @@ function FileViewerModal({ fileItem, lang, onClose, onUpdate }) {
         <div className="file-viewer-head">
           <div className="file-icon file-icon-sm" style={{ '--file-accent': meta.color }}><span className="file-icon-label">{meta.label}</span></div>
           <span className="file-viewer-name" title={fileItem.name}>{fileItem.name}</span>
-          {/* El enlace tiene que pasar por resolveMediaSrc: un archivo de la
-              bóveda se guarda como "media/algo.docx", y así tal cual el
-              navegador lo buscaba donde no está y la descarga daba 404. */}
+          {/* The link has to go through resolveMediaSrc: a vault file is stored
+              as "media/algo.docx", and as such the browser looked for it where
+              it isn't and the download gave a 404. */}
           {kind !== 'pdf' && (
             <a className="file-viewer-btn" href={srcVer} download={fileItem.name} title={window.t('Guardar una copia del archivo', 'Save a copy of the file')}>
               <span className="material-symbols-rounded">download</span>
@@ -4712,8 +4709,8 @@ function FileViewerModal({ fileItem, lang, onClose, onUpdate }) {
         </div>
         <div className={`file-viewer-body kind-${kind}`}>
           {kind === 'image' && <img src={window.resolveMediaSrc(fileItem.src)} alt={fileItem.name} onError={driveImageFallback}/>}
-          {/* Antes había DOS reproductores de vídeo y dos de audio (uno repetido
-              más abajo) y salían los dos vacíos. Ahora uno: el propio. */}
+          {/* There used to be TWO video players and two audio ones (one repeated
+              further below) and both came out empty. Now one: the in-house one. */}
           {kind === 'video' && (window.ReproductorVideo
             ? <div className="file-viewer-video"><window.ReproductorVideo src={srcVer} autoPlay velocidad={fileItem.velocidad}/></div>
             : <video className="file-media" src={srcVer} controls autoPlay playsInline/>)}
@@ -4746,10 +4743,11 @@ function FileViewerModal({ fileItem, lang, onClose, onUpdate }) {
 
 function FrameItem({ item, lang, editing, onUpdate, callbacks }) {
   const text = pickLang(item.title, lang);
-  // Un marco pinta su fondo con una clase de CSS (`c-yellow`, `c-olive`), asi
-  // que un color libre no le llegaba: salia `c-#FFFFFF`, que no existe, y el
-  // marco se quedaba igual hiciera lo que hiciera. Cuando es libre se pinta en
-  // linea y la clase se queda en transparente para que no le pise el fondo.
+  // A frame paints its background with a CSS class (`c-yellow`, `c-olive`), so
+  // a free color never reached it: `c-#FFFFFF` came out, which doesn't exist,
+  // and the frame stayed the same whatever you did. When it is free it is
+  // painted inline and the class stays transparent so it doesn't override the
+  // background.
   const colorLibre = window.esColorLibre && window.esColorLibre(item.color) ? item.color : null;
   const cls = colorLibre ? 'transparent' : (item.color === 'green' ? 'olive' : (item.color || 'transparent'));
   const align = item.titleAlign || 'left';
@@ -4786,9 +4784,9 @@ function FrameItem({ item, lang, editing, onUpdate, callbacks }) {
           justifyContent: 'flex-start',
           padding: '6px 12px', 
           borderBottom: '1px dashed var(--line-soft, #E5E1DD)',
-          // La cabecera, algo menos transparente que el cuerpo: es la parte que
-          // se agarra para mover el marco y la que lleva el nombre, asi que
-          // conviene que se lea sobre lo que haya debajo.
+          // The header, a bit less transparent than the body: it is the part grabbed to
+          // move the frame and the one carrying the name, so it should be readable over
+          // whatever is underneath.
           ...(colorLibre ? { background: conAlfa(colorLibre, 0.42) } : null),
           pointerEvents: 'auto',
           cursor: 'move',
@@ -4853,7 +4851,7 @@ function FrameItem({ item, lang, editing, onUpdate, callbacks }) {
         </div>
       </div>
       <div className="frame-body" style={{ flex: 1, pointerEvents: 'none' }}>
-        {/* Cuerpo vacío transparente para agrupamiento */}
+        {/* Empty transparent body for grouping */}
       </div>
     </div>
   );
@@ -4861,24 +4859,26 @@ function FrameItem({ item, lang, editing, onUpdate, callbacks }) {
 
 // ──────────────── BIG TITLE ( head heading ) ────────────────
 // ══════════════════════════════════════════════════════════
-// FIGURAS — con texto dentro
+// SHAPES — with text inside
 // ══════════════════════════════════════════════════════════
 //
-// Ocho formas: las cuatro de diagramar de siempre (círculo, rombo, píldora,
-// hexágono), el rectángulo y el triángulo que faltaban, el paralelogramo —que
-// en un diagrama es "entrada de datos"— y la estrella, que no diagrama nada
-// pero marca lo importante, que es para lo que se usa de verdad.
+// Eight shapes: the four usual diagramming ones (circle, diamond, pill,
+// hexagon), the rectangle and the triangle that were missing, the
+// parallelogram —which in a diagram is "data input"— and the star, which
+// diagrams nothing but marks what's important, which is what it's really
+// used for.
 //
-// Dibujadas en SVG y no con `clip-path`: un recorte no deja borde, y en esta
-// aplicación todo lleva su línea de 1,5 px. Además el trazo no se deforma al
-// estirar el nodo, porque el viewBox va en píxeles reales del nodo.
+// Drawn in SVG and not with `clip-path`: a clip leaves no border, and in this
+// application everything carries its 1.5 px line. Besides, the stroke doesn't
+// distort when stretching the node, because the viewBox is in the node's real
+// pixels.
 //
-// Ninguna forma es "la redonda" y "la ovalada" por separado: es la misma, y se
-// vuelve redonda con el botón de igualar de la barra de la derecha. Dos
-// entradas para la misma figura solo obligan a elegir dos veces.
-// Las ocho de siempre, y detras las que se piden a diario en un diagrama:
-// flechas para el sentido, cilindro para "datos", nube para "algo de fuera",
-// trapecio y galon para los pasos, cruz para "suma" y documento para "papel".
+// No shape is "the round one" and "the oval one" separately: it's the same
+// one, and it becomes round with the equalize button in the right-hand bar.
+// Two entries for the same shape only force you to choose twice.
+// The usual eight, and after them the ones asked for daily in a diagram:
+// arrows for direction, cylinder for "data", cloud for "something external",
+// trapezoid and chevron for steps, cross for "sum" and document for "paper".
 const FIGURAS = [
   'circulo', 'rectangulo', 'rombo', 'pildora', 'hexagono', 'triangulo',
   'paralelogramo', 'estrella',
@@ -4887,9 +4887,9 @@ const FIGURAS = [
   'cilindro', 'trapecio', 'galon', 'documento', 'escudo',
 ];
 
-// Cuánto hay que meter el texto por cada lado, en porcentaje, para que no se
-// salga por donde la figura se estrecha. Un triángulo no tiene sitio arriba —
-// ahí acaba en punta—, así que su texto empieza más abajo.
+// How far to inset the text on each side, as a percentage, so it doesn't spill
+// out where the shape narrows. A triangle has no room at the top — it ends in
+// a point there —, so its text starts lower.
 const HUECO_FIGURA = {
   circulo:       { i: 15, d: 15, a: 13, b: 13 },
   rectangulo:    { i: 8,  d: 8,  a: 8,  b: 8 },
@@ -4913,10 +4913,10 @@ const HUECO_FIGURA = {
   escudo:          { i: 14, d: 14, a: 10, b: 22 },
 };
 
-// Negro o blanco, según lo oscuro que sea el relleno. Y negro de verdad, no
-// `var(--ink)`: el relleno de una figura es el mismo en tema claro y en oscuro,
-// así que el color del texto tiene que serlo también. Con la variable, una
-// figura blanca en tema oscuro salía con el texto blanco encima.
+// Black or white, depending on how dark the fill is. And real black, not
+// `var(--ink)`: a shape's fill is the same in light and dark theme, so the
+// text color has to be too. With the variable, a white shape in dark theme
+// came out with white text on top.
 function tintaLegible(hex) {
   const m = /^#([0-9a-fA-F]{6})$/.exec(String(hex || '').trim());
   if (!m) return '#1A1A1A';
@@ -4925,9 +4925,9 @@ function tintaLegible(hex) {
   return luz < 140 ? '#FFFFFF' : '#1A1A1A';
 }
 
-// Los diez puntos de una estrella de cinco: cinco fuera y cinco dentro,
-// alternados. Se calcula y no se escribe a mano para que siga siendo una
-// estrella cuando el nodo deja de ser cuadrado.
+// The ten points of a five-pointed star: five outer and five inner,
+// alternating. It is computed and not written by hand so it stays a star when
+// the node stops being square.
 function puntosEstrella(w, h, m) {
   const cx = w / 2, cy = h / 2;
   const rx = w / 2 - m, ry = h / 2 - m;
@@ -4935,7 +4935,7 @@ function puntosEstrella(w, h, m) {
   for (let i = 0; i < 10; i++) {
     const dentro = i % 2 === 1;
     const f = dentro ? 0.42 : 1;
-    // Se empieza arriba: -90 grados.
+    // It starts at the top: -90 degrees.
     const ang = (Math.PI / 5) * i - Math.PI / 2;
     puntos.push((cx + Math.cos(ang) * rx * f).toFixed(1) + ',' + (cy + Math.sin(ang) * ry * f).toFixed(1));
   }
@@ -4945,8 +4945,8 @@ function puntosEstrella(w, h, m) {
 window.tintaLegible = tintaLegible;
 
 function FiguraSVG({ figura, w, h, relleno, grosor = 1.5 }) {
-  // El trazo se pinta centrado en el borde, así que sin este margen se vería la
-  // mitad de la línea cortada por el canto del nodo.
+  // The stroke is painted centered on the edge, so without this margin half the
+  // line would be cut off by the node's edge.
   const m = grosor / 2 + 0.5;
   const pintura = { fill: relleno, stroke: 'var(--line)', strokeWidth: grosor, strokeLinejoin: 'round' };
   const an = Math.max(2 * m + 1, w);
@@ -4970,8 +4970,8 @@ function FiguraSVG({ figura, w, h, relleno, grosor = 1.5 }) {
   } else if (figura === 'estrella') {
     dibujo = <polygon points={puntosEstrella(an, al, m)} style={pintura} />;
   } else if (figura === 'flechaDerecha' || figura === 'flechaIzquierda') {
-    // El cuerpo ocupa dos tercios y la punta el resto; la punta no crece mas
-    // de la cuenta en un nodo muy ancho, o deja de parecer una flecha.
+    // The body takes two thirds and the tip the rest; the tip doesn't grow more
+    // than needed in a very wide node, or it stops looking like an arrow.
     const punta = Math.min(an * 0.34, al * 0.9);
     const grueso = al * 0.28;
     const pts = figura === 'flechaDerecha'
@@ -4996,8 +4996,8 @@ function FiguraSVG({ figura, w, h, relleno, grosor = 1.5 }) {
     const bx = an * 0.32, by = al * 0.32;
     dibujo = <polygon points={`${bx},${m} ${an - bx},${m} ${an - bx},${by} ${an - m},${by} ${an - m},${al - by} ${an - bx},${al - by} ${an - bx},${al - m} ${bx},${al - m} ${bx},${al - by} ${m},${al - by} ${m},${by} ${bx},${by}`} style={pintura} />;
   } else if (figura === 'nube') {
-    // Cuatro bultos y una base recta: se dibuja en una caja de 100x60 y se
-    // estira con el viewBox, asi la nube se deforma con el nodo como el resto.
+    // Four bumps and a straight base: it is drawn in a 100x60 box and stretched
+    // with the viewBox, so the cloud deforms with the node like the rest.
     dibujo = (
       <path
         d="M25,52 A17,17 0 0,1 25,20 A15,15 0 0,1 50,10 A18,18 0 0,1 78,22 A16,16 0 0,1 78,52 Z"
@@ -5020,7 +5020,7 @@ function FiguraSVG({ figura, w, h, relleno, grosor = 1.5 }) {
     const k = Math.min(an * 0.16, 40);
     dibujo = <polygon points={`${m},${m} ${an - k},${m} ${an - m},${al / 2} ${an - k},${al - m} ${m},${al - m} ${k},${al / 2}`} style={pintura} />;
   } else if (figura === 'documento') {
-    // El papel con la onda de abajo: el simbolo de "documento" de toda la vida.
+    // The paper with the wave at the bottom: the classic "document" symbol.
     const onda = al * 0.14;
     dibujo = (
       <path
@@ -5056,26 +5056,26 @@ function ShapeItem({ item, lang, editing, onUpdate }) {
   usaCursorAlEditar(ref, editing);
   const hueco = HUECO_FIGURA[figura] || HUECO_FIGURA.circulo;
 
-  // Mismo trato que el título grande: se escribe en innerHTML y no en innerText,
-  // para que un enlace a otro nodo no se borre solo al guardar.
+  // Same treatment as the big title: written in innerHTML and not innerText, so
+  // a link to another node doesn't get erased on its own when saving.
   React.useEffect(() => {
     if (!ref.current) return;
     const sano = window.repairEscapedMarkup ? window.repairEscapedMarkup(texto || '') : (texto || '');
     if (ref.current.innerHTML !== sano) ref.current.innerHTML = sano;
   }, [item.id, texto]);
 
-  // ── La figura crece con lo que se escribe ──
+  // ── The shape grows with what is typed ──
   //
-  // Sin esto, una lista de quince líneas dentro de un círculo se comía sus
-  // primeras líneas sin avisar: el texto se recorta por arriba y por abajo y no
-  // hay barra de desplazamiento que lo insinúe.
+  // Without this, a fifteen-line list inside a circle swallowed its first lines
+  // without warning: the text is clipped at top and bottom and there's no
+  // scrollbar to hint at it.
   //
-  // Se mide con la caja suelta —sin `bottom`, alto automático— porque encajada
-  // entre los dos bordes su `scrollHeight` no puede ser menor que el hueco, y
-  // entonces la figura crecería pero no volvería a encoger al borrar texto.
-  // Y hay que devolver lo medido a tamaño de figura: el texto solo ocupa la
-  // franja de en medio, así que un círculo necesita crecer más que un
-  // rectángulo para el mismo párrafo.
+  // It is measured with the box loose —without `bottom`, automatic height—
+  // because when fitted between the two edges its `scrollHeight` can't be less
+  // than the gap, and then the shape would grow but never shrink again when
+  // deleting text. And what was measured has to be converted back to shape
+  // size: the text only occupies the strip in the middle, so a circle needs to
+  // grow more than a rectangle for the same paragraph.
   React.useEffect(() => {
     if (!ref.current) return;
     if (document.body.classList.contains('odi-busy')) return;
@@ -5090,11 +5090,11 @@ function ShapeItem({ item, lang, editing, onUpdate }) {
 
     const franja = Math.max(0.2, 1 - (hueco.a + hueco.b) / 100);
     const total = Math.max(90, Math.round(necesario / franja) + 4);
-    // Crece, pero no encoge. Una nota sí puede encogerse porque es un
-    // rectángulo y da igual su proporción; una figura no: al ajustarse a una
-    // línea de texto, un círculo de 200x160 se convertía en una raja de 200x90
-    // en cuanto se escribía dentro. Aquí el alto de partida es un suelo, y
-    // quien quiera menos lo arrastra o pulsa Igualar.
+    // It grows, but doesn't shrink. A note can shrink because it's a rectangle
+    // and its proportion doesn't matter; a shape can't: when fitted to a line of
+    // text, a 200x160 circle turned into a 200x90 sliver as soon as you typed
+    // inside. Here the starting height is a floor, and whoever wants less drags
+    // it or presses Equalize.
     if (total > (item.h || 0)) onUpdate({ h: total });
   // eslint-disable-next-line
   }, [texto, editing, item.h, item.w, item.figura, item.textScale, item.manualH, lang]);
@@ -5142,19 +5142,19 @@ function ShapeItem({ item, lang, editing, onUpdate }) {
   );
 }
 
-// ──────────────── SEPARADOR ────────────────
-// Una línea con título para partir un lienzo grande en zonas. Hasta ahora la
-// única forma de separar dos partes de un tablero era dejar hueco entre ellas y
-// esperar que se entendiera.
+// ──────────────── SEPARATOR ────────────────
+// A line with a title to split a large canvas into zones. Until now the only
+// way to separate two parts of a board was to leave a gap between them and
+// hope it was understood.
 //
-// La línea ocupa lo que sobre del ancho, así que el separador se estira como
-// cualquier nodo; y para ponerlo en vertical está el giro de siempre, que ya
-// gira también el título. Sin título queda la línea sola, de lado a lado.
+// The line takes whatever width is left over, so the separator stretches like
+// any node; and to make it vertical there is the usual rotation, which also
+// rotates the title. Without a title, only the line remains, edge to edge.
 const ESTILOS_SEPARADOR = ['continua', 'discontinua', 'punteada', 'doble'];
 const TEXTOS_EJEMPLO_SEPARADOR = ['Nueva sección', 'New section'];
 
-// El borde de la línea, en un solo sitio: lo usan el nodo y las muestras de su
-// menú, y así el menú enseña exactamente lo que se va a pintar.
+// The line's border, in one place: the node and the swatches in its menu use
+// it, so the menu shows exactly what will be painted.
 function bordeSeparador(estilo, grosor, color) {
   const g = Math.max(1, grosor || 2);
   if (estilo === 'doble') return Math.max(3, g * 2 + 1) + 'px double ' + color;
@@ -5167,7 +5167,7 @@ window.ESTILOS_SEPARADOR = ESTILOS_SEPARADOR;
 function SeparatorItem({ item, lang, editing, onUpdate }) {
   const texto = pickLang(item.content, lang) || '';
   const ref = React.useRef(null);
-  // Uno recién puesto dice "Nueva sección": lo que se teclea lo sustituye.
+  // A freshly placed one says "Nueva sección": what is typed replaces it.
   usaCursorAlEditar(ref, editing, TEXTOS_EJEMPLO_SEPARADOR.includes(texto.trim()));
 
   React.useEffect(() => {
@@ -5183,7 +5183,7 @@ function SeparatorItem({ item, lang, editing, onUpdate }) {
 
   const align = ['left', 'center', 'right'].includes(item.align) ? item.align : 'left';
   const estilo = ESTILOS_SEPARADOR.includes(item.estiloLinea) ? item.estiloLinea : 'continua';
-  // Sin color elegido, la tinta secundaria del tema: se ve en claro y en oscuro.
+  // With no color chosen, the theme's secondary ink: visible in light and dark.
   const color = item.color ? (window.resolveStickyColor ? window.resolveStickyColor(item.color) : item.color) : 'var(--ink-2)';
   const sinTitulo = !editing && !texto.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
   const linea = { borderTop: bordeSeparador(estilo, item.grosor, color) };
@@ -5199,8 +5199,8 @@ function SeparatorItem({ item, lang, editing, onUpdate }) {
         onInput={onInput}
         onMouseDown={(e) => editing && e.stopPropagation()}
         onClick={(e) => editing && e.stopPropagation()}
-        // Es una línea de título: Intro no parte en dos, que el separador no
-        // tiene alto para una segunda línea.
+        // It is a title line: Enter doesn't split in two, since the separator has no
+        // height for a second line.
         onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
         data-placeholder={window.t('Título de la sección', 'Section title')}
         style={{
@@ -5214,25 +5214,26 @@ function SeparatorItem({ item, lang, editing, onUpdate }) {
   );
 }
 
-// ── El título se ajusta a su caja, como una imagen ──
+// ── The title fits its box, like an image ──
 //
-// Antes la letra del título estaba clavada a 32 px, y los dos botones de tamaño
-// que había no la tocaban. Hacer un título grande era imposible: se agrandaba la
-// caja y la letra se quedaba igual, perdida en medio.
+// Before, the title's font size was pinned at 32 px, and the two size buttons
+// there were didn't touch it. Making a big title was impossible: the box was
+// enlarged and the text stayed the same, lost in the middle.
 //
-// Ahora es al revés: la caja manda. Se estira la esquina y la letra crece hasta
-// llenarla, igual que una imagen. La cuenta es sencilla: se mide el texto una
-// vez a 100 px y se escala por lo que quepa, en ancho y en alto, quedándose con
-// el que antes se acabe. Los saltos de línea que escribas se respetan, pero el
-// título NO parte las líneas por su cuenta: si lo hiciera, estirar la caja a lo
-// ancho metería más palabras por línea en vez de agrandar la letra, que es justo
-// lo contrario de lo que se espera de algo que funciona como una imagen.
+// Now it's the other way around: the box rules. You stretch the corner and the
+// text grows until it fills it, just like an image. The math is simple: the
+// text is measured once at 100 px and scaled by what fits, in width and in
+// height, keeping whichever runs out first. The line breaks you type are
+// respected, but the title does NOT wrap lines on its own: if it did,
+// stretching the box wider would put more words per line instead of enlarging
+// the text, which is exactly the opposite of what's expected from something
+// that works like an image.
 const ALTO_LINEA_TITULO = 1.12;
-// El texto con el que nace un título, en los dos idiomas en que lo guarda.
+// The text a title is born with, in the two languages it stores it in.
 const TEXTOS_EJEMPLO_TITULO = ['Título Grande', 'Large Title'];
 const LETRA_TITULO_ANTIGUA = 32;
-// Un pelo menos de lo que cabría exactamente: el navegador redondea los anchos
-// y, sin este margen, a veces la última letra rozaba el borde de la caja.
+// A hair less than what would fit exactly: the browser rounds widths and,
+// without this margin, the last letter sometimes grazed the edge of the box.
 const HOLGURA_TITULO = 0.97;
 
 const medidasTitulo = new Map();
@@ -5259,14 +5260,15 @@ function mideTitulo(html, peso, cursiva) {
     w: Math.max(1, medidorTitulo.offsetWidth),
     h: Math.max(1, medidorTitulo.offsetHeight),
   };
-  // Tope por si alguien escribe sin parar: con esto no crece para siempre.
+  // Cap in case someone types nonstop: with this it doesn't grow forever.
   if (medidasTitulo.size > 300) medidasTitulo.clear();
   medidasTitulo.set(clave, medida);
   return medida;
 }
 
-// Las medidas tomadas antes de que llegue la tipografía del título salen con la
-// de repuesto, que es más estrecha: se tiran en cuanto la de verdad está lista.
+// Measurements taken before the title's typeface arrives come out with the
+// fallback one, which is narrower: they are thrown away as soon as the real
+// one is ready.
 if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
   document.fonts.ready.then(() => medidasTitulo.clear());
 }
@@ -5277,24 +5279,23 @@ function BigTitleItem({ item, lang, editing, onUpdate }) {
   usaCursorAlEditar(ref, editing, TEXTOS_EJEMPLO_TITULO.includes((text || '').trim()));
   const align = item.align || 'center';
   const color = item.textColor || 'inherit';
-  // Estilos de nodo completo (B/I/S/U) del título
+  // Whole-node styles (B/I/S/U) of the title
   const weight = item.bold === false ? 500 : 800;
   const fontStyle = item.italic ? 'italic' : 'normal';
   const textDecoration = [item.underline && 'underline', item.strike && 'line-through'].filter(Boolean).join(' ') || 'none';
 
-  // innerHTML y no innerText: leer con innerText borraba cualquier etiqueta al
-  // guardar, así que un enlace insertado en un título desaparecía en el mismo
-  // instante en que se escribía. El título sigue sin tener formato propio —su
-  // negrita, color y alineación son propiedades del nodo—, pero ahora puede
-  // contener enlaces a otros nodos como las notas.
+  // innerHTML and not innerText: reading with innerText erased any tag on save,
+  // so a link inserted in a title vanished the instant it was typed. The title
+  // still has no formatting of its own —its bold, color and alignment are node
+  // properties—, but it can now contain links to other nodes, like notes.
   React.useEffect(() => {
     if (!ref.current) return;
     const sano = window.repairEscapedMarkup ? window.repairEscapedMarkup(text || '') : (text || '');
     if (ref.current.innerHTML !== sano) {
       ref.current.innerHTML = sano;
     }
-    // Si estaba escapado, se deja arreglado también en los datos, para que no
-    // vuelva a salir el marcado a la vista en el próximo arranque.
+    // If it was escaped, it is also fixed in the data, so the markup doesn't show
+    // up again on the next startup.
     if (sano !== (text || '')) {
       onUpdate({ content: { es: sano, en: sano } });
     }
@@ -5308,17 +5309,17 @@ function BigTitleItem({ item, lang, editing, onUpdate }) {
   const hasColor = item.color && item.color !== 'transparent';
   const bg = hasColor && window.resolveStickyColor ? window.resolveStickyColor(item.color) : 'transparent';
 
-  // Lo que la caja deja para el texto: el relleno de la tarjeta (solo si tiene
-  // color) más los 4 px del propio texto, por cada lado.
+  // What the box leaves for the text: the card's padding (only if it has a
+  // color) plus the text's own 4 px, on each side.
   const rellenoX = (hasColor ? 12 * 2 : 0) + 4 * 2;
   const rellenoY = (hasColor ? 8 * 2 : 0) + 4 * 2;
   const tieneCaja = typeof item.w === 'number' && typeof item.h === 'number';
   const anchoLibre = Math.max(10, (tieneCaja ? item.w : 300) - rellenoX);
   const altoLibre = Math.max(10, (tieneCaja ? item.h : 80) - rellenoY);
 
-  // Lo que se mide es el texto de verdad; si está vacío, el aviso que se ve en
-  // su lugar ("Escribe un título…"), para que un título recién puesto no salga
-  // con una letra gigantesca por no tener nada que medir.
+  // What is measured is the real text; if empty, the placeholder shown in its
+  // place ("Escribe un título…"), so a freshly placed title doesn't come out
+  // with a gigantic font for having nothing to measure.
   const [, setFuentesListas] = React.useState(0);
   React.useEffect(() => {
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setFuentesListas(v => v + 1));
@@ -5329,14 +5330,14 @@ function BigTitleItem({ item, lang, editing, onUpdate }) {
   const medida = mideTitulo(htmlParaMedir, weight, !!item.italic);
   const letra = Math.max(6, 100 * HOLGURA_TITULO * Math.min(anchoLibre / medida.w, altoLibre / medida.h));
 
-  // ── Los títulos que ya existían no cambian de aspecto ──
+  // ── Titles that already existed don't change appearance ──
   //
-  // Hasta ahora todos se pintaban a 32 px, con la caja que tuvieran alrededor
-  // (normalmente más grande que el texto). Si se ajustaran sin más a esa caja,
-  // al estrenar esta versión cambiarían de tamaño todos los títulos de todos los
-  // tableros. Así que la primera vez que se pinta uno viejo, su caja se ciñe a
-  // lo que ocupaba su texto a 32 px: la cuenta de arriba da entonces 32 px y se
-  // ve exactamente igual que antes. La marca evita repetirlo.
+  // Until now they were all painted at 32 px, with whatever box was around them
+  // (usually bigger than the text). If they were simply fitted to that box,
+  // upon release of this version every title on every board would change size.
+  // So the first time an old one is painted, its box is trimmed to what its
+  // text occupied at 32 px: the calculation above then gives 32 px and it looks
+  // exactly as before. The flag avoids repeating it.
   React.useEffect(() => {
     if (item.ajustaCaja || editing || !tieneCaja) return;
     const real = mideTitulo(htmlParaMedir, weight, !!item.italic);
@@ -5375,7 +5376,7 @@ function BigTitleItem({ item, lang, editing, onUpdate }) {
           fontFamily: 'var(--font-display)',
           fontSize: letra + 'px',
           lineHeight: ALTO_LINEA_TITULO,
-          // Sin partir líneas: las pone quien escribe, no el ancho de la caja.
+          // No line wrapping: the writer puts them in, not the box's width.
           whiteSpace: 'pre',
           fontWeight: weight,
           fontStyle: fontStyle,
@@ -5400,12 +5401,12 @@ const getMapsEmbedUrl = (url) => {
   if (!url) return '';
   let query = url.trim();
 
-  // Si ya es un enlace de embed nativo de Google, usarlo tal cual
+  // If it is already a native Google embed link, use it as is
   if (query.includes('output=embed') || query.includes('/embed')) {
     return query;
   }
 
-  // Si es un enlace normal de Google Maps del navegador
+  // If it is a normal Google Maps link from the browser
   if (query.includes('google.com/maps') || query.includes('google.es/maps') || query.includes('google.co/maps') || query.includes('google.com.co/maps')) {
     // 1. Intentar buscar /place/NOMBRE_LUGAR
     const placeMatch = query.match(/\/place\/([^\/]+)/);
@@ -5416,7 +5417,7 @@ const getMapsEmbedUrl = (url) => {
         query = placeMatch[1].replace(/\+/g, ' ');
       }
     } else {
-      // 2. Intentar buscar coordenadas de tipo /@LAT,LON
+      // 2. Try to find coordinates of the form /@LAT,LON
       const coordMatch = query.match(/\/@(-?\d+\.\d+),(-?\d+\.\d+)/);
       if (coordMatch && coordMatch[1] && coordMatch[2]) {
         query = `${coordMatch[1]},${coordMatch[2]}`;
@@ -5618,12 +5619,12 @@ function SwatchItem({ item, lang }) {
 }
 
 // ──────────────── Dispatcher ────────────────
-// ──────────────── DIBUJO ────────────────
+// ──────────────── DRAWING ────────────────
 //
-// Los trazos se guardan como vectores en un espacio propio (vw × vh) y el nodo
-// solo los estira a su caja. Por eso se puede mover, escalar y recolorear sin
-// que pierdan un pelo de nitidez — y por eso ocupan una fracción de lo que
-// ocuparía la misma raya guardada como imagen.
+// Strokes are stored as vectors in their own space (vw × vh) and the node
+// only stretches them to its box. That's why it can be moved, scaled and
+// recolored without losing a hair of sharpness — and why they take up a
+// fraction of what the same stroke would take stored as an image.
 function DrawItem({ item }) {
   const D = window.OdiDraw;
   const strokes = item.strokes || [];
@@ -5651,9 +5652,9 @@ function DrawItem({ item }) {
         {strokes.map(s => {
           const g = D.strokeGeometry(s);
           if (!g) return null;
-          // Cada trazo lleva detrás otro igual pero invisible y más gordo: es por
-          // donde se agarra el dibujo (el nodo sin elegir solo responde en sus
-          // trazos), y uno de 1 px no habría forma de atinarle.
+          // Each stroke has behind it another identical but invisible and thicker one:
+          // it is where the drawing is grabbed (an unselected node only responds on its
+          // strokes), and a 1 px one would be impossible to hit.
           const agarre = <path key={s.id + '-agarre'} d={g.d} fill={g.mode === 'fill' ? 'transparent' : 'none'} stroke="transparent"
                     strokeWidth={Math.max(12, (g.width || 0) + 10)} strokeLinecap="round" strokeLinejoin="round"
                     style={{ pointerEvents: g.mode === 'fill' ? 'visible' : 'stroke', cursor: 'move' }}/>;
@@ -5667,27 +5668,27 @@ function DrawItem({ item }) {
   );
 }
 
-// ── ¿De dónde salió este archivo? ──
+// ── Where did this file come from? ──
 //
-// Cuando Oddinote guarda una imagen o un PDF se queda con el contenido metido
-// dentro de la nota y se olvida de dónde vino, así que después no hay ninguna
-// carpeta que abrir. Aquí se apunta la ruta, y solo eso: la ruta, no el
-// archivo, que sigue viajando incrustado como siempre.
+// When Oddinote saves an image or a PDF it keeps the content embedded in the
+// note and forgets where it came from, so afterwards there is no folder to
+// open. Here the path is recorded, and only that: the path, not the file,
+// which keeps traveling embedded as always.
 //
-// En el escritorio, Electron pone `path` en los archivos que se eligen o se
-// sueltan. En el navegador NO existe —y no puede existir, porque una página web
-// no tiene por qué saber cómo se llaman tus carpetas—, así que ahí esto
-// devuelve null y el botón de abrir la carpeta sencillamente no aparece.
+// On desktop, Electron puts `path` on files that are picked or dropped. In
+// the browser it does NOT exist —and cannot, because a web page has no
+// business knowing what your folders are called—, so there this returns null
+// and the open-folder button simply doesn't appear.
 //
-// Solo sirve para los archivos que se añadan a partir de ahora: a los que ya
-// están dentro de una nota no hay de dónde sacarles la ruta.
+// It only works for files added from now on: for those already inside a note
+// there is nowhere to get the path from.
 window.rutaDeArchivo = function (archivo) {
   try {
     const ruta = archivo && typeof archivo.path === 'string' && archivo.path ? archivo.path : null;
-    // Queda escrito en el registro (%APPDATA%Odinoteodinote-debug.log) qué
-    // llegó con cada archivo. Sin esto, cuando el botón de abrir la carpeta no
-    // aparece no hay forma de saber si es que el archivo entró antes de que
-    // esto existiera, o si el sistema no dio la ruta esta vez.
+    // What arrived with each file is written to the log
+    // (%APPDATA%Odinoteodinote-debug.log). Without this, when the open-folder
+    // button doesn't appear there's no way to know whether the file came in
+    // before this existed, or the system didn't give the path this time.
     console.log('[Oddinote] archivo añadido: ' + ((archivo && archivo.name) || '?') +
       ' · ruta: ' + (ruta || 'no llegó ninguna'));
     return ruta;
@@ -5696,10 +5697,11 @@ window.rutaDeArchivo = function (archivo) {
   }
 };
 
-// «lienzos» (y «tema») no los usa ItemRenderer: van para que React.memo vuelva
-// a pintar el nodo cuando cambian. El progreso recibe todos los lienzos
-// (cuenta casillas de todo el proyecto) y el tablero el suyo (enseña lo que
-// tiene dentro); los demás, nada, y no se repintan cuando cambia otro nodo.
+// "lienzos" (and "tema") are not used by ItemRenderer: they are there so that
+// React.memo repaints the node when they change. Progress receives all the
+// canvases (it counts checkboxes across the whole project) and the board its
+// own (it shows what it contains); the others get nothing, and aren't
+// repainted when another node changes.
 function ItemRenderer({ item, lang, editing, callbacks, lienzos }) {
   const cb = callbacks || {};
   const onUpdate = (patch) => {
@@ -5740,18 +5742,18 @@ function ItemRenderer({ item, lang, editing, callbacks, lienzos }) {
     default:         return <NoteItem  item={item} lang={lang}/>;
   }
 }
-// Memorizado: al panear o hacer zoom el lienzo se vuelve a pintar entero, y
-// con él TODOS los nodos, aunque ninguno haya cambiado (mismo item, mismo
-// idioma, mismos callbacks). Con 500 nodos el paneo iba a 6 fps (lo midió el
-// bot del lienzo). Lo que un nodo necesita saber del zoom no puede venir de
-// pintarse otra vez: la galería lo escucha con el evento 'odi-zoom'.
+// Memoized: when panning or zooming the canvas is repainted entirely, and
+// with it ALL the nodes, even though none has changed (same item, same
+// language, same callbacks). With 500 nodes panning ran at 6 fps (measured by
+// the canvas bot). What a node needs to know about zoom can't come from being
+// painted again: the gallery listens for it with the 'odi-zoom' event.
 const ItemRendererMemo = React.memo(ItemRenderer);
 
 
 Object.assign(window, {
   ItemRenderer: ItemRendererMemo, COLOR_HEX_RESOLVED, STICKY_COLORS_NEW, BOARD_ICONS,
-  // La barra de la derecha pinta las mismas figuras para elegirlas, así que el
-  // dibujo vive en un solo sitio.
+  // The right-hand bar paints the same shapes for choosing them, so the drawing
+  // lives in a single place.
   FIGURAS, FiguraSVG,
   CATEGORY_COLORS, CATEGORY_HEX,
   colorClass, pickLang, parseLink,

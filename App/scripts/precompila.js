@@ -1,19 +1,19 @@
 // =====================================================
-// Oddinote — dejar el código ya traducido en una copia empaquetada.
+// Oddinote — leave the code already translated in a packaged copy.
 //
 //   require('./precompila')(carpeta)   ·   node scripts/precompila.js <carpeta>
 //
-// La app escribe JSX y el navegador lo traduce con Babel AL ARRANCAR: 21
-// archivos en cada apertura, unos 2,5 s hasta ver algo (lo pidió el usuario
-// para la 1.2.2: «arranque rápido»). En la copia empaquetada eso sobra:
-// aquí cada <script type="text/babel" src="./src/X.jsx?v=N"> se traduce una
-// vez a X.js y la etiqueta pasa a ser un <script> normal; Babel sale de la
-// página y de la copia. Es lo mismo que hace Movil/scripts/preparar-web.js
-// para el APK. El código fuente no se toca: solo la copia que se reparte.
+// The app writes JSX and the browser translates it with Babel AT STARTUP: 21
+// files on every launch, about 2.5 s until something shows (requested for
+// 1.2.2: «fast startup»). In the packaged copy that is unnecessary:
+// here each <script type="text/babel" src="./src/X.jsx?v=N"> is translated
+// once into X.js and the tag becomes a normal <script>; Babel leaves the page
+// and the copy. It is the same thing Movil/scripts/preparar-web.js does
+// for the APK. The source code is not touched: only the copy that is distributed.
 //
-// Solo con el preset de React, como el APK: el Babel del navegador añadía por
-// su cuenta transform-object-rest-spread (ver CLAUDE.md, «_excluded»), y aquí
-// no hace falta porque Chromium ya entiende ...resto.
+// Only with the React preset, like the APK: the browser's Babel added
+// transform-object-rest-spread on its own (see CLAUDE.md, «_excluded»), and
+// here it isn't needed because Chromium already understands ...resto.
 // =====================================================
 const fs = require('fs');
 const path = require('path');
@@ -47,7 +47,7 @@ function precompila(carpeta) {
     return '<script src="./' + destinoRel + marca + '"></script>';
   });
   if (!hechos.length) throw new Error('no había nada que traducir en ' + indice);
-  // Fuera Babel: ya no queda nada que traducir.
+  // Goodbye Babel: nothing is left to translate.
   html = html.replace(/[ \t]*<script src="\.\/lib\/babel\.min\.js"><\/script>\r?\n/, '');
   if (/babel\.min\.js/.test(html)) throw new Error('index.html sigue cargando Babel');
   fs.writeFileSync(indice, html, 'utf8');

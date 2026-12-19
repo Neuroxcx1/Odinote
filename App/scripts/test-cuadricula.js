@@ -1,4 +1,4 @@
-// Que el imán de la cuadrícula pegue bien.  node scripts/test-cuadricula.js
+// That the grid snapping sticks properly.  node scripts/test-cuadricula.js
 const C = require('../src/cuadricula.js');
 
 let fallos = 0;
@@ -26,7 +26,7 @@ check('el imán solo se enciende con true', C.limpia({ iman: 'si' }).iman === fa
   check('y queda escrito', JSON.parse(m.d[C.CLAVE]).paso === 40);
 }
 
-// ── Cuándo pega ──
+// ── When it snaps ──
 check('con el imán encendido pega', C.activa({ iman: true }, {}) === true);
 check('Alt lo suelta mientras se mantiene', C.activa({ iman: true }, { altKey: true }) === false);
 check('apagado no pega', C.activa({ iman: false }, {}) === false);
@@ -36,23 +36,23 @@ check('redondea al punto más cercano', C.pega(33, 22) === 44 && C.pega(32, 22) 
 
 // ── Estirar ──
 {
-  // Un nodo en x=44, 200 de ancho: el borde derecho en 244. Tirando 10 a la
-  // derecha (254) cae en 264, el punto más cercano.
+  // A node at x=44, 200 wide: the right edge at 244. Dragging 10 to the right
+  // (254) it lands on 264, the nearest point.
   const r = C.estiraLado('r', { p: 44, t: 200 }, 10, 22, 100);
   check('estirar por la derecha deja el borde en la cuadrícula', r.p === 44 && r.t === 220, JSON.stringify(r));
-  // Por la izquierda: el borde derecho (244) no se mueve.
+  // From the left: the right edge (244) doesn't move.
   const l = C.estiraLado('l', { p: 44, t: 200 }, -30, 22, 100);
   check('por la izquierda el otro borde se queda quieto', l.p === 22 && l.p + l.t === 244, JSON.stringify(l));
-  // Encoger más allá del mínimo: se queda en el mínimo, no se da la vuelta.
+  // Shrinking past the minimum: it stays at the minimum, it doesn't flip over.
   const min = C.estiraLado('r', { p: 44, t: 200 }, -190, 22, 100);
   check('no baja del mínimo', min.t === 100, JSON.stringify(min));
   const minL = C.estiraLado('t', { p: 0, t: 120 }, 100, 22, 50);
   check('ni por arriba', minL.t === 50 && minL.p + minL.t === 120, JSON.stringify(minL));
 }
 
-// ── El fondo ──
+// ── The background ──
 {
-  // Con el paso de siempre tiene que salir el mismo dibujo que tenía styles.css.
+  // With the usual step it must come out as the same drawing styles.css had.
   const css = require('fs').readFileSync(require('path').join(__dirname, '../src/styles.css'), 'utf8');
   const claro = C.fondo(22, false), oscuro = C.fondo(22, true);
   check('a 22 el fondo claro es el de siempre', css.includes(claro.replace(/^url\("|"\)$/g, '')), claro);

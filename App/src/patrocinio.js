@@ -1,30 +1,30 @@
 // =====================================================
-// Odinote — la corona de quien ha invitado a un café
+// Odinote — the crown for whoever has bought a coffee
 //
-// Todo el trabajo de verdad lo hace Ko-fi avisando a Firebase (ver
-// `functions/index.js`). Aquí solo se pregunta una cosa, y una vez al día:
-// ¿está mi correo en la lista de patrocinadores?
+// All the real work is done by Ko-fi notifying Firebase (see
+// `functions/index.js`). Here only one thing is asked, once a day: is my
+// email on the supporters list?
 //
-// Tres decisiones que conviene entender antes de tocar nada:
+// Three decisions worth understanding before touching anything:
 //
-//   · Se recuerda la respuesta en el equipo. Odinote se usa en aviones, en el
-//     metro y en sitios sin cobertura, y perder la corona por no tener línea
-//     sería exactamente el peor momento para recordarle a alguien que pagó.
-//     Mientras no haya una respuesta nueva, vale la última que hubo.
+//   · The answer is remembered on the device. Odinote is used on planes, on
+//     the subway and in places without coverage, and losing the crown for
+//     having no connection would be exactly the worst moment to remind
+//     someone that they paid. Until there is a new answer, the last one holds.
 //
-//   · Se pregunta por el correo de la sesión de Google, no por el que la app
-//     tenga guardado de antes. Son casi siempre el mismo, pero las reglas de
-//     Firestore comprueban el de la sesión, así que preguntar por otro solo
-//     serviría para llevarse un "permiso denegado" que no ayuda a nadie.
+//   · It is asked by the Google session's email, not by the one the app had
+//     stored from before. They are almost always the same, but Firestore's
+//     rules check the session's, so asking for another would only earn a
+//     "permission denied" that helps no one.
 //
-//   · Si la consulta falla —sin línea, bloqueador de anuncios, Firestore
-//     caído— NO se apaga la corona. Un fallo de red no es una respuesta.
+//   · If the query fails —no connection, ad blocker, Firestore down— the
+//     crown is NOT turned off. A network failure is not an answer.
 //
-// Y una cosa que no es un descuido: quien quiera ponerse la corona sin pagar
-// puede hacerlo, porque el programa es de código abierto y basta con editar
-// este archivo. No hay forma de evitarlo en un programa que se ejecuta en el
-// equipo de otro, y tampoco merece la pena intentarlo: es un adorno, no una
-// función de pago. Nada de lo que Odinote hace está detrás de esto.
+// And one thing that is not an oversight: anyone who wants to put on the
+// crown without paying can do so, because the program is open source and it
+// is enough to edit this file. There is no way to prevent that in a program
+// that runs on someone else's machine, and it isn't worth trying: it is an
+// ornament, not a paid feature. Nothing Odinote does is behind this.
 // =====================================================
 
 (function () {
@@ -32,31 +32,31 @@
 
   var CLAVE = 'odinote.patrocinio.v1';
 
-  // Cada cuánto se vuelve a preguntar. Y no es el mismo plazo para un sí que
-  // para un no, a propósito:
+  // How often it asks again. And the interval is not the same for a yes as for
+  // a no, on purpose:
   //
-  //   · Un SÍ dura un día. Ya tiene la corona; volver a preguntar cada rato
-  //     no le aporta nada y solo gasta cuota.
+  //   · A YES lasts a day. They already have the crown; asking again every so
+  //     often gives them nothing and only spends quota.
   //
-  //   · Un NO caduca en un cuarto de hora. Este es el caso que importa: quien
-  //     acaba de pagar. Si un no durase un día, alguien podría donar, abrir
-  //     Odinote ilusionado y no ver nada hasta el día siguiente, que es
-  //     exactamente el momento en el que peor sienta. Quince minutos es lo que
-  //     tarda en tomarse un café.
+  //   · A NO expires in a quarter of an hour. This is the case that matters:
+  //     someone who has just paid. If a no lasted a day, someone could donate,
+  //     open Odinote excited and see nothing until the next day, which is
+  //     exactly the moment it feels worst. Fifteen minutes is how long it takes
+  //     to drink a coffee.
   //
-  // Preguntar de más aquí no cuesta nada: es UNA lectura por persona cada
-  // cuarto de hora como mucho, contra las 50.000 diarias que Firestore regala.
+  // Asking too much here costs nothing: it is ONE read per person every quarter
+  // of an hour at most, against the 50,000 daily ones Firestore gives for free.
   var VIGENCIA_SI = 24 * 60 * 60 * 1000;
   var VIGENCIA_NO = 15 * 60 * 1000;
 
-  // Se busca el almacén y la sesión así, y no directamente, para que las
-  // pruebas de `scripts/test-patrocinio.js` puedan poner los suyos. En el
-  // navegador devuelven exactamente lo de siempre.
+  // The store and the session are looked up this way, and not directly, so that
+  // the tests in `scripts/test-patrocinio.js` can supply their own. In the
+  // browser they return exactly what they always did.
   function almacen() {
     try {
       return typeof localStorage !== 'undefined' ? localStorage : null;
     } catch (err) {
-      // Modo privado con cookies bloqueadas: el simple hecho de nombrarlo tira.
+      // Private mode with cookies blocked: merely naming it throws.
       return null;
     }
   }
@@ -70,23 +70,24 @@
     }
   }
 
-  // ¿Hay una sesión de Google de verdad, con correo y todo?
+  // Is there a real Google session, with an email and everything?
   //
-  // Lo pregunta el panel de reclamar para no enseñarse antes de tiempo. Sin
-  // sesión, ese panel no puede funcionar —el servidor exige un identificador
-  // firmado por Google— y lo único que conseguía era llevarse a alguien a un
-  // formulario que iba a rechazarle sin que él hubiera hecho nada mal.
+  // The claim panel asks this so as not to show itself too early. Without a
+  // session, that panel can't work —the server requires an identifier signed by
+  // Google— and all it achieved was taking someone to a form that was going to
+  // reject them without them having done anything wrong.
   //
-  // Una sesión anónima no cuenta: es la que usa la aplicación para el trabajo
-  // en la nube de quien no ha entrado con su cuenta, y no lleva correo.
+  // An anonymous session doesn't count: it is the one the application uses for
+  // cloud work by someone who hasn't signed in with their account, and it
+  // carries no email.
   function haySesion() {
     var auth = sesion();
     var usuario = auth && auth.currentUser;
     return !!(usuario && !usuario.isAnonymous && usuario.email);
   }
 
-  // Avisa cada vez que eso cambia. Devuelve la función de soltar, o una vacía
-  // si aquí no hay Firebase (la web sin configurar, las pruebas).
+  // Notifies every time that changes. Returns the unsubscribe function, or an
+  // empty one if there is no Firebase here (the unconfigured web, the tests).
   function vigilaSesion(alCambiar) {
     var auth = sesion();
     if (!auth || typeof auth.onAuthStateChanged !== 'function') return function () {};
@@ -113,8 +114,8 @@
     try {
       caja.setItem(CLAVE, JSON.stringify(dato));
     } catch (err) {
-      // Sin espacio o en modo privado. No es motivo para romper nada: se
-      // volverá a preguntar en el próximo arranque.
+      // No space or private mode. It's no reason to break anything: it will be
+      // asked again on the next startup.
     }
   }
 
@@ -122,9 +123,9 @@
     return typeof correo === 'string' ? correo.trim().toLowerCase() : '';
   }
 
-  // El correo con el que se puede preguntar: el de la sesión de Google. Una
-  // sesión anónima —la que se abre para entrar en una sala sin cuenta— no
-  // tiene correo, y con ella no hay nada que consultar.
+  // The email it can be asked with: the Google session's. An anonymous session
+  // —the one opened to enter a room without an account— has no email, and with
+  // it there is nothing to query.
   function correoDeSesion() {
     var auth = sesion();
     if (!auth) return '';
@@ -133,9 +134,9 @@
     return normaliza(usuario.email);
   }
 
-  // Lo que se sabe ahora mismo, sin preguntar a nadie y sin esperar. Es lo que
-  // pinta la primera pantalla: si el último arranque dijo que sí, la corona
-  // sale ya, sin el parpadeo de esperar a que conteste Firestore.
+  // What is known right now, without asking anyone and without waiting. It is
+  // what the first screen paints: if the last startup said yes, the crown shows
+  // up right away, without the flicker of waiting for Firestore to answer.
   function activo(correo) {
     var cache = leeCache();
     if (!cache) return false;
@@ -145,8 +146,8 @@
     return cache.activo === true;
   }
 
-  // ¿Es la primera vez que esta persona se entera de que tiene la corona? Sirve
-  // para dar las gracias una sola vez y no en cada arranque.
+  // Is this the first time this person finds out they have the crown? It serves
+  // to say thanks only once and not on every startup.
   function esNuevo(correo) {
     var cache = leeCache();
     if (!cache || cache.activo !== true) return false;
@@ -161,8 +162,9 @@
     guardaCache(cache);
   }
 
-  // Al cerrar sesión se borra: la corona es de una cuenta, no del equipo. Si no
-  // se borrase, el siguiente que entrara en ese ordenador la heredaría.
+  // On sign-out it is erased: the crown belongs to an account, not the device.
+  // If it weren't erased, the next person to sign in on that computer would
+  // inherit it.
   function olvida() {
     var caja = almacen();
     if (!caja) return;
@@ -179,15 +181,15 @@
     }
   }
 
-  // La consulta de verdad. Devuelve siempre algo utilizable: si no se puede
-  // preguntar, lo último que se supo.
+  // The real query. It always returns something usable: if it can't be asked,
+  // the last thing that was known.
   function comprueba(opciones) {
     opciones = opciones || {};
     var correo = correoDeSesion();
 
     if (!correo) {
-      // Nadie con cuenta de Google delante. No se borra el recuerdo: puede que
-      // la sesión aún no haya terminado de restaurarse al arrancar.
+      // Nobody with a Google account in front. The memory isn't erased: the session
+      // may not have finished restoring at startup.
       return Promise.resolve(false);
     }
 
@@ -214,36 +216,35 @@
           correo: correo,
           activo: esta,
           comprobadoEn: Date.now(),
-          // Si alguien deja de estar en la lista y vuelve, que se le den las
-          // gracias otra vez. Al de siempre no se le repite en cada arranque.
+          // If someone stops being on the list and comes back, they should be thanked
+          // again. The regular isn't repeated to on every startup.
           avisado: esta && loSabido ? cache.avisado === true : false,
         });
         return esta;
       })
       .catch(function (err) {
-        // Sin línea, con un bloqueador de anuncios delante, o con Firestore
-        // devolviendo un no. Lo único que NO se hace aquí es apagar la corona:
-        // no se toca el recuerdo y se devuelve lo último que se supo.
+        // No connection, with an ad blocker in the way, or with Firestore returning
+        // a no. The one thing that is NOT done here is turning off the crown: the
+        // memory isn't touched and the last thing known is returned.
         console.warn('[Patrocinio] No se pudo consultar la lista:', err && err.code);
         return loSabido;
       });
   }
 
-  // ── Reclamar una donación hecha con otro correo ──
+  // ── Claiming a donation made with another email ──
   //
-  // En Ko-fi se paga con el correo de PayPal o de la tarjeta, que muy a menudo
-  // no es el de Google: un Hotmail de toda la vida, un Yahoo del instituto. Esa
-  // persona ha pagado y no ve nada, y no hay forma de que el programa lo
-  // adivine solo.
+  // On Ko-fi you pay with the PayPal or card email, which very often isn't the
+  // Google one: a longtime Hotmail, a Yahoo from high school. That person paid
+  // and sees nothing, and there is no way for the program to guess it by itself.
   //
-  // Aquí lo demuestra: dice con qué correo pagó y cuánto, y el servidor —que es
-  // el único que puede leer la lista entera— comprueba si eso existe y está sin
-  // reclamar. Ver `functions/reclamacion.js`, donde está la decisión y sus
-  // pruebas.
+  // Here they prove it: they say which email they paid with and how much, and
+  // the server —the only one that can read the whole list— checks whether that
+  // exists and is unclaimed. See `functions/reclamacion.js`, where the decision
+  // and its tests live.
   //
-  // Esta dirección no está escondida ni tiene por qué estarlo: la llama esta
-  // misma aplicación, que es de código abierto. Lo que la protege es que exige
-  // una sesión de Google firmada, que desde el navegador no se puede falsificar.
+  // This address isn't hidden and doesn't need to be: it is called by this very
+  // application, which is open source. What protects it is that it requires a
+  // signed Google session, which can't be forged from the browser.
   var URL_RECLAMO = 'https://us-central1-odinote-firebase.cloudfunctions.net/reclamarPatrocinio';
 
   function reclama(correo) {
@@ -253,12 +254,12 @@
       return Promise.resolve({ ok: false, motivo: 'sin-sesion' });
     }
 
-    // Los tiempos de cada tramo van al registro, y no es curiosidad: esta
-    // espera se ha sentido de veinte y treinta segundos, y con un solo número
-    // al final no hay forma de saber si se fue en renovar el identificador de
-    // Google, en el viaje, o en que la función estaba apagada y tuvo que
-    // encenderse. En el programa de escritorio la consola acaba en
-    // %APPDATA%\Odinote\odinote-debug.log, así que queda escrito.
+    // The timings of each leg go to the log, and it's not curiosity: this wait
+    // has felt like twenty or thirty seconds, and with a single number at the end
+    // there's no way to know whether it went on renewing Google's identifier, on
+    // the trip, or on the function being off and having to start up. In the
+    // desktop program the console ends up in %APPDATA%\Odinote\odinote-debug.log,
+    // so it gets written down.
     var t0 = Date.now();
     var tToken = t0;
 
@@ -288,9 +289,9 @@
         var fin = Date.now();
         console.log('[Patrocinio] Reclamación: identificador de Google ' + (tToken - t0) +
           ' ms, servidor ' + (fin - tToken) + ' ms, total ' + (fin - t0) + ' ms.');
-        // Si salió bien se tira el recuerdo entero. La siguiente consulta va a
-        // Firestore de verdad y encuentra la corona recién concedida, en vez de
-        // contestar con el "no" que había guardado hace un momento.
+        // If it went well, the whole cached entry is thrown away. The next query goes
+        // to Firestore for real and finds the crown that was just granted, instead of
+        // answering with the "no" that had been stored a moment ago.
         if (resultado.ok) olvida();
         return resultado;
       })

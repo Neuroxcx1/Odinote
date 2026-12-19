@@ -1,38 +1,38 @@
 // =====================================================
-// Odinote — capa táctil y detección de pantalla pequeña
+// Odinote — touch layer and small-screen detection
 //
-// Toda la interacción de la app (arrastrar nodos, tiradores de tamaño,
-// conectores, marquesina, sliders…) está construida sobre `mousedown` más
-// `window.mousemove` / `window.mouseup`. En un móvil esos eventos casi no
-// llegan: el navegador solo emite eventos de ratón "de compatibilidad" para
-// toques cortos, y los cancela en cuanto el dedo se mueve.
+// All of the app's interaction (dragging nodes, size handles, connectors,
+// marquee, sliders…) is built on `mousedown` plus `window.mousemove` /
+// `window.mouseup`. On a phone those events barely arrive: the browser only
+// emits "compatibility" mouse events for short taps, and cancels them as
+// soon as the finger moves.
 //
-// En vez de reescribir las ~40 interacciones una por una, aquí traducimos un
-// dedo a la secuencia de ratón equivalente. Los gestos que necesitan el estado
-// del lienzo (paneo con un dedo sobre el lienzo vacío y zoom de pellizco) se
-// resuelven en Canvas.jsx; este puente se aparta cuando los detecta.
+// Instead of rewriting the ~40 interactions one by one, here we translate a
+// finger into the equivalent mouse sequence. Gestures that need the canvas
+// state (one-finger panning over the empty canvas and pinch zoom) are
+// resolved in Canvas.jsx; this bridge steps aside when it detects them.
 // =====================================================
 
 (function () {
   'use strict';
 
   // ─────────────────────────────────────────────────────────────
-  // Detección: <html data-touch="1" data-mobile="1">
-  // El CSS cuelga de estos atributos; el JS de window.odiIsMobile().
+  // Detection: <html data-touch="1" data-mobile="1">
+  // The CSS hangs off these attributes; the JS off window.odiIsMobile().
   // ─────────────────────────────────────────────────────────────
-  const MOBILE_MAX_WIDTH = 860;   // móvil o ventana estrecha
-  const TOUCH_MAX_WIDTH = 1180;   // tablet: táctil pero con sitio de sobra
+  const MOBILE_MAX_WIDTH = 860;   // phone or narrow window
+  const TOUCH_MAX_WIDTH = 1180;   // tablet: touch but with plenty of room
 
-  // ¿El aparato puede producir toques?
+  // Can the device produce touches?
   //
-  // Antes esto era solo `(pointer: coarse)`, y esa consulta mira ÚNICAMENTE el
-  // puntero principal. Basta con que el navegador declare otra cosa —modo
-  // escritorio, un ratón o un lápiz emparejados— para que dé `false` en un
-  // teléfono, y entonces TODA esta capa se queda dormida: no hay puente
-  // táctil, ni touch-action, ni puntos de conexión al seleccionar. Los toques
-  // sueltos siguen funcionando porque los emula el navegador, pero arrastrar
-  // no, que es exactamente el fallo que salía solo en el móvil real.
-  // Preguntamos por capacidad, que es lo que de verdad importa aquí.
+  // This used to be just `(pointer: coarse)`, and that query looks ONLY at the
+  // primary pointer. It's enough for the browser to declare something else
+  // —desktop mode, a paired mouse or pen— for it to give `false` on a phone,
+  // and then this WHOLE layer goes to sleep: no touch bridge, no
+  // touch-action, no connection points on selection. Single taps keep working
+  // because the browser emulates them, but dragging doesn't, which is exactly
+  // the failure that only showed up on the real phone.
+  // We ask about capability, which is what really matters here.
   const mq = (q) => !!(window.matchMedia && window.matchMedia(q).matches);
   const isCoarse = () =>
     typeof window.ontouchstart !== 'undefined' ||
@@ -40,9 +40,9 @@
     mq('(any-pointer: coarse)') ||
     mq('(pointer: coarse)');
   const isNarrow = () => window.innerWidth <= MOBILE_MAX_WIDTH;
-  // Un portátil táctil de 1920px no debe pasar a la disposición de móvil solo
-  // por tener pantalla táctil: ahí la barra superior cabe de sobra. El puente
-  // táctil de más abajo sí se activa en cualquier dispositivo táctil.
+  // A 1920px touch laptop must not switch to the phone layout just for having
+  // a touch screen: the top bar fits there with room to spare. The touch
+  // bridge below does activate on any touch device.
   const isMobile = () => isNarrow() || (isCoarse() && window.innerWidth <= TOUCH_MAX_WIDTH);
 
   function applyEnvFlags() {
@@ -50,14 +50,14 @@
     html.setAttribute('data-touch', isCoarse() ? '1' : '0');
     html.setAttribute('data-mobile', isMobile() ? '1' : '0');
     html.setAttribute('data-orient', window.innerHeight >= window.innerWidth ? 'portrait' : 'landscape');
-    // 100vh en móvil incluye la barra de URL, que aparece y desaparece: usamos
-    // la altura real para que el lienzo no quede cortado por debajo.
+    // 100vh on mobile includes the URL bar, which appears and disappears: we use
+    // the real height so the canvas isn't cut off at the bottom.
     html.style.setProperty('--app-h', window.innerHeight + 'px');
-    // Lo que tapa el teclado por abajo. En el iPhone la ventana no encoge al
-    // abrirlo (la vista visible sí); en Android depende del navegador. La
-    // barra del nodo se pone encima (styles.css, --teclado): el formato queda
-    // pegado al teclado, como en Notas. Por debajo de 80 px es la barra de la
-    // dirección que aparece y desaparece, no el teclado.
+    // What the keyboard covers at the bottom. On iPhone the window doesn't shrink
+    // when it opens (the visual viewport does); on Android it depends on the
+    // browser. The node bar goes on top (styles.css, --teclado): the formatting
+    // stays attached to the keyboard, as in Notes. Below 80 px it's the address
+    // bar appearing and disappearing, not the keyboard.
     const vv = window.visualViewport;
     const teclado = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
     html.style.setProperty('--teclado', (teclado > 80 ? teclado : 0) + 'px');
@@ -66,8 +66,8 @@
   applyEnvFlags();
   window.addEventListener('resize', applyEnvFlags);
   window.addEventListener('orientationchange', () => setTimeout(applyEnvFlags, 150));
-  // En móvil el evento resize no siempre llega al mostrar/ocultar la barra de
-  // URL o el teclado; visualViewport sí, y un ResizeObserver cubre el resto.
+  // On mobile the resize event doesn't always arrive when the URL bar or the
+  // keyboard is shown/hidden; visualViewport does, and a ResizeObserver covers the rest.
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', applyEnvFlags);
     window.visualViewport.addEventListener('scroll', applyEnvFlags);
@@ -80,43 +80,43 @@
     if (mq.addEventListener) mq.addEventListener('change', applyEnvFlags);
   }
 
-  // ── Al volver a la aplicación desde otra ──
+  // ── When returning to the app from another one ──
   //
-  // Dentro de un APK esto pasa constantemente: sales a WhatsApp, vuelves, y la
-  // interfaz aparece descolocada —la barra de búsqueda en su sitio de antes—
-  // hasta que tocas la pantalla y algo la obliga a recolocarse.
+  // Inside an APK this happens constantly: you go to WhatsApp, come back, and
+  // the interface shows up misplaced —the search bar where it used to be—
+  // until you touch the screen and something forces it to reposition.
   //
-  // El motivo es que mientras la aplicación está en segundo plano Android puede
-  // cambiarle el tamaño a la ventana (la barra de estado, la de navegación, un
-  // teclado que se quedó abierto) y al volver no siempre llega un `resize`: la
-  // página se despierta creyendo que mide lo que medía al salir.
+  // The reason is that while the app is in the background Android may resize
+  // the window (the status bar, the navigation bar, a keyboard left open) and
+  // on return a `resize` doesn't always arrive: the page wakes up believing it
+  // measures what it did when it left.
   //
-  // Así que al volver se vuelven a mirar las medidas. El `resize` de mentira es
-  // para los trozos de la aplicación que se apuntaron al evento en vez de a
-  // estas banderas, y el doble aviso —al momento y medio segundo después— es
-  // porque el teléfono tarda un poco en dar las medidas definitivas: preguntar
-  // solo al instante devuelve las de antes.
-  // ── El lienzo no puede desplazarse por dentro. Nunca. ──
+  // So on return the measurements are looked at again. The fake `resize` is
+  // for the parts of the app that subscribed to the event instead of to these
+  // flags, and the double notice —right away and half a second later— is
+  // because the phone takes a moment to give the final measurements: asking
+  // only immediately returns the old ones.
+  // ── The canvas must never scroll internally. Never. ──
   //
-  // `.canvas-wrap` lleva `overflow: hidden`, y eso hace creer que no se puede
-  // desplazar. No es verdad: el navegador lo desplaza POR SU CUENTA cuando algo
-  // de dentro recibe el foco, para "traerlo a la vista". Y no lo devuelve jamás.
+  // `.canvas-wrap` has `overflow: hidden`, which makes you think it can't
+  // scroll. It isn't true: the browser scrolls it ON ITS OWN when something
+  // inside receives focus, to "bring it into view". And it never puts it back.
   //
-  // Como todo lo que va colocado dentro se mueve con él, la barra de búsqueda y
-  // la paleta de colores se salían de la pantalla por la izquierda, mientras el
-  // raíl de nodos —que va fixed— se quedaba tan tranquilo en su sitio. Eso es lo
-  // que se veía como "la interfaz descolocada", y explica que se arreglara sola
-  // al tocar la pantalla: cualquier cosa que devolviera el foco la recolocaba.
+  // Since everything positioned inside moves with it, the search bar and the
+  // color palette went off the screen to the left, while the node rail —which
+  // is fixed— stayed calmly in place. That is what looked like "the interface
+  // misplaced", and it explains why it fixed itself on touching the screen:
+  // anything that gave focus back repositioned it.
   //
-  // Medido en el teléfono con la aplicación abierta: scrollLeft = 137px y la
-  // barra de búsqueda en x = -129. Poniéndolo a cero, vuelve a x = 8.
+  // Measured on the phone with the app open: scrollLeft = 137px and the search
+  // bar at x = -129. Setting it to zero, it returns to x = 8.
   //
-  // El lienzo ya se mueve con lo suyo (una transformación), así que aquí un
-  // desplazamiento del navegador no es nunca legítimo: se deshace y punto.
-  // De raíz esto lo arregla `overflow: clip` en la hoja de estilos, que impide
-  // que el contenedor se pueda desplazar siquiera. Aquí solo queda el remate
-  // para los WebView viejos que no entienden `clip`, y para el caso de volver a
-  // la aplicación con el lienzo ya torcido de antes.
+  // The canvas already moves with its own thing (a transform), so a browser
+  // scroll here is never legitimate: it is undone, period. At the root this is
+  // fixed by `overflow: clip` in the stylesheet, which stops the container
+  // from being scrollable at all. Here only the finishing touch remains for
+  // old WebViews that don't understand `clip`, and for the case of returning to
+  // the app with the canvas already crooked from before.
   const enderezaLienzo = () => {
     document.querySelectorAll('.canvas-wrap').forEach((t) => {
       if (t.scrollLeft) t.scrollLeft = 0;
@@ -137,17 +137,17 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) alVolver(); });
   window.addEventListener('pageshow', alVolver);
   window.addEventListener('focus', alVolver);
-  // Capacitor avisa con los suyos propios, que llegan antes que visibilitychange
-  // cuando la aplicación se restaura desde la lista de recientes.
+  // Capacitor notifies with its own events, which arrive before visibilitychange
+  // when the app is restored from the recents list.
   document.addEventListener('resume', alVolver);
   document.addEventListener('deviceready', alVolver);
 
   window.odiIsMobile = isMobile;
   window.odiIsTouch = isCoarse;
 
-  // Capacidad no es lo mismo que uso: un portátil táctil con ratón puede hacer
-  // las dos cosas. Para decidir cosas como "el doble toque NO entra a editar"
-  // hace falta saber con qué se acaba de interactuar, no qué admite el aparato.
+  // Capability is not the same as use: a touch laptop with a mouse can do
+  // both. To decide things like "double tap does NOT enter editing" you need
+  // to know what was just interacted with, not what the device supports.
   window.odiLastInputWasTouch = false;
   document.addEventListener('touchstart', () => { window.odiLastInputWasTouch = true; }, { capture: true, passive: true });
   document.addEventListener('mousedown', (e) => {
@@ -155,13 +155,13 @@
   }, true);
 
   // ─────────────────────────────────────────────────────────────
-  // Candado del zoom del navegador mientras se escribe
+  // Browser zoom lock while typing
   //
-  // Aunque los campos ya no bajen de 16px, el navegador puede seguir
-  // ampliando la página al enfocar algo pequeño (por ejemplo el texto de un
-  // nodo con el lienzo alejado). Ese zoom no lo controla la app y deja al
-  // usuario atrapado. Mientras hay un campo enfocado prohibimos ampliar; al
-  // salir lo permitimos otra vez, para que nunca se quede encerrado.
+  // Even though fields no longer go below 16px, the browser may still zoom
+  // the page when focusing something small (for example a node's text with
+  // the canvas zoomed out). The app doesn't control that zoom and it leaves
+  // the user trapped. While a field is focused we forbid zooming in; on
+  // leaving we allow it again, so it never stays locked.
   // ─────────────────────────────────────────────────────────────
   const VIEWPORT_FREE = 'width=device-width, initial-scale=1.0, viewport-fit=cover';
   const VIEWPORT_LOCKED = VIEWPORT_FREE + ', maximum-scale=1.0';
@@ -183,26 +183,26 @@
   }, true);
   document.addEventListener('focusout', () => {
     if (!isCoarse()) return;
-    // Un respiro: al saltar de un campo a otro no queremos soltar y volver a
-    // echar el candado en el mismo parpadeo.
+    // A breather: when jumping from one field to another we don't want to
+    // release and re-lock in the same blink.
     setTimeout(() => {
       if (!isEditable(document.activeElement)) setViewport(VIEWPORT_FREE);
     }, 80);
   }, true);
 
   // ─────────────────────────────────────────────────────────────
-  // Diagnóstico remoto (SOLO en el servidor de pruebas de la red local)
+  // Remote diagnostics (ONLY on the local-network test server)
   //
-  // Un móvil no tiene devtools a mano, así que un fallo que solo pasa ahí es
-  // imposible de describir más allá de "no funciona". Cuando la página se
-  // sirve desde dev-server.js, le va mandando lo que ocurre —errores de JS y
-  // el resumen de cada gesto— y aparece en la consola del PC. Servido desde
-  // GitHub Pages este bloque no se activa: no manda nada a ninguna parte.
+  // A phone has no devtools at hand, so a failure that only happens there is
+  // impossible to describe beyond "it doesn't work". When the page is served
+  // from dev-server.js, it keeps sending what happens —JS errors and a
+  // summary of each gesture— and it shows up in the PC console. Served from
+  // GitHub Pages this block isn't activated: it sends nothing anywhere.
   // ─────────────────────────────────────────────────────────────
-  // Solo el puerto de dev-server.js. Ojo: la app de escritorio también se
-  // sirve desde 127.0.0.1 (main.js usa el puerto 38471), así que comprobar
-  // "es una IP local" activaría esto DENTRO del ejecutable, mandando peticiones
-  // a un buzón que allí no existe. El puerto lo deja fuera sin lugar a dudas.
+  // Only dev-server.js's port. Careful: the desktop app is also served from
+  // 127.0.0.1 (main.js uses port 38471), so checking "is a local IP" would
+  // activate this INSIDE the executable, sending requests to a mailbox that
+  // doesn't exist there. The port rules it out unambiguously.
   const isLocalDev = location.port === '4173' || /[?&]odidebug=1\b/.test(location.search);
 
   const logQueue = [];
@@ -247,13 +247,13 @@
   }
 
   // ─────────────────────────────────────────────────────────────
-  // Aviso de página ampliada
+  // Zoomed-page notice
   //
-  // Si el navegador ya arrastra un zoom guardado del sitio (Brave y Chrome lo
-  // recuerdan por dominio, y borrar cookies NO lo borra), la interfaz se ve
-  // gigante y parece que la app está rota. Arreglar la causa no deshace ese
-  // zoom ya guardado, así que hay que decírselo al usuario: es lo único que
-  // puede quitarlo él.
+  // If the browser already carries a saved zoom for the site (Brave and
+  // Chrome remember it per domain, and clearing cookies does NOT clear it),
+  // the interface looks giant and the app seems broken. Fixing the cause
+  // doesn't undo that already-saved zoom, so the user has to be told: it's
+  // the only thing that can remove it.
   // ─────────────────────────────────────────────────────────────
   function pageZoomFactor() {
     try {
@@ -266,10 +266,10 @@
   let zoomNoticeShown = false;
   function checkPageZoom() {
     if (zoomNoticeShown || !isCoarse()) return;
-    // Solo en vertical: en horizontal screen.width sigue dando el lado corto
-    // en bastantes móviles y saldría un falso positivo.
+    // Portrait only: in landscape screen.width still gives the short side
+    // on quite a few phones and it would be a false positive.
     if (window.innerHeight < window.innerWidth) return;
-    // Un móvil al 100% nunca baja de ~320px de ancho lógico.
+    // A phone at 100% never goes below ~320px of logical width.
     if (!(pageZoomFactor() > 1.35 && window.innerWidth < 320)) return;
 
     zoomNoticeShown = true;
@@ -285,7 +285,7 @@
     const text = document.createElement('div');
     text.style.flex = '1';
     const ampliada = Math.round(pageZoomFactor() * 100);
-    // window.t puede no estar aún si esto sale nada más cargar (data.js va después).
+    // window.t may not exist yet if this runs right at load (data.js comes later).
     text.textContent = window.t
       ? window.t(`Tu navegador tiene esta página ampliada (${ampliada}%), por eso se ve todo gigante. Ponla al 100% en el menú ⋮ del navegador → Zoom.`, `Your browser has this page zoomed in (${ampliada}%), which is why everything looks huge. Set it back to 100% from the browser ⋮ menu → Zoom.`)
       : (es ? `Tu navegador tiene esta página ampliada (${ampliada}%), por eso se ve todo gigante. Ponla al 100% en el menú ⋮ del navegador → Zoom.` : `Your browser has this page zoomed in (${ampliada}%), which is why everything looks huge. Set it back to 100% from the browser ⋮ menu → Zoom.`);
@@ -305,32 +305,32 @@
   }
 
   // ─────────────────────────────────────────────────────────────
-  // Puente táctil → ratón
+  // Touch → mouse bridge
   // ─────────────────────────────────────────────────────────────
 
-  // Controles que el navegador debe manejar él mismo: si les bloqueamos el
-  // toque no reciben el foco, no sale el teclado y no se puede colocar el
-  // cursor dentro de un texto en edición.
-  // La capa de dibujo se maneja sola con eventos de puntero (que sí traen la
-  // presión del lápiz). Si el puente la tocara, cada trazo se convertiría en
-  // un arrastre de nodo.
+  // Controls the browser must handle itself: if we block their touch they
+  // don't get focus, the keyboard doesn't appear and you can't place the
+  // cursor inside text being edited.
+  // The drawing layer handles itself with pointer events (which do carry pen
+  // pressure). If the bridge touched it, every stroke would become a node drag.
   const NATIVE_SELECTOR =
     'input, textarea, select, option, [contenteditable="true"], [contenteditable=""], ' +
     'audio, video, iframe, .draw-layer, [data-native-touch]';
 
-  const MOVE_THRESHOLD = 5;    // px antes de considerar que es un arrastre
+  const MOVE_THRESHOLD = 5;    // px before considering it a drag
   const LONG_PRESS_MS = 520;   // mantener pulsado = clic derecho
   const DOUBLE_TAP_MS = 380;
   const DOUBLE_TAP_DIST = 28;
 
-  let drag = null;             // gesto de un dedo en curso
-  let lastTap = null;          // { x, y, time } para detectar el doble toque
+  let drag = null;             // one-finger gesture in progress
+  let lastTap = null;          // { x, y, time } to detect the double tap
   let longPressTimer = null;
 
-  // Diagnóstico del último gesto. Desde un móvil no hay consola, y sin esto la
-  // única información disponible es "no funciona": no se puede saber si el
-  // toque llegó, si el puente lo tomó o lo dejó pasar, ni si el navegador
-  // permitió cancelarlo. Se ve tocando la etiqueta de versión en Ajustes.
+  // Diagnostics of the last gesture. On a phone there is no console, and without
+  // this the only information available is "it doesn't work": you can't tell
+  // whether the touch arrived, whether the bridge took it or let it through, or
+  // whether the browser allowed it to be canceled. Visible by tapping the
+  // version label in Settings.
   window.odiTouchDiag = 'aún no se ha tocado nada';
   let diag = null;
   const shortName = (el) => {
@@ -338,18 +338,19 @@
     const c = (el.className && el.className.toString ? el.className.toString() : '').trim().split(/\s+/)[0];
     return el.tagName.toLowerCase() + (c ? '.' + c : '');
   };
-  // El mismo diagnóstico, pero A LA VISTA en la pantalla del teléfono.
+  // The same diagnostics, but IN VIEW on the phone's screen.
   //
-  // Estaba escondido detrás de tocar la etiqueta de versión en Ajustes, y por
-  // eso nunca se leía: cuando algo no funciona con el dedo, lo último que se
-  // hace es irse a Ajustes a buscar un texto. Ahora, con ?odidebug=1 en la
-  // dirección, sale una franja abajo con lo que pasó en el último gesto, que
-  // se puede leer o fotografiar sin salir de donde está el fallo.
+  // It was hidden behind tapping the version label in Settings, and so it was
+  // never read: when something doesn't work with the finger, the last thing
+  // anyone does is go to Settings looking for a piece of text. Now, with
+  // ?odidebug=1 in the address, a strip appears at the bottom with what
+  // happened in the last gesture, which can be read or photographed without
+  // leaving where the failure is.
   //
-  // Va aparte de `?odidebug=1`, con su propio `?odidebug=2`: el registro
-  // remoto conviene tenerlo siempre a mano mientras se prueba en el móvil,
-  // pero una franja negra tapando el borde de abajo estorba en cuanto lo que
-  // se está probando ya no es el táctil.
+  // It is separate from `?odidebug=1`, with its own `?odidebug=2`: the remote
+  // log is handy to have always on while testing on the phone, but a black
+  // strip covering the bottom edge gets in the way once what is being tested
+  // is no longer touch.
   const verCinta = /[?&]odidebug=2\b/.test(location.search);
 
   let cinta = null;
@@ -361,7 +362,7 @@
         'position:fixed', 'left:4px', 'right:4px', 'bottom:4px', 'z-index:999999',
         'background:rgba(20,18,20,.92)', 'color:#EDEBED', 'padding:6px 8px',
         'border-radius:8px', 'font:600 10px/1.35 ui-monospace,monospace',
-        'pointer-events:none',   // jamás debe estorbar al gesto que mide
+        'pointer-events:none',   // it must never get in the way of the gesture it measures
         'white-space:pre-wrap', 'word-break:break-word',
       ].join(';');
       (document.body || document.documentElement).appendChild(cinta);
@@ -382,16 +383,16 @@
   };
 
   function closestEl(el, selector) {
-    // SVGElement soporta closest en navegadores modernos, pero curamos el caso
-    // de nodos de texto y de elementos ya desconectados del documento.
+    // SVGElement supports closest in modern browsers, but we handle the case of
+    // text nodes and elements already detached from the document.
     let node = el;
     while (node && node.nodeType !== 1) node = node.parentNode;
     if (!node || !node.closest) return null;
     try { return node.closest(selector); } catch (e) { return null; }
   }
 
-  // ¿El dedo cayó sobre una zona que ya tiene scroll propio y contenido de
-  // sobra? Entonces el usuario quiere desplazarla, no arrastrar el nodo.
+  // Did the finger land on an area that already has its own scroll and plenty
+  // of content? Then the user wants to scroll it, not drag the node.
   function scrollableAncestor(el) {
     let node = el;
     while (node && node !== document.body && node.nodeType === 1) {
@@ -405,8 +406,8 @@
     return null;
   }
 
-  // El lienzo vacío lo gobierna Canvas.jsx (un dedo = paneo). Con una
-  // herramienta activa sí lo puenteamos, porque ahí arrastrar crea el nodo.
+  // The empty canvas is governed by Canvas.jsx (one finger = pan). With an
+  // active tool we do bridge it, because there dragging creates the node.
   function isBareCanvasSurface(el) {
     const wrap = closestEl(el, '.canvas-wrap');
     if (!wrap) return false;
@@ -425,9 +426,9 @@
     return false;
   }
 
-  // Tras un toque "diferido" emitimos nosotros la secuencia de ratón. Si el
-  // navegador emite además la suya de compatibilidad, el botón se pulsaría dos
-  // veces: nos la comemos durante un momento.
+  // After a "deferred" tap we emit the mouse sequence ourselves. If the browser
+  // also emits its own compatibility one, the button would be pressed twice:
+  // we swallow it for a moment.
   function swallowCompatMouse() {
     const stop = (ev) => {
       if (ev.odiSynthetic) return;
@@ -455,28 +456,27 @@
     });
     ev.odiSynthetic = true;
 
-    // ── Si el elemento de donde salió el dedo ya no existe ──
+    // ── If the element the finger started on no longer exists ──
     //
-    // Un evento lanzado sobre un elemento que React ya ha quitado de la página
-    // no sube a ninguna parte: no llega al documento ni a window. Y quien
-    // estuviera esperando el "soltar" allí arriba se queda esperando para
-    // siempre.
+    // An event fired on an element that React has already removed from the page
+    // doesn't bubble anywhere: it reaches neither the document nor window. And
+    // whoever was waiting for the "release" up there waits forever.
     //
-    // Así se quedaba trabado el lienzo al arrastrar una herramienta: al empezar
-    // el arrastre se cierra el menú del que la sacaste, con lo que el botón
-    // desaparece; al levantar el dedo, el mouseup se lanzaba sobre ese botón
-    // fantasma y no lo oía nadie. El resultado: la herramienta armada para
-    // siempre, el fantasma pegado al dedo y el lienzo sin responder.
+    // That is how the canvas got stuck when dragging a tool: when the drag
+    // starts, the menu you pulled it from closes, so the button disappears; when
+    // you lift the finger, the mouseup was fired on that ghost button and nobody
+    // heard it. The result: the tool armed forever, the ghost stuck to the
+    // finger and the canvas unresponsive.
     //
-    // Con el ratón esto no pasa nunca, porque el navegador reparte sus eventos
-    // a lo que hay debajo del cursor en ese momento. Aquí se hace lo mismo.
+    // With a mouse this never happens, because the browser delivers its events
+    // to whatever is under the cursor at that moment. Here we do the same.
     let destino = target;
     if (destino && destino.isConnected === false) destino = targetUnder(touch) || document;
     destino.dispatchEvent(ev);
     return ev;
   }
 
-  // Elemento que hay bajo el dedo ahora mismo (puede no ser el del touchstart).
+  // Element under the finger right now (may not be the touchstart's).
   function targetUnder(touch) {
     return document.elementFromPoint(touch.clientX, touch.clientY);
   }
@@ -492,13 +492,13 @@
     if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
   }
 
-  // Suelta el gesto sin producir clic (lo usamos cuando entra un segundo dedo
-  // o cuando el pulsado largo ya abrió el menú contextual).
+  // Releases the gesture without producing a click (used when a second finger
+  // comes in or when the long press already opened the context menu).
   function abortDrag() {
     clearLongPress();
     if (!drag) return;
-    // Si era diferido nunca llegamos a emitir el mousedown, así que tampoco
-    // hay que cerrar nada.
+    // If it was deferred we never emitted the mousedown, so there is nothing
+    // to close either.
     if (!drag.deferred) fireMouse('mouseup', drag.last, drag.target);
     drag = null;
   }
@@ -506,12 +506,12 @@
   document.addEventListener('touchstart', (e) => {
     if (!isCoarse()) return;
 
-    // Segundo dedo: es un pellizco, que resuelve Canvas.jsx.
+    // Second finger: it's a pinch, which Canvas.jsx resolves.
     if (e.touches.length > 1) {
-      // Red de seguridad del candado de arriba: si el foco se perdió de una
-      // forma que no disparó focusout (el nodo se desmontó, el navegador cerró
-      // el teclado…), el candado se quedaría echado y el usuario otra vez sin
-      // poder alejarse. Dos dedos significa "quiero hacer zoom": se suelta.
+      // Safety net for the lock above: if focus was lost in a way that didn't
+      // fire focusout (the node was unmounted, the browser closed the
+      // keyboard…), the lock would stay on and the user again unable to zoom
+      // out. Two fingers means "I want to zoom": it is released.
       setViewport(VIEWPORT_FREE);
       abortDrag();
       return;
@@ -537,11 +537,10 @@
     const inCanvas = !!closestEl(target, '.canvas-wrap');
     const scroller = scrollableAncestor(target);
 
-    // Zona con scroll propio FUERA del lienzo (el raíl de herramientas, la
-    // lista de proyectos, un modal…): el gesto todavía puede ser un
-    // desplazamiento, así que no bloqueamos nada y esperamos a ver. Si el dedo
-    // no se mueve, al levantarlo lo convertimos en clic; si se mueve, era un
-    // scroll y nos apartamos.
+    // Area with its own scroll OUTSIDE the canvas (the tool rail, the project
+    // list, a modal…): the gesture can still be a scroll, so we block nothing
+    // and wait and see. If the finger doesn't move, on lifting we turn it into
+    // a click; if it moves, it was a scroll and we step aside.
     const deferred = !inCanvas && !!scroller;
 
     drag = {
@@ -553,13 +552,13 @@
       moved: false,
       last: t,
       deferred,
-      // Dentro del lienzo el desplazamiento nativo está apagado
-      // (touch-action: none), así que si hay una zona con scroll —una nota
-      // larga, por ejemplo— la desplazamos nosotros: dedo en vertical =
-      // desplazar su contenido, en horizontal = arrastrar el nodo.
+      // Inside the canvas native scrolling is off
+      // (touch-action: none), so if there is an area with scroll —a long
+      // note, for example— we scroll it ourselves: vertical finger =
+      // scroll its content, horizontal = drag the node.
       scroller: inCanvas ? scroller : null,
-      // El de fuera se guarda aparte: hace falta para saber si al raíl le
-      // queda cuerda hacia donde va el dedo antes de dar el gesto por scroll.
+      // The outer one is kept separately: needed to know whether the rail still has
+      // room in the direction the finger is going before treating the gesture as a scroll.
       scrollerFuera: inCanvas ? null : scroller,
       axisDecided: false,
       scrolling: false,
@@ -567,20 +566,20 @@
 
     if (deferred) return;
 
-    // Bloquea los eventos de ratón de compatibilidad y el scroll/zoom nativo.
-    // Sin esto cada gesto se ejecutaría dos veces (el nuestro y el del
-    // navegador) y el lienzo se movería solo.
+    // Blocks the compatibility mouse events and native scroll/zoom.
+    // Without this every gesture would run twice (ours and the browser's)
+    // and the canvas would move on its own.
     if (e.cancelable) e.preventDefault();
 
     fireMouse('mousedown', t, target, 1);
 
-    // Pulsado largo = clic derecho. SOLO fuera de un nodo: al arrastrar con el
-    // dedo es normal apoyarlo un instante antes de moverlo, y si ese instante
-    // pasaba de medio segundo el temporizador cerraba el arrastre y el nodo ya
-    // no se movía — "no puedo arrastrar" sin más pista. En un nodo no hace
-    // falta: su barra ya tiene color, editar, duplicar y eliminar. El lienzo
-    // vacío lo lleva Canvas.jsx (allí, mantener pulsado es el recuadro de
-    // selección) y no se toca.
+    // Long press = right click. ONLY outside a node: when dragging with a finger
+    // it's normal to rest it for a moment before moving, and if that moment
+    // went past half a second the timer canceled the drag and the node no
+    // longer moved — "I can't drag" with no further clue. On a node it isn't
+    // needed: its bar already has color, edit, duplicate and delete. The empty
+    // canvas is handled by Canvas.jsx (there, holding is the selection
+    // rectangle) and is left alone.
     const wrap = closestEl(target, '.canvas-wrap');
     const toolActive = wrap && (wrap.classList.contains('placing') || wrap.classList.contains('linking'));
     const onItem = !!closestEl(target, '.item, .col-child-wrap');
@@ -616,24 +615,24 @@
       }
     }
 
-    // ── Zona con scroll fuera del lienzo: ¿desplazarla o sacar algo de ella? ──
+    // ── Area with scroll outside the canvas: scroll it or pull something out of it? ──
     //
-    // Aquí estaba el fallo de "no puedo arrastrar en el móvil", y no era en los
-    // nodos: era en el RAÍL DE HERRAMIENTAS. El raíl es una columna con scroll
-    // propio, así que todo gesto que empezara sobre él se marcaba como
-    // "esperemos, quizá quiere desplazarlo", y en cuanto el dedo se movía un
-    // pelo el puente se apartaba del todo — sin haber disparado nunca el
-    // `mousedown`. Los toques sueltos sí llegaban (por eso los botones del raíl
-    // respondían), pero sacar una herramienta hacia el lienzo para crear un
-    // nodo era literalmente imposible con el dedo.
+    // Here was the "I can't drag on the phone" failure, and it wasn't in the
+    // nodes: it was in the TOOL RAIL. The rail is a column with its own scroll,
+    // so every gesture that started on it was marked as "let's wait, maybe they
+    // want to scroll it", and as soon as the finger moved a hair the bridge
+    // stepped aside completely — without ever having fired the `mousedown`.
+    // Single taps did arrive (that's why the rail buttons responded), but
+    // pulling a tool onto the canvas to create a node was literally impossible
+    // with the finger.
     //
-    // El diagnóstico lo cantaba: «sobre div.tool-icon | puente SÍ | movs 1 |
-    // en curso» — un movimiento, y a partir de ahí nada más.
+    // The diagnostics gave it away: «sobre div.tool-icon | puente SÍ | movs 1 |
+    // en curso» — one movement, and nothing more from there.
     //
-    // Ahora se decide por el eje, igual que ya se hacía dentro del lienzo:
-    // hacia arriba o abajo se desplaza el raíl; hacia el lienzo se saca la
-    // herramienta. Y el `mousedown` se dispara en ese momento, en el punto
-    // donde empezó el dedo, para que el arrastre nazca de donde debe.
+    // Now it is decided by axis, just as was already done inside the canvas:
+    // up or down scrolls the rail; toward the canvas pulls the tool out. And
+    // the `mousedown` is fired at that moment, at the point where the finger
+    // started, so the drag is born where it should.
     if (drag.deferred) {
       if (!drag.moved) return;
       if (!drag.axisDecided) {
@@ -642,13 +641,12 @@
         const dy = Math.abs(t.clientY - drag.startY);
         const el = drag.scrollerFuera;
 
-        // Hay que mirar POR QUÉ EJE se desplaza esa zona, no dar por hecho que
-        // es vertical. El raíl de herramientas es una columna y se desplaza
-        // hacia arriba y abajo; la barra del nodo que se está editando es una
-        // fila y se desplaza a los lados. Mirando solo el eje vertical, un
-        // dedo yendo a la derecha sobre esa barra se tomaba por "sacar algo de
-        // aquí" y se le bloqueaba el desplazamiento: no había forma de llegar
-        // a las opciones que quedaban fuera de la pantalla.
+        // We have to look at WHICH AXIS that area scrolls on, not assume it's
+        // vertical. The tool rail is a column and scrolls up and down; the bar
+        // of the node being edited is a row and scrolls sideways. Looking only
+        // at the vertical axis, a finger going right over that bar was taken as
+        // "pulling something out of here" and its scrolling was blocked: there was
+        // no way to reach the options that were off the screen.
         const puedeY = !!el && el.scrollHeight - el.clientHeight > 4;
         const puedeX = !!el && el.scrollWidth - el.clientWidth > 4;
         const vertical = dy > dx * 1.6;
@@ -661,8 +659,8 @@
           ? el.scrollLeft < el.scrollWidth - el.clientWidth - 1
           : el.scrollLeft > 1;
 
-        // Va por el eje en el que esa zona se desplaza, y aún le queda sitio
-        // hacia ese lado: es un desplazamiento, nos apartamos.
+        // It goes along the axis that area scrolls on, and it still has room
+        // in that direction: it's a scroll, we step aside.
         const esScroll = (vertical && puedeY && cuerdaY()) ||
                          (horizontal && puedeX && cuerdaX());
         if (esScroll) {
@@ -670,7 +668,7 @@
           drag = null;
           return;
         }
-        // No lo era: empieza el arrastre de verdad, desde el punto de origen.
+        // It wasn't: the real drag starts, from the origin point.
         drag.deferred = false;
         swallowCompatMouse();
         fireMouse('mousedown', {
@@ -681,23 +679,22 @@
       }
     }
 
-    // Nota larga (u otra zona con scroll) dentro del lienzo: en cuanto se sabe
-    // hacia dónde va el dedo, o se desplaza su contenido o se arrastra el nodo.
+    // Long note (or another area with scroll) inside the canvas: as soon as it's
+    // known where the finger is going, either its content scrolls or the node is dragged.
     if (drag.scroller && !drag.axisDecided && drag.moved) {
       drag.axisDecided = true;
       const dx = Math.abs(t.clientX - drag.startX);
       const dy = Math.abs(t.clientY - drag.startY);
-      // Claramente vertical, no "un poco más vertical que horizontal": si no,
-      // cualquier arrastre en diagonal se interpretaba como desplazamiento y
-      // el nodo se quedaba clavado. Y solo si de verdad queda contenido hacia
-      // ese lado.
+      // Clearly vertical, not "a bit more vertical than horizontal": otherwise
+      // any diagonal drag was interpreted as scrolling and the node stayed
+      // stuck. And only if there really is content left in that direction.
       const el = drag.scroller;
       const room = (t.clientY < drag.startY)
         ? el.scrollTop < el.scrollHeight - el.clientHeight - 1
         : el.scrollTop > 1;
       drag.scrolling = dy > dx * 1.6 && room;
-      // Si es un desplazamiento, cerramos el arrastre de nodo ya iniciado
-      // (no llegó a moverse, así que no deja rastro).
+      // If it is a scroll, we close the node drag already started
+      // (it never moved, so it leaves no trace).
       if (drag.scrolling) fireMouse('mouseup', t, drag.target);
     }
     if (drag.scrolling) {
@@ -709,11 +706,11 @@
     drag.lastY = t.clientY;
 
     if (e.cancelable) e.preventDefault();
-    // Un ratón de verdad emite mousemove sobre el elemento que hay DEBAJO del
-    // cursor en cada instante, no sobre el que se pulsó. Todo lo que detecta un
-    // destino soltando encima (una flecha que busca nodo, una tarjeta que cae
-    // en una columna) mira ese destino: si le mandamos siempre el nodo de
-    // origen, nunca encuentra nada.
+    // A real mouse emits mousemove on the element UNDER the cursor at every
+    // instant, not on the one that was pressed. Everything that detects a drop
+    // target (an arrow looking for a node, a card falling into a column) looks
+    // at that target: if we always sent it the origin node, it would never
+    // find anything.
     fireMouse('mousemove', t, targetUnder(t) || drag.target);
   }, { capture: true, passive: false });
 
@@ -733,27 +730,27 @@
       remoteLog('gesto', window.odiTouchDiag + ' | foco=' + shortName(document.activeElement));
     }
 
-    // Fue un desplazamiento del contenido de un nodo: el mouseup ya se emitió
-    // al decidir el eje, y no hay ni clic ni doble toque que valgan.
+    // It was a scroll of a node's content: the mouseup was already emitted when
+    // the axis was decided, and no click or double tap applies.
     if (scrolling) { lastTap = null; return; }
 
     if (deferred) {
       if (moved) { lastTap = null; return; }
-      // Toque limpio dentro de una zona con scroll: ahora sí sabemos que no
-      // era un desplazamiento, así que lo emitimos entero de golpe.
+      // Clean tap inside an area with scroll: now we do know it wasn't a
+      // scroll, so we emit it all at once.
       if (e.cancelable) e.preventDefault();
       swallowCompatMouse();
       fireMouse('mousedown', t, target, 1);
       fireMouse('mouseup', t, target);
     } else {
-      // Igual que en mousemove: al soltar, el evento debe salir del elemento
-      // que hay bajo el dedo, que es el destino del arrastre.
+      // Same as in mousemove: on release, the event must come from the element
+      // under the finger, which is the drag's target.
       fireMouse('mouseup', t, (moved && targetUnder(t)) || target);
       if (moved) { lastTap = null; return; }
     }
 
-    // Fue un toque limpio. Como bloqueamos los eventos de compatibilidad, el
-    // navegador no va a emitir el click: lo emitimos nosotros.
+    // It was a clean tap. Since we block the compatibility events, the browser
+    // won't emit the click: we emit it ourselves.
     fireMouse('click', t, target, 1);
 
     const now = Date.now();
@@ -761,8 +758,8 @@
         now - lastTap.time < DOUBLE_TAP_MS &&
         Math.abs(t.clientX - lastTap.x) < DOUBLE_TAP_DIST &&
         Math.abs(t.clientY - lastTap.y) < DOUBLE_TAP_DIST) {
-      // Doble toque = doble clic: es como se entra a editar una nota o se abre
-      // un tablero anidado.
+      // Double tap = double click: it's how you enter editing a note or open a
+      // nested board.
       fireMouse('dblclick', t, target, 2);
       lastTap = null;
     } else {
@@ -771,11 +768,11 @@
   }
 
   document.addEventListener('touchend', endTouch, { capture: true, passive: false });
-  // `touchcancel` lo dispara el navegador cuando decide quedarse él con el
-  // gesto (lo toma por un desplazamiento, o el sistema abre algo encima). Se
-  // deja anotado porque es una de las pocas cosas que pasan en un teléfono de
-  // verdad y nunca en uno emulado: si el arrastre muere aquí, el diagnóstico lo
-  // dice con todas las letras en vez de dejar un "no funciona" sin causa.
+  // `touchcancel` is fired by the browser when it decides to keep the gesture
+  // for itself (it takes it for a scroll, or the system opens something on top).
+  // It's noted because it is one of the few things that happen on a real phone
+  // and never on an emulated one: if the drag dies here, the diagnostics say so
+  // in so many words instead of leaving a "doesn't work" with no cause.
   document.addEventListener('touchcancel', () => {
     if (diag && drag) { diag.outcome = 'CANCELADO por el navegador'; publishDiag(); }
     abortDrag();

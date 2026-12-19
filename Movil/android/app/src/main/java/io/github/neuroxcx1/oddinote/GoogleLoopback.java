@@ -21,29 +21,29 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Entrar con Google desde el teléfono, sin la ventana que Google bloquea.
+ * Sign in with Google from the phone, without the window Google blocks.
  *
- * Google no deja iniciar sesión dentro del navegador incrustado de una app (el
- * WebView del APK): Firebase contestaba auth/internal-error. Lo que sí deja es
- * hacerlo en el navegador del propio teléfono. Así que se abre ahí la página de
- * Google y se le pide que, al terminar, vuelva a una dirección de este mismo
- * teléfono, 127.0.0.1, donde esta clase está escuchando: es el mismo flujo que
- * ya usa el escritorio (main.js), con las MISMAS credenciales de escritorio, y
- * por eso no hace falta crear ninguna nueva en la consola de Google.
+ * Google doesn't allow signing in inside an app's embedded browser (the APK's
+ * WebView): Firebase answered auth/internal-error. What it does allow is doing
+ * it in the phone's own browser. So Google's page is opened there and it is
+ * asked to return, when finished, to an address on this same phone,
+ * 127.0.0.1, where this class is listening: it is the same flow the desktop
+ * already uses (main.js), with the SAME desktop credentials, which is why no
+ * new ones need to be created in the Google console.
  *
- * Lo protege PKCE, no el secreto de cliente (que en una app que se descarga no
- * es secreto, y Google lo sabe): cada intento firma con un número inventado en
- * el momento, y un código robado por el camino no le sirve a nadie sin él.
+ * It is protected by PKCE, not by the client secret (which in a downloadable
+ * app isn't secret, and Google knows it): each attempt signs with a number made
+ * up on the spot, and a code stolen along the way is useless to anyone without it.
  *
- * No usa nada de Android a propósito: así se prueba en el ordenador con el JDK
- * (Movil/scripts/test-google-loopback.js), contra un Google de mentira.
+ * It uses nothing from Android on purpose: that way it is tested on the
+ * computer with the JDK (Movil/scripts/test-google-loopback.js), against a fake Google.
  */
 public final class GoogleLoopback {
 
-    /** Abre la página de Google en el navegador. */
+    /** Opens Google's page in the browser. */
     public interface Abridor { void abre(String url) throws Exception; }
 
-    /** Avisa de que el navegador ya volvió con el código (antes del canje). */
+    /** Notifies that the browser has returned with the code (before the exchange). */
     public interface AlVolver { void vuelve(); }
 
     public static final class Tokens {
@@ -53,7 +53,7 @@ public final class GoogleLoopback {
         public long expiresIn;
     }
 
-    /** Un fallo con su código, para que la app explique cuál fue. */
+    /** A failure with its code, so the app can explain which one it was. */
     public static final class Fallo extends Exception {
         public final String codigo;
         public Fallo(String codigo, String mensaje) { super(mensaje); this.codigo = codigo; }
@@ -71,8 +71,8 @@ public final class GoogleLoopback {
     private volatile boolean codigoRecibido;
 
     /**
-     * @param vueltaApp la dirección que devuelve al usuario a la app al acabar
-     *                  (un intent:// que abre Oddinote); null para no ponerla.
+     * @param vueltaApp the address that returns the user to the app when done
+     *                  (an intent:// that opens Oddinote); null to leave it out.
      */
     public GoogleLoopback(String clientId, String clientSecret, String permisos, String vueltaApp) {
         this.clientId = clientId;
@@ -81,10 +81,10 @@ public final class GoogleLoopback {
         this.vueltaApp = vueltaApp;
     }
 
-    /** ¿Llegó ya el navegador con el código? Después de eso no se cancela. */
+    /** Has the browser already arrived with the code? After that it can't be canceled. */
     public boolean codigoRecibido() { return codigoRecibido; }
 
-    /** Corta un intento en marcha: quien espera en entra() recibe "cancelado". */
+    /** Cuts off an attempt in progress: whoever waits in entra() receives "cancelado". */
     public void cancela() {
         cancelado = true;
         ServerSocket s = servidor;
@@ -92,9 +92,9 @@ public final class GoogleLoopback {
     }
 
     /**
-     * Todo el inicio de sesión: escuchar, abrir Google, esperar la vuelta y
-     * cambiar el código por los tokens. Bloquea: llamarlo fuera del hilo
-     * principal.
+     * The whole sign-in: listen, open Google, wait for the return and
+     * exchange the code for the tokens. It blocks: call it off the main
+     * thread.
      */
     public Tokens entra(Abridor abridor, long esperaMs, AlVolver alVolver) throws Fallo {
         String verificador = aleatorio(48);
@@ -120,8 +120,8 @@ public final class GoogleLoopback {
             p.put("code_challenge", reto);
             p.put("code_challenge_method", "S256");
             p.put("state", estado);
-            // Sin offline no hay token de refresco, y habría que volver a entrar
-            // cada hora. Sin consent, Google solo lo da la primera vez.
+            // Without offline there is no refresh token, and the user would have to sign
+            // in again every hour. Without consent, Google only gives it the first time.
             p.put("access_type", "offline");
             p.put("prompt", "consent");
             try {
@@ -136,9 +136,10 @@ public final class GoogleLoopback {
             throw new Fallo("tiempo", "Google no volvió a tiempo.");
         } catch (SocketException e) {
             if (cancelado) throw new Fallo("cancelado", "Se canceló el inicio de sesión.");
-            // «escucha» y no «red»: los dos salían en la app como «Sin conexión
-            // con Google», y uno es este teléfono sin poder esperar la vuelta
-            // del navegador y el otro Google sin contestar. Se arreglan distinto.
+            // «escucha» and not «red»: both showed up in the app as «Sin conexión
+            // con Google», and one is this phone being unable to wait for the
+            // browser's return and the other Google not answering. They are
+            // fixed differently.
             throw new Fallo("escucha", "Se cortó la escucha: " + detalle(e));
         } catch (IOException e) {
             throw new Fallo("escucha", "No se pudo escuchar en este teléfono: " + detalle(e));
@@ -157,13 +158,13 @@ public final class GoogleLoopback {
         return pideTokensConReintentos(canje, PLAZO_CANJE_MS);
     }
 
-    // El canje se hace justo cuando el navegador vuelve, y en ese momento
-    // Oddinote está en segundo plano: muchos teléfonos (el ahorro de batería y
-    // de datos) cortan internet a las apps de detrás, y el canje fallaba con
-    // «Sin conexión con Google» aunque hubiera internet. Así que se reintenta
-    // durante medio minuto: en cuanto se vuelve a Oddinote, entra. El código de
-    // Google vale diez minutos, y si un intento llegó a gastarlo el siguiente
-    // lo dice (invalid_grant) en vez de esperar.
+    // The exchange is done right when the browser returns, and at that moment
+    // Oddinote is in the background: many phones (battery and data saving)
+    // cut off internet to the apps behind, and the exchange failed with
+    // «Sin conexión con Google» even though there was internet. So it retries
+    // for half a minute: as soon as Oddinote is back in front, it goes through.
+    // Google's code is valid for ten minutes, and if an attempt did manage to
+    // spend it the next one says so (invalid_grant) instead of waiting.
     static final long PLAZO_CANJE_MS = 30000;
 
     Tokens pideTokensConReintentos(Map<String, String> cuerpo, long plazoMs) throws Fallo {
@@ -185,7 +186,7 @@ public final class GoogleLoopback {
         }
     }
 
-    /** Un permiso nuevo con el token de refresco guardado. */
+    /** A new permission using the stored refresh token. */
     public Tokens renueva(String tokenRefresco) throws Fallo {
         Map<String, String> p = new LinkedHashMap<>();
         p.put("client_id", clientId);
@@ -195,11 +196,11 @@ public final class GoogleLoopback {
         return pideTokens(p);
     }
 
-    // ── La vuelta del navegador ──
+    // ── The browser's return ──
     //
-    // Por la misma dirección llegan más cosas que la vuelta buena: el icono de
-    // la pestaña (/favicon.ico), o una pestaña vieja de un intento anterior con
-    // otro estado. Esas se contestan y se sigue esperando.
+    // More things arrive at the same address than the good return: the tab's
+    // icon (/favicon.ico), or an old tab from an earlier attempt with a
+    // different state. Those are answered and the wait continues.
     private String esperaCodigo(ServerSocket s, String estado) throws IOException, Fallo {
         while (true) {
             try (Socket c = s.accept()) {
@@ -249,7 +250,7 @@ public final class GoogleLoopback {
             + "</body></html>";
     }
 
-    // ── Hablar con Google ──
+    // ── Talking to Google ──
     private Tokens pideTokens(Map<String, String> cuerpo) throws Fallo {
         HttpURLConnection con = null;
         try {
@@ -285,15 +286,15 @@ public final class GoogleLoopback {
         }
     }
 
-    // El nombre del fallo además del mensaje: «UnknownHostException» (sin
-    // DNS, o internet cortado a esta app) no se arregla igual que
-    // «SSLHandshakeException» o un tiempo agotado, y el mensaje solo no lo dice.
+    // The name of the failure as well as the message: «UnknownHostException» (no
+    // DNS, or internet cut off to this app) isn't fixed the same way as
+    // «SSLHandshakeException» or a timeout, and the message alone doesn't say.
     static String detalle(Exception e) {
         String m = e.getMessage();
         return e.getClass().getSimpleName() + (m == null || m.isEmpty() ? "" : ": " + m);
     }
 
-    // ── Pequeñas ayudas (sin bibliotecas: esto también corre fuera de Android) ──
+    // ── Small helpers (no libraries: this also runs outside Android) ──
 
     static String aleatorio(int bytes) {
         byte[] b = new byte[bytes];
@@ -373,7 +374,7 @@ public final class GoogleLoopback {
         return b.toByteArray();
     }
 
-    /** Un JSON de un solo nivel (lo que devuelve /token): cada clave con su valor como texto. */
+    /** A single-level JSON (what /token returns): each key with its value as text. */
     static Map<String, String> leeJsonPlano(String s) {
         Map<String, String> m = new HashMap<>();
         int i = s.indexOf('{');
@@ -396,8 +397,8 @@ public final class GoogleLoopback {
                 int hondo = 0;
                 while (j < s.length()) {
                     char c = s.charAt(j);
-                    // Una cadena dentro de un objeto anidado puede llevar } o , sin
-                    // que cuenten: se salta entera.
+                    // A string inside a nested object may contain } or , without them
+                    // counting: it is skipped whole.
                     if (c == '"') { j = leeCadena(s, j, new StringBuilder()); continue; }
                     if (c == '{' || c == '[') hondo++;
                     else if (c == '}' || c == ']') { if (hondo == 0) break; hondo--; }

@@ -1,8 +1,8 @@
-// Que un fallo de Google Drive se explique por lo que es.  node scripts/test-drive-fallos.js
+// That a Google Drive failure is explained for what it is.  node scripts/test-drive-fallos.js
 //
-// El aviso de siempre («No se pudo subir a Google Drive») servía para todo y
-// no dejaba saber qué arreglar. Aquí, cada respuesta típica de Drive con su
-// explicación, con las respuestas copiadas de las que da Google.
+// The usual notice («No se pudo subir a Google Drive») served for everything
+// and gave no way to know what to fix. Here, each typical Drive response with
+// its explanation, with responses copied from the ones Google gives.
 const F = require('../src/drive-fallos.js');
 
 let fallos = 0;
@@ -10,14 +10,14 @@ const check = (nombre, ok, extra) => {
   console.log(`${ok ? 'OK   ' : 'FALLA'} ${nombre}${extra ? ' — ' + extra : ''}`);
   if (!ok) fallos++;
 };
-// Una respuesta como las de fetch, con su cuerpo de error de Google.
+// A response like fetch's, with its Google error body.
 const respuesta = (status, cuerpo) => ({
   status,
   clone() { return { json: async () => cuerpo }; },
 });
 
 (async () => {
-  // Sin la casilla de Drive marcada al entrar.
+  // Without the Drive checkbox ticked at sign-in.
   const sinPermiso = await F.deRespuesta('buscar la carpeta Odinote', respuesta(403, {
     error: { code: 403, message: 'Request had insufficient authentication scopes.', errors: [{ reason: 'insufficientPermissions' }] },
   }));
@@ -26,7 +26,7 @@ const respuesta = (status, cuerpo) => ({
   check('y lo explica: hay que marcar la casilla de Drive', /casilla/i.test(F.explica(sinPermiso)) && /MARCAR/.test(F.explica(sinPermiso)));
   check('siempre dice que no se perdió nada', /no se ha perdido nada/.test(F.explica(sinPermiso)));
 
-  // Drive lleno: también es un 403, pero no es falta de permiso.
+  // Drive full: it's also a 403, but it isn't a lack of permission.
   const lleno = await F.deRespuesta('crear el archivo del proyecto', respuesta(403, {
     error: { code: 403, message: 'The user\'s Drive storage quota has been exceeded.', errors: [{ reason: 'storageQuotaExceeded' }] },
   }));

@@ -1,27 +1,27 @@
 // =====================================================
-// Odinote — utilidades de Google Drive (window.OdiDrive)
-// Módulo sin dependencias de React, testeable en Node
-// (se inyectan fetch/log), usado por app.jsx.
+// Odinote — Google Drive utilities (window.OdiDrive)
+// Module with no React dependencies, testable in Node
+// (fetch/log are injected), used by app.jsx.
 // =====================================================
 (function () {
   const DRIVE_API = 'https://www.googleapis.com/drive/v3';
   const DRIVE_UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
 
-  // Un src que no es http(s) es un medio local pendiente de subir:
-  // data:, media/..., /vault-media/... o rutas absolutas antiguas (file:///...)
+  // A src that isn't http(s) is a local media file pending upload:
+  // data:, media/..., /vault-media/... or old absolute paths (file:///...)
   function isLocalSrc(src) {
     return !!src && !src.startsWith('http://') && !src.startsWith('https://');
   }
 
-  // URLs 'uc?export=view' de subidas antiguas: Google ya no las sirve como <img>.
-  // Se convierten al endpoint lh3 sin volver a subir nada.
+  // 'uc?export=view' URLs from old uploads: Google no longer serves them as <img>.
+  // They are converted to the lh3 endpoint without uploading anything again.
   function legacyDriveImageUrl(node) {
     if (!node || node.type !== 'image') return null;
     const m = (node.src || '').match(/^https:\/\/drive\.google\.com\/uc\?export=view&id=([\w-]{20,})$/);
     return m ? `https://lh3.googleusercontent.com/d/${m[1]}` : null;
   }
 
-  // Recolecta los canvases del proyecto (raíz + boards anidados via canvasId)
+  // Collects the project's canvases (root + nested boards via canvasId)
   function collectProjectCanvases(allCanvases, rootId) {
     const out = {};
     const visit = (id) => {
@@ -57,14 +57,14 @@
     return map[mime] || (mime.split('/')[1] || 'bin').replace(/[^a-z0-9]/gi, '') || 'bin';
   }
 
-  // URL pública usable directamente como src en <img>/<audio>
+  // Public URL usable directly as src in <img>/<audio>
   function publicUrlForFile(fileId, mime) {
     if (mime && mime.startsWith('image/')) return `https://lh3.googleusercontent.com/d/${fileId}`;
     return `https://drive.google.com/uc?export=download&id=${fileId}`;
   }
 
-  // Busca o crea una subcarpeta dentro de la carpeta indicada. Devuelve
-  // { id } · { authError } · { id: null } si no se pudo crear.
+  // Finds or creates a subfolder inside the given folder. Returns
+  // { id } · { authError } · { id: null } if it couldn't be created.
   async function ensureSubfolder({ parentId, name, accessToken, fetchFn }) {
     const f = fetchFn || fetch.bind(typeof window !== 'undefined' ? window : globalThis);
     const authHeaders = { 'Authorization': `Bearer ${accessToken}` };
@@ -86,10 +86,10 @@
     return { id: created.id || null };
   }
 
-  // Sube (o actualiza, si ya existe uno con el mismo nombre) un archivo binario
-  // en la carpeta indicada usando subida REANUDABLE: el método multipart anterior
-  // tenía un límite de 5 MB y fallaba en silencio con imágenes grandes.
-  // Devuelve { fileId, url } · { authError: 401|403 } · null si falló.
+  // Uploads (or updates, if one with the same name already exists) a binary file
+  // in the given folder using a RESUMABLE upload: the previous multipart method
+  // had a 5 MB limit and failed silently with large images.
+  // Returns { fileId, url } · { authError: 401|403 } · null if it failed.
   async function uploadMediaFile({ folderId, baseName, media, accessToken, fetchFn, log }) {
     const f = fetchFn || fetch.bind(typeof window !== 'undefined' ? window : globalThis);
     const L = log || function () {};
@@ -98,7 +98,7 @@
     const fileName = `${baseName}.${extForMime(mime)}`;
     const authHeaders = { 'Authorization': `Bearer ${accessToken}` };
 
-    // 1. ¿Ya existe? → actualizar en vez de duplicar
+    // 1. Does it already exist? → update instead of duplicating
     let existingId = null;
     const q = encodeURIComponent(`name='${fileName}' and '${folderId}' in parents and trashed=false`);
     const searchRes = await f(`${DRIVE_API}/files?q=${q}&fields=files(id)`, { headers: authHeaders });
@@ -108,7 +108,7 @@
       if (data.files && data.files.length > 0) existingId = data.files[0].id;
     }
 
-    // 2. Iniciar la sesión de subida reanudable
+    // 2. Start the resumable upload session
     const initUrl = existingId
       ? `${DRIVE_UPLOAD}/files/${existingId}?uploadType=resumable`
       : `${DRIVE_UPLOAD}/files?uploadType=resumable`;
@@ -127,14 +127,14 @@
     const sessionUrl = initRes.headers && initRes.headers.get && initRes.headers.get('Location');
     if (!sessionUrl) { L(`${fileName}: Drive no devolvió URL de sesión`); return null; }
 
-    // 3. Subir los bytes
+    // 3. Upload the bytes
     const putRes = await f(sessionUrl, { method: 'PUT', headers: { 'Content-Type': mime }, body: bytes });
     if (!putRes.ok) { L(`${fileName}: subida de bytes falló (HTTP ${putRes.status})`); return null; }
     const fileData = await putRes.json();
     if (!fileData || !fileData.id) { L(`${fileName}: respuesta sin id de archivo`); return null; }
 
-    // 4. Permiso público de lectura para que el resto de dispositivos lo vean.
-    // Si falla, la imagen dará 404 en los demás dispositivos: hay que saberlo.
+    // 4. Public read permission so the other devices can see it.
+    // If it fails, the image will give a 404 on other devices: we need to know.
     try {
       const permRes = await f(`${DRIVE_API}/files/${fileData.id}/permissions`, {
         method: 'POST',
@@ -151,10 +151,10 @@
     return { fileId: fileData.id, url: publicUrlForFile(fileData.id, mime) };
   }
 
-  // Escanea TODAS las páginas del proyecto (raíz + boards anidados + hijos de
-  // columnas + fotos de las galerías), sube cada medio local a Drive y
-  // devuelve el mapa de reemplazos.
-  // Devuelve { replaced: {canvasId: {clave: url}}, attempted, uploaded, authError }
+  // Scans ALL the project's pages (root + nested boards + column children +
+  // gallery photos), uploads each local media file to Drive and returns the
+  // replacements map.
+  // Returns { replaced: {canvasId: {clave: url}}, attempted, uploaded, authError }
   async function syncProjectMedia({ canvases, projectId, folderId, accessToken, resolveSrc, fetchFn, log }) {
     const f = fetchFn || fetch.bind(typeof window !== 'undefined' ? window : globalThis);
     const L = log || function () {};
@@ -163,13 +163,13 @@
 
     if (!folderId) { L('Sin carpeta de proyecto en Drive: se pospone la subida de medios'); return { replaced, attempted, uploaded, authError }; }
 
-    // Los medios van en la subcarpeta "media" del proyecto, no sueltos en la raíz
+    // Media goes into the project's "media" subfolder, not loose in the root
     const sub = await ensureSubfolder({ parentId: folderId, name: 'media', accessToken, fetchFn: f });
     if (sub.authError) return { replaced, attempted, uploaded, authError: sub.authError };
     const mediaFolderId = sub.id || folderId;
     L(sub.id ? 'Carpeta de medios: media/' : 'No se pudo crear la carpeta media/: se usará la raíz del proyecto');
 
-    // Lee un medio local como bytes: data-URL directo, o rutas del Vault via HTTP local
+    // Reads a local media file as bytes: direct data-URL, or Vault paths via local HTTP
     const readLocalMedia = async (src) => {
       if (src.startsWith('data:')) return dataUrlToBytes(src);
       try {
@@ -213,8 +213,8 @@
           await processOne(cid, `${item.id}::${child.id}`, child);
           if (authError) return { replaced, attempted, uploaded, authError };
         }
-        // Las fotos de una galería: cada una con su id, con la misma clave
-        // que los hijos de una columna.
+        // The photos of a gallery: each one with its id, with the same key
+        // as the children of a column.
         for (const foto of (Array.isArray(item.fotos) ? item.fotos : [])) {
           await processOne(cid, `${item.id}::${foto.id}`, foto);
           if (authError) return { replaced, attempted, uploaded, authError };

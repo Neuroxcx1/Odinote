@@ -1,4 +1,4 @@
-// Que cada enlace se reconozca y dé su ficha.  node scripts/test-incrustados.js
+// That each link is recognized and gives its card.  node scripts/test-incrustados.js
 const I = require('../src/incrustados.js');
 
 let fallos = 0;
@@ -8,7 +8,7 @@ const check = (nombre, ok, extra) => {
 };
 const s = (u) => I.servicio(u) || {};
 
-// YouTube, en todas sus formas.
+// YouTube, in all its forms.
 check('YouTube watch', s('https://www.youtube.com/watch?v=jNQXAC9IVRw').src === 'https://www.youtube.com/embed/jNQXAC9IVRw?autoplay=1&rel=0');
 check('YouTube corto, shorts y móvil', s('https://youtu.be/jNQXAC9IVRw').tipo === 'youtube' && s('https://youtube.com/shorts/abcdefgh').tipo === 'youtube' && s('https://m.youtube.com/watch?v=jNQXAC9IVRw').tipo === 'youtube');
 check('YouTube da su portada y su oEmbed', s('https://youtu.be/jNQXAC9IVRw').portada === 'https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg' && s('https://youtu.be/jNQXAC9IVRw').oembed.startsWith('https://www.youtube.com/oembed?format=json&url='));
@@ -31,16 +31,16 @@ check('SoundCloud, una página suya que no es pista no vale', I.servicio('https:
 check('CodePen de un equipo', s('https://codepen.io/team/codepen/pen/PNaGbb').src === 'https://codepen.io/team/codepen/embed/PNaGbb?default-tab=result');
 check('CodePen de una persona', s('https://codepen.io/chriscoyier/pen/gfdDu').oembed === 'https://codepen.io/api/oembed?format=json&url=' + encodeURIComponent('https://codepen.io/chriscoyier/pen/gfdDu'));
 
-// Lo que no es de estos servicios se queda como enlace normal.
+// What isn't from these services stays as a normal link.
 check('Vimeo y Google Maps se quedan como enlace normal', I.servicio('https://vimeo.com/76979871') === null && I.servicio('https://www.google.com/maps/place/Torre+Eiffel') === null);
 check('cualquier otra web, nada', I.servicio('https://github.com/Neuroxcx1/Odinote') === null && I.servicio('') === null && I.servicio('esto no es un enlace') === null);
 
-// oEmbed: solo a los proveedores conocidos, y sus datos limpios.
+// oEmbed: only to known providers, and with their data cleaned.
 check('solo se pregunta a los cuatro proveedores', I.proveedorValido(s('https://youtu.be/jNQXAC9IVRw').oembed) && !I.proveedorValido('https://evil.example/oembed?') && !I.proveedorValido('file:///c:/x'));
 check('SoundCloud: el título sin «by Autor»', JSON.stringify(I.datosDe('soundcloud', { title: 'Flickermood by Forss', author_name: 'Forss', thumbnail_url: 'u' })) === JSON.stringify({ titulo: 'Flickermood', autor: 'Forss', portada: 'u' }));
 check('una respuesta rara no rompe', I.datosDe('spotify', null) === null && I.datosDe('spotify', {}).titulo === '');
 
-// Lo de antes sigue respondiendo (sin YouTube, que tenía su camino aparte).
+// The earlier ones still respond (without YouTube, which had its own path).
 check('incrustado() de antes', I.incrustado('https://open.spotify.com/track/x').tipo === 'spotify' && I.incrustado('https://youtu.be/jNQXAC9IVRw') === null);
 
 console.log(fallos ? `\n${fallos} FALLAN` : '\nTodo bien');

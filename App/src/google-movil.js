@@ -1,20 +1,20 @@
 // =====================================================
-// Entrar con Google desde el APK de Android.
+// Signing in with Google from the Android APK.
 //
-// Google bloquea su ventana de inicio de sesión dentro de una app como esta,
-// así que el trabajo lo hace el propio teléfono (Movil/.../EntrarConGoogle.java):
-// abre Google en el navegador, recoge la vuelta en 127.0.0.1 y guarda cifrado
-// el token de refresco. Aquí solo se le da a la app la misma forma que tiene
-// en el escritorio window.electronAPI (googleRefreshAccess, googleHasRefresh,
-// googleSignOut), para que app.jsx no tenga que saber en cuál de los dos está.
+// Google blocks its sign-in window inside an app like this one, so the work is
+// done by the phone itself (Movil/.../EntrarConGoogle.java): it opens Google in
+// the browser, picks up the return at 127.0.0.1 and stores the refresh token
+// encrypted. Here the app is only given the same shape it has on desktop in
+// window.electronAPI (googleRefreshAccess, googleHasRefresh, googleSignOut),
+// so app.jsx doesn't need to know which of the two it is in.
 //
-// Fuera del APK window.odiGoogleMovil no existe.
+// Outside the APK, window.odiGoogleMovil doesn't exist.
 // =====================================================
 (function () {
   if (!window.ODINOTE_ANDROID) return;
 
-  // El puente de Capacitor lo pone el teléfono al cargar la página; se busca
-  // en el momento de usarlo y no al cargar este archivo, por si aún no está.
+  // The Capacitor bridge is set by the phone when the page loads; it is looked up
+  // at the moment of use and not when this file loads, in case it isn't there yet.
   const plugin = () => {
     const C = window.Capacitor;
     if (!C) return null;
@@ -28,7 +28,7 @@
   window.odiGoogleMovil = {
     disponible: () => !!plugin(),
 
-    // { accessToken, idToken, expiresIn } o un error con su código
+    // { accessToken, idToken, expiresIn } or an error with its code
     // (cancelado, tiempo, google:access_denied, sin-credenciales, red…).
     entrar: () => {
       const p = plugin();
@@ -36,7 +36,7 @@
       return p.entrar();
     },
 
-    // Deja de esperar a Google (el teléfono cierra su escucha).
+    // Stops waiting for Google (the phone closes its listener).
     cancelar: () => {
       const p = plugin();
       if (p && p.cancelar) p.cancelar().catch(() => {});

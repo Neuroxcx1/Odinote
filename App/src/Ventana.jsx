@@ -1,21 +1,21 @@
 // =====================================================
-// Oddinote — la ventana: "siempre encima" sin bordes
+// Oddinote — the window: "always on top" without borders
 //
-// Pedido por el usuario: un botón que deje el programa siempre encima de las
-// demás ventanas y, a la vez, sin los bordes típicos de Windows, como PureRef.
-// Es la chincheta: arriba a la derecha del todo, en la línea del buscador (en
-// la cabecera de inicio y flotando en el lienzo); primero estuvo a la
-// izquierda, junto al avatar, y no gustó. Las dos dicen lo mismo porque leen
-// el estado de la ventana, no uno propio.
+// Requested: a button that keeps the program above all other windows and,
+// at the same time, without Windows' typical borders, like PureRef.
+// It is the pin: far top right, on the search bar's line (in
+// the home header and floating on the canvas); it was first on the
+// left, next to the avatar, and wasn't liked. Both say the same because they read
+// the window's state, not their own.
 //
-// Fijada, la ventana no tiene barra de título (ver main.js: la barra es una
-// página aparte y la aplicación, al fijar, la tapa), así que se mueve
-// arrastrando las zonas vacías de la barra de arriba de la aplicación: las
-// marcadas con data-mueve-ventana. Se cambia de tamaño por los bordes, como
-// siempre, y se puede hacer pequeña.
+// When pinned, the window has no title bar (see main.js: the bar is a separate
+// page and the application, when pinning, covers it), so it is moved by
+// dragging the empty areas of the application's top bar: those
+// marked with data-mueve-ventana. It is resized by the edges, as
+// always, and can be made small.
 //
-// Solo en la aplicación de escritorio: en la web y en el teléfono no hay
-// ventana que fijar y la chincheta no sale.
+// Desktop app only: on the web and on the phone there is no
+// window to pin and the pin doesn't show.
 // =====================================================
 
 function useVentana() {
@@ -31,9 +31,9 @@ function useVentana() {
   return [est, api];
 }
 
-// La transparencia elegida se recuerda para la próxima vez que se fije. Del 10
-// al 100 %: por debajo, una ventana encima de todo y casi invisible no habría
-// quien la encontrara.
+// The chosen transparency is remembered for the next time it is pinned. From 10
+// to 100 %: below that, a window on top of everything and almost invisible would be
+// impossible to find.
 const OPACIDAD_CLAVE = 'odinote.opacidad_fijada';
 const leeOpacidad = () => {
   try {
@@ -54,8 +54,8 @@ function BotonFijar({ className }) {
     try { localStorage.setItem(OPACIDAD_CLAVE, String(v)); } catch (e) {}
     api.opacidad && api.opacidad(v);
   };
-  // Con un respiro al salir: entre la chincheta y la barrita hay un hueco, y
-  // sin él se cerraba al bajar el ratón hacia ella.
+  // With some slack on leaving: between the pin and the little bar there is a gap, and
+  // without it it closed when moving the mouse down toward it.
   const entra = () => { clearTimeout(cierre.current); if (fijada) setAbierta(true); };
   const sale = () => { clearTimeout(cierre.current); cierre.current = setTimeout(() => setAbierta(false), 260); };
   return (
@@ -67,11 +67,11 @@ function BotonFijar({ className }) {
         e.stopPropagation();
         const r = await api.fija(!fijada);
         window.playAudioTone && window.playAudioTone('click');
-        // La transparencia de la última vez, en cuanto se fija (al soltarla
-        // la ventana vuelve sola a verse entera: ver main.js).
+        // The transparency from last time, as soon as it is pinned (on release
+        // the window goes back to being fully visible on its own: see main.js).
         if (r && r.fijada && api.opacidad) api.opacidad(opacidad);
         setAbierta(false);
-        // La primera vez, cómo se mueve ahora que no tiene barra de título.
+        // The first time, how it is moved now that it has no title bar.
         if (r && r.fijada && !window.__odiAvisoFijada) {
           window.__odiAvisoFijada = true;
           window.showToast && window.showToast(window.t(
@@ -86,7 +86,7 @@ function BotonFijar({ className }) {
     >
       <span className="material-symbols-rounded">push_pin</span>
     </button>
-    {/* Solo con la ventana fijada: para ver a través de ella lo de debajo. */}
+    {/* Only with the window pinned: to see what is underneath through it. */}
     {fijada && abierta && (
       <div className="fijar-opacidad" onMouseDown={(e) => e.stopPropagation()}>
         <div className="fijar-opacidad-panel">
@@ -108,16 +108,16 @@ function BotonFijar({ className }) {
   );
 }
 
-// La marca en <html> (para el cursor de las zonas de arrastre) y el arrastre
-// de la ventana fijada. Una sola vez, al cargar.
+// The mark on <html> (for the drag areas' cursor) and the pinned
+// window's drag. Only once, on load.
 (function () {
   const api = window.electronAPI && window.electronAPI.ventana;
   if (!api) return;
   const marca = (e) => document.documentElement.toggleAttribute('data-ventana-fijada', !!(e && e.fijada));
   api.estado().then(marca);
   api.alCambiar(marca);
-  // Solo si se pulsa JUSTO en la zona vacía (no en un botón de dentro): la
-  // barra de arriba está llena de cosas que tienen que seguir funcionando.
+  // Only if pressed RIGHT on the empty area (not on a button inside): the
+  // top bar is full of things that have to keep working.
   document.addEventListener('mousedown', (e) => {
     if (e.button !== 0 || !document.documentElement.hasAttribute('data-ventana-fijada')) return;
     const t = e.target;
@@ -135,21 +135,21 @@ function BotonFijar({ className }) {
   }, true);
 })();
 
-// ── El tamaño de toda la aplicación (Ajustes) ──
+// ── The size of the whole application (Settings) ──
 //
-// Pedido así: en una pantalla 4K los botones de arriba salen diminutos, y en
-// una de 720 se querría ver más cosas a la vez. Una barra del 50 % al 200 %,
-// y la aplicación de detrás cambia mientras se arrastra, para ver lo que se
-// está haciendo. La ventana de Ajustes no cambia con ella (la compensa quien
-// la pinta, con onCambia): si creciera bajo el ratón, la barra se escaparía
-// del puntero en cada paso.
+// Requested like this: on a 4K screen the buttons at the top come out tiny, and on
+// a 720 one you'd want to see more things at once. A bar from 50 % to 200 %,
+// and the application behind changes while dragging, to see what is
+// being done. The Settings window doesn't change with it (whoever
+// paints it compensates, with onCambia): if it grew under the mouse, the bar would escape
+// from the pointer on every step.
 //
-// Por arriba, el tope es lo que cabe: por debajo de 860 px de ancho la
-// aplicación pasa a la disposición del teléfono (touch.js), así que una
-// pantalla de 1366 px no puede ir más allá del 150 %.
+// At the top end, the cap is what fits: below 860 px of width the
+// application switches to the phone layout (touch.js), so a
+// 1366 px screen can't go beyond 150 %.
 //
-// Es el zoom de Chromium (main.js, ventana:escala). En la web no hay forma de
-// tocarlo desde la página: allí se explica el del navegador.
+// It is Chromium's zoom (main.js, ventana:escala). On the web there is no way to
+// touch it from the page: there the browser's own is explained.
 const ESCALA_ANCHO_MINIMO = 900;
 const ESCALAS_RAPIDAS = [0.75, 1, 1.25, 1.5];
 
@@ -160,11 +160,11 @@ function AjusteEscala({ onCambia, onArrastra }) {
   const pendiente = useRef(null);
   const barraRef = useRef(null);
 
-  // El tope sale del ancho de la VENTANA en píxeles de verdad (lo que mide en
-  // CSS por la escala que ya tiene), no del de la pantalla: con la ventana a
-  // 1280 en un monitor de 1920, el 200 % la dejaba en 640 y la aplicación se
-  // ponía como en el teléfono. Se mide una vez al abrir: mientras se arrastra,
-  // el ancho en CSS cambia con la escala y el tope bailaría.
+  // The cap comes from the WINDOW's width in real pixels (what it measures in
+  // CSS times the scale it already has), not from the screen's: with the window at
+  // 1280 on a 1920 monitor, 200 % left it at 640 and the application
+  // went into phone mode. It is measured once on open: while dragging,
+  // the CSS width changes with the scale and the cap would dance.
   const [anchoReal, setAnchoReal] = useState(window.innerWidth);
   const maximo = Math.max(1, Math.min(2, Math.floor(anchoReal / ESCALA_ANCHO_MINIMO * 20) / 20));
 
@@ -178,8 +178,8 @@ function AjusteEscala({ onCambia, onArrastra }) {
     }).catch(() => {});
   }, []);
 
-  // Soltar la barra: el «change» de verdad. El onChange de React salta en
-  // cada movimiento, como onInput, y guardaría config.json a cada paso.
+  // Releasing the bar: the real «change». React's onChange fires on
+  // every movement, like onInput, and would save config.json on every step.
   const ponRef = useRef(null);
   useEffect(() => {
     const b = barraRef.current;
@@ -199,8 +199,8 @@ function AjusteEscala({ onCambia, onArrastra }) {
     );
   }
 
-  // Mientras se arrastra se manda una vez por cuadro y sin guardar; al soltar
-  // se guarda. Así no se escribe config.json cuarenta veces por segundo.
+  // While dragging it is sent once per frame and without saving; on release
+  // it is saved. That way config.json isn't written forty times per second.
   const pon = (f, guardar) => {
     const v = Math.max(0.5, Math.min(maximo, Math.round(f * 100) / 100));
     setEscala(v);
@@ -261,10 +261,10 @@ function AjusteEscala({ onCambia, onArrastra }) {
   );
 }
 
-// ── La cuadrícula del lienzo (discusión 12 de GitHub) ──
-// Solo en Ajustes (el usuario no lo quiso junto al zoom). Lee y escribe por
-// window.OdiCuadricula (src/cuadricula.js), que avisa con un evento: el lienzo
-// cambia el fondo al momento, que es donde se nota el tamaño.
+// ── The canvas grid (GitHub discussion 12) ──
+// Only in Settings (it wasn't wanted next to the zoom). Reads and writes through
+// window.OdiCuadricula (src/cuadricula.js), which notifies with an event: the canvas
+// changes the background at once, which is where the size is noticed.
 function PanelCuadricula() {
   const { useState, useEffect } = React;
   const C = window.OdiCuadricula;
@@ -324,20 +324,20 @@ function PanelCuadricula() {
 
 window.PanelCuadricula = PanelCuadricula;
 
-// ── Las estadísticas de uso: decirlas ──
-// La app manda estadísticas a Google Analytics (src/analytics.js) y eso hay
-// que contarlo. El usuario no quiere interruptor para apagarlas (vaciaría las
-// cifras) ni un aviso grande: solo que Ajustes diga que pasa. Va SOLO en
-// inglés, a propósito (lo pidió así): sin window.t, para que no entre en el
-// catálogo de frases. Si analytics.js empieza a mandar otra cosa, se cambia
-// aquí y en PRIVACY.md.
+// ── Usage statistics: disclosing them ──
+// The app sends statistics to Google Analytics (src/analytics.js) and that has
+// to be disclosed. No switch to turn them off is wanted (it would empty the
+// figures) nor a big notice: only that Settings say it happens. It goes ONLY in
+// English, on purpose: no window.t, so it doesn't enter the
+// phrase catalog. If analytics.js starts sending something else, change it
+// here and in PRIVACY.md.
 //
-// «Pseudonymous» y no «anonymous»: hay un identificador por dispositivo y la
-// ciudad sale de la IP, y para el RGPD eso son datos seudónimos; llamarlos
-// anónimos sería engañoso. En la UE/EEE, Reino Unido y Suiza no se guarda
-// ese identificador (Consent Mode en index.html). El enlace a la política se
-// abre con window.open, como los demás enlaces externos: en el escritorio lo
-// recoge setWindowOpenHandler de main.js y va al navegador.
+// «Pseudonymous» and not «anonymous»: there is a per-device identifier and the
+// city comes from the IP, and under the GDPR that is pseudonymous data; calling it
+// anonymous would be misleading. In the EU/EEA, the United Kingdom and Switzerland that
+// identifier is not stored (Consent Mode in index.html). The link to the policy is
+// opened with window.open, like the other external links: on desktop it is
+// picked up by main.js's setWindowOpenHandler and goes to the browser.
 const URL_PRIVACIDAD = 'https://oddinote-web.vercel.app/privacy.html';
 function TextoEstadisticas() {
   const abrePolitica = (e) => {
@@ -354,10 +354,10 @@ function TextoEstadisticas() {
 
 window.TextoEstadisticas = TextoEstadisticas;
 
-// ── Las actualizaciones automáticas (Ajustes) ──
-// localStorage `odinote.actualiza_sola`, encendido de fábrica. En Windows:
-// descargar e instalar solas al cerrar (app.jsx, checkUpdates). En Android no
-// se puede instalar sin Google Play: ahí solo decide si avisa al abrir.
+// ── Automatic updates (Settings) ──
+// localStorage `odinote.actualiza_sola`, on by default. On Windows:
+// download and install on their own on close (app.jsx, checkUpdates). On Android
+// it can't be installed without Google Play: there it only decides whether to notify on open.
 function AjusteActualizaSola() {
   const { useState } = React;
   const [si, setSi] = useState(() => { try { return localStorage.getItem('odinote.actualiza_sola') !== '0'; } catch (e) { return true; } });
@@ -380,7 +380,7 @@ function AjusteActualizaSola() {
           ? window.t('Al abrir Oddinote mira si hay una versión nueva y te ofrece descargarla.', 'When Oddinote opens it checks for a new version and offers to download it.')
           : window.t('Las versiones nuevas se descargan solas y se instalan al cerrar Oddinote. Tus notas no se tocan.', 'New versions download by themselves and install when you close Oddinote. Your notes are not touched.')}
       </p>
-      {/* Botón propio: el blanco de los botones de tamaño desentonaba en oscuro. */}
+      {/* Dedicated button: the white of the size buttons clashed in dark mode. */}
       <button
         type="button"
         className={'boton-buscar' + (buscando ? ' buscando' : '')}
@@ -396,10 +396,10 @@ function AjusteActualizaSola() {
 
 window.AjusteActualizaSola = AjusteActualizaSola;
 
-// ── El corrector (Ajustes) ──
-// Dos interruptores, encendidos de fábrica: corregir solas las palabras
-// obvias y marcar la gramática en azul (src/escritura.js los lee de
-// localStorage en cada uso, así que no hace falta avisar a nadie).
+// ── The spell checker (Settings) ──
+// Two switches, on by default: automatically correct obvious
+// words and mark grammar in blue (src/escritura.js reads them from
+// localStorage on every use, so nobody needs to be notified).
 function AjusteCorrector() {
   const { useState } = React;
   const lee = (k) => { try { return localStorage.getItem(k) !== '0'; } catch (e) { return true; } };

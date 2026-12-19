@@ -1,8 +1,8 @@
-// Los otros nueve idiomas (src/idiomas/).  node scripts/test-idiomas.js
+// The other nine languages (src/idiomas/).  node scripts/test-idiomas.js
 //
-// Que no se vuelva a lo de antes —once idiomas en el menú y dos de verdad—:
-// toda frase del código tiene que estar en frases.js, y cada idioma tiene que
-// traducirlas todas, con sus huecos {0}, {1}… intactos.
+// So that it doesn't go back to the way it was —eleven languages in the menu
+// and two real ones—: every phrase in the code has to be in frases.js, and
+// every language has to translate them all, with their {0}, {1}… slots intact.
 const fs = require('fs');
 const path = require('path');
 const { catalogo, clave } = require('./saca-frases.js');
@@ -20,16 +20,16 @@ const frases = caja.ODI_FRASES || [];
 const IDIOMAS = ['fr', 'de', 'it', 'pt', 'zh', 'ja', 'ko', 'ar', 'ru'];
 IDIOMAS.forEach(l => new Function('window', fs.readFileSync(path.join(DIR, l + '.js'), 'utf8'))(caja));
 
-// ── frases.js tiene todo lo del código ──
+// ── frases.js has everything in the code ──
 const enFrases = new Set(frases.map(p => clave(p[0], p[1])));
 const faltan = catalogo.filter(f => !enFrases.has(clave(f.es, f.en)));
 check('frases.js tiene todas las frases del código', faltan.length === 0,
   faltan.length ? `${faltan.length} sin apuntar (node scripts/saca-frases.js --escribe), p. ej. «${faltan[0].es.slice(0, 50)}»` : `${frases.length} frases`);
 
-// ── cada idioma, completo y con sus huecos ──
+// ── every language, complete and with its slots ──
 const huecos = (t) => (String(t).match(/\{\d+\}/g) || []).sort().join('');
 const palabras = (t) => (String(t).match(/[A-Za-zÀ-ÿ]{2,}/g) || []).length;
-// Lo que no se traduce: nombres propios, teclas y siglas.
+// What isn't translated: proper names, keys and acronyms.
 const igualAlIngles = /^(Oddinote|Odinote|Google Drive|Google|Drive|Firebase|Ko-fi|OK|HEX|RGB|HSL|PDF|URL|Ctrl\b.*|Shift\b.*|Alt\b.*|JavaScript|Python|Bash|Markdown|Kanban.*|Pomodoro.*|GitHub.*|Email|E-mail|Web|Wi-Fi|API|ID|·.*)$/i;
 for (const l of IDIOMAS) {
   const dic = (caja.ODI_IDIOMAS || {})[l] || {};
@@ -45,7 +45,7 @@ for (const l of IDIOMAS) {
   check(`${l}: ninguna frase larga se quedó en inglés`, comoIngles.length === 0, comoIngles.slice(0, 5).join(', '));
 }
 
-// ── window.t de verdad, con traduce.js ──
+// ── the real window.t, with traduce.js ──
 global.window = { ODI_FRASES: frases, ODI_IDIOMAS: caja.ODI_IDIOMAS };
 require('../src/idiomas/traduce.js');
 const iFija = frases.findIndex(p => !/\{\d+\}/.test(p[0]) && caja.ODI_IDIOMAS.fr[frases.indexOf(p)]);
@@ -56,14 +56,14 @@ if (iHueco >= 0) {
   const sale = window.odiTraduce('fr', es.replace('{0}', 'COSA-ES'), en.replace('{0}', 'THING-EN'));
   check('una frase con hueco pone en él lo de la frase inglesa', !!sale && sale.includes('THING-EN') && !sale.includes('{0}'), sale);
 }
-// La misma frase española con dos sentidos en inglés: cada uno con lo suyo.
+// The same Spanish phrase with two meanings in English: each with its own.
 const doble = frases.findIndex((p, i) => !/{d+}/.test(p[0]) && frases.some((q, j) => j !== i && q[0] === p[0] && q[1] !== p[1] && caja.ODI_IDIOMAS.fr[j] && caja.ODI_IDIOMAS.fr[j] !== caja.ODI_IDIOMAS.fr[i]));
 if (doble >= 0) {
   const [es, en] = frases[doble];
   check('una frase con dos sentidos se traduce según su inglés', window.odiTraduce('fr', es, en) === caja.ODI_IDIOMAS.fr[doble], es + ' / ' + en + ' → ' + window.odiTraduce('fr', es, en));
 }
-// Una plantilla hecha solo de huecos («{0} {1}, {2} {3}») no puede tragarse
-// cualquier frase con esa forma (dejaba en español la pista del tamaño de letra).
+// A template made only of slots («{0} {1}, {2} {3}») can't swallow any phrase
+// with that shape (it left the font size hint in Spanish).
 check('una plantilla sin texto propio no casa con frases ajenas', window.odiTraduce('fr', 'Hola mundo, adiós mundo', 'Hello world, bye world') === null);
 check('lo que no está en frases.js no se inventa', window.odiTraduce('fr', 'Frase que no existe en ningún sitio', 'Nope') === null);
 check('sin archivo de un idioma, nada', window.odiTraduce('xx', frases[0][0], frases[0][1]) === null);

@@ -1,7 +1,8 @@
-// Prueba de GoogleLoopback.java (entrar con Google desde el teléfono) en el
-// ordenador: lo compila con el JDK junto a PruebaGoogleLoopback.java y lo pone
-// contra un Google de mentira. La parte de Android (abrir el navegador, volver
-// a la app, guardar el refresco cifrado) solo se puede ver en un teléfono.
+// Test of GoogleLoopback.java (sign in with Google from the phone) on the
+// computer: it compiles it with the JDK together with PruebaGoogleLoopback.java
+// and puts it against a fake Google. The Android part (opening the browser,
+// returning to the app, saving the encrypted refresh token) can only be seen
+// on a phone.
 //   node scripts/test-google-loopback.js
 const fs = require('fs');
 const os = require('os');
@@ -12,7 +13,7 @@ const RAIZ = path.resolve(__dirname, '..');
 const FUENTE = path.join(RAIZ, 'android', 'app', 'src', 'main', 'java', 'io', 'github', 'neuroxcx1', 'oddinote', 'GoogleLoopback.java');
 const PRUEBA = path.join(__dirname, 'PruebaGoogleLoopback.java');
 
-// El mismo JDK que compila el APK (ver README: vive suelto en android-tools).
+// The same JDK that builds the APK (see README: it lives loose in android-tools).
 function buscaJdk() {
   const candidatos = [];
   if (process.env.JAVA_HOME) candidatos.push(process.env.JAVA_HOME);

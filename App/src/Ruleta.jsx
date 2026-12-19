@@ -1,52 +1,52 @@
 // =====================================================
-// Oddinote — el nodo de ruleta
+// Oddinote — the roulette node
 //
-// Lo básico de la ruleta que pidió el usuario, a partir de la de su captura:
-// sin "personas", con elementos, y con la cara de la aplicación. Al girar
-// frena como una ruleta de verdad, suena un "tic" cada vez que una tachuela
-// pasa por la flecha y, al parar, un sonido corto de premio, confeti y un
-// cartel con el que ha salido.
+// The basics of the roulette that was requested, based on the one in a screenshot:
+// without "people", with elements, and with the look of the application. When it spins
+// it slows down like a real roulette wheel, a "tick" sounds each time a stud
+// passes the arrow and, when it stops, a short prize sound, confetti and a
+// banner with the one that came up.
 //
-// Rehecha el 17/10 dos veces. Al usuario le parecía «muy simple»; la primera
-// vuelta, de feria (tinta gruesa, aro con bombillas), le pareció más fea: la
-// quiere con estilo Apple. Ahora es un plato blanco con sombra suave, las
-// porciones en colores suaves separadas por líneas blancas, una flecha
-// pequeña, el botón como los de iOS y el premio en una tarjeta de cristal.
-// Lo que gira (las porciones y sus nombres) va en un SVG; lo que no gira (el
-// plato, el brillo y la flecha) va aparte, quieto.
+// Redone on 17/10 twice. It seemed "too simple"; the first
+// round, fairground style (thick ink, ring with bulbs), seemed uglier: it
+// should be Apple style. Now it is a white plate with a soft shadow, the
+// slices in soft colors separated by white lines, a small
+// arrow, the button like iOS ones and the prize on a glass card.
+// What spins (the slices and their names) goes in an SVG; what doesn't spin (the
+// plate, the shine and the arrow) goes apart, still.
 //
-// Sin elementos se enseña un círculo en blanco que lo dice, con el botón para
-// ir añadiéndolos ahí mismo. Con uno ya se dibuja la rueda, con ese y el hueco
-// del segundo, que se va rellenando según se escribe.
+// With no elements a blank circle is shown that says so, with the button to
+// add them right there. With one the wheel is already drawn, with that one and the gap
+// of the second, which fills in as you type.
 //
-// En el nodo se guarda: el giro (item.giro) para que siga donde se quedó, el
-// último elegido (item.ultimo), los últimos resultados (item.historial), si
-// el que sale se quita para la siguiente (item.quitaGanador, para sorteos y
-// turnos) y cuánto dura el giro (item.duracion). Un elemento quitado no se
-// borra: lleva fuera: true y se puede volver a meter desde la barra.
+// What is stored in the node: the spin (item.giro) so it stays where it stopped, the
+// last chosen (item.ultimo), the latest results (item.historial), whether
+// the one that comes up is removed for the next (item.quitaGanador, for draws and
+// turns) and how long the spin lasts (item.duracion). A removed element isn't
+// deleted: it carries fuera: true and can be put back from the bar.
 // =====================================================
 
-// Los colores con los que va naciendo cada elemento, por turno. Los cuatro de
-// la aplicación primero.
+// The colors each element is born with, in turn. The app's four
+// first.
 const RULETA_COLORES = ['#E6544F', '#F7DA84', '#90B968', '#3D5A80', '#955BA5', '#F2A65A', '#5BB5A2', '#E58FB0'];
-// Cuánto dura una tirada, según lo elegido en la barra.
+// How long a spin lasts, according to what is chosen in the bar.
 const RULETA_DURACIONES = { corta: 3000, normal: 5200, larga: 8500 };
-// Hasta dónde llegan las porciones; de ahí al borde, el filo blanco del plato.
+// How far the slices reach; from there to the edge, the plate's white rim.
 const RULETA_R = 92;
-// A qué distancia del centro va el centro de cada nombre: a medio camino
-// entre el botón de girar (radio ~27) y el borde.
+// How far from the center each name's center sits: halfway
+// between the spin button (radius ~27) and the edge.
 const RULETA_RADIO_TEXTO = 60;
-// Cuántos resultados se recuerdan.
+// How many results are remembered.
 const RULETA_HISTORIAL = 20;
 
-// Un solo reproductor para todos los "tic": una ruleta suena decenas de veces
-// por vuelta.
+// A single player for all the "ticks": a roulette sounds dozens of times
+// per turn.
 let ruletaAudio = null;
 function ruletaSuena(tipo) {
   if (window.isAudioMuted) return;
   try {
-    // El reproductor compartido de la aplicación (data.js), que se suspende
-    // solo en el silencio: uno propio quedaba abierto para siempre.
+    // The app's shared player (data.js), which suspends itself
+    // on silence: a dedicated one stayed open forever.
     ruletaAudio = window.odiAudioCompartido ? window.odiAudioCompartido() : (ruletaAudio || new (window.AudioContext || window.webkitAudioContext)());
     const ctx = ruletaAudio;
     const k = (typeof window.audioVolume === 'number' ? window.audioVolume : 0.5) * 3.2;
@@ -63,24 +63,24 @@ function ruletaSuena(tipo) {
     };
     if (tipo === 'tic') tono(1800, 900, 0, 0.03, 0.03, 'square');
     else if (tipo === 'premio') {
-      // Do, mi, sol y do arriba, rápidos: una fanfarria de bolsillo.
+      // Do, mi, sol and high do, fast: a pocket fanfare.
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tono(f, null, i * 0.075, 0.34, 0.04));
       tono(1568, null, 0.3, 0.5, 0.025, 'sine');
     }
   } catch (e) {}
 }
 
-// ── El confeti del final ──
-// Pedido por el usuario: al parar, una explosión de confeti con los colores de
-// la aplicación —verde, rojo y blanco— y solo de triangulitos, que son su
-// otra seña. Cada uno lleva el borde de tinta de todo lo demás, que además
-// hace que los blancos se vean sobre el lienzo claro.
+// ── The final confetti ──
+// Requested: on stopping, a burst of confetti in the app's colors
+// —green, red and white— and only little triangles, which are its
+// other signature. Each one has the ink border of everything else, which also
+// makes the white ones visible on the light canvas.
 //
-// Va en un SVG encima de la rueda y en sus mismas unidades (la rueda mide 200),
-// así que crece con ella y se mueve con el lienzo. Se anima a mano, fotograma
-// a fotograma: salen del botón del centro hacia todos lados, caen con un poco
-// de gravedad y aire, dan vueltas y se aplastan como papel al voltearse, y se
-// apagan solos. Luego el SVG se quita.
+// It goes in an SVG over the wheel and in its same units (the wheel is 200),
+// so it grows with it and moves with the canvas. It is animated by hand, frame
+// by frame: they leave the center button in all directions, fall with a bit
+// of gravity and air, spin and flatten like paper as they flip, and
+// fade on their own. Then the SVG is removed.
 const RULETA_CONFETI = ['#90B968', '#E6544F', '#FFFFFF'];
 function ruletaConfeti(caja) {
   if (!caja) return;
@@ -95,8 +95,8 @@ function ruletaConfeti(caja) {
     const p = document.createElementNS(NS, 'polygon');
     p.setAttribute('points', `0,${(-lado).toFixed(2)} ${(lado * 0.9).toFixed(2)},${(lado * 0.6).toFixed(2)} ${(-lado * 0.9).toFixed(2)},${(lado * 0.6).toFixed(2)}`);
     p.setAttribute('fill', RULETA_CONFETI[i % RULETA_CONFETI.length]);
-    // Con la ruleta al estilo Apple, el borde ya no es de tinta: un filo
-    // suave, que basta para que los blancos se vean sobre el lienzo claro.
+    // With the Apple-style roulette, the border is no longer ink: a soft
+    // rim, enough for the white ones to show on the light canvas.
     p.setAttribute('stroke', 'rgba(0,0,0,0.22)');
     p.setAttribute('stroke-width', '0.4');
     p.setAttribute('stroke-linejoin', 'round');
@@ -114,9 +114,9 @@ function ruletaConfeti(caja) {
     });
   }
   caja.appendChild(svg);
-  // El tiempo del confeti es el que se ha dibujado, no el del reloj: en un
-  // equipo lento o con la ventana atascada, los triángulos se apagaban por
-  // edad antes de haber llegado a volar.
+  // The confetti's time is the drawn one, not the clock's: on a slow
+  // machine or with the window stalled, the triangles faded by
+  // age before they had flown.
   let antes = performance.now();
   let t = 0;
   const paso = (ahora) => {
@@ -143,11 +143,11 @@ function ruletaConfeti(caja) {
   requestAnimationFrame(paso);
 }
 
-// La foto de una porción, encogida (360 px por el lado largo, WebP) y DENTRO
-// del elemento como data: URL, igual que la portada de un proyecto. Así no
-// pasa por los cinco sitios por donde viajan los medios de un nodo (bóveda,
-// Drive, reemplazos, caché y tablero a proyecto): ocho fotos así son unos
-// cientos de KB en el proyecto. Es a propósito, no un olvido.
+// A slice's photo, shrunk (360 px on the long side, WebP) and INSIDE
+// the element as a data: URL, like a project's cover. That way it doesn't
+// go through the five places media of a node travels through (vault,
+// Drive, replacements, cache and board to project): eight photos like this are a few
+// hundred KB in the project. It is on purpose, not an oversight.
 function ruletaEncogeFoto(file) {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file);
@@ -171,14 +171,14 @@ function ruletaEncogeFoto(file) {
 }
 window.ruletaEncogeFoto = ruletaEncogeFoto;
 
-// Un punto de la circunferencia, con 0 grados ARRIBA y girando como el reloj.
+// A point on the circumference, with 0 degrees at the TOP and turning clockwise.
 function ruletaPunto(grados, radio) {
   const r = (grados - 90) * Math.PI / 180;
   return [Math.cos(r) * radio, Math.sin(r) * radio];
 }
 
-// Los elementos que están en la rueda: los quitados (fuera: true) se quedan
-// en la lista para poder volver a meterlos, pero no giran.
+// The elements that are on the wheel: removed ones (fuera: true) stay
+// in the list so they can be put back, but they don't spin.
 function ruletaActivos(item) {
   return (Array.isArray(item.elementos) ? item.elementos : []).filter(e => e && !e.fuera);
 }
@@ -190,32 +190,32 @@ function RuletaItem({ item, lang, onUpdate }) {
   const n = activos.length;
   const [giro, setGiro] = React.useState(item.giro || 0);
   const [girando, setGirando] = React.useState(false);
-  // Qué nombres van cabeza abajo se decide con el giro EN REPOSO: el de antes
-  // de una tirada mientras dura, y el nuevo cuando para. Antes se decidía sin
-  // contar el giro, y después de una tirada los de un lado acababan en el
-  // otro, al revés. Mientras gira no se tocan (se verían voltearse a saltos).
-  // Aquí arriba y no junto a la rueda: más abajo hay un return temprano (la
-  // ruleta vacía) y un hook después de él rompía el nodo al añadir elementos.
+  // Which names go upside down is decided with the spin AT REST: the one from before
+  // a spin while it lasts, and the new one when it stops. Before it was decided without
+  // counting the spin, and after a spin those on one side ended up on the
+  // other, reversed. While it spins they aren't touched (they'd be seen flipping in jumps).
+  // Up here and not next to the wheel: further down there is an early return (the empty
+  // roulette) and a hook after it broke the node when adding elements.
   const reposoRef = React.useRef(giro);
   if (!girando) reposoRef.current = giro;
   const [ganador, setGanador] = React.useState(null);
-  // Las luces celebran un momento al salir el premio.
+  // The lights celebrate for a moment when the prize comes up.
   const [celebra, setCelebra] = React.useState(false);
   const [escribiendo, setEscribiendo] = React.useState(false);
   const [texto, setTexto] = React.useState('');
-  // El último elemento añadido desde el propio nodo: su porción entra con un
-  // rebote desde el centro, para que se vea que lo escrito ha llegado.
+  // The last element added from the node itself: its slice enters with a
+  // bounce from the center, so it is visible that what was typed arrived.
   const [recien, setRecien] = React.useState(null);
-  // Lo escrito, también en una ref: al pulsar Intro se vacía AL MOMENTO, y el
-  // "salir del campo" que pueda llegar después no lo añade otra vez.
+  // What was typed, also in a ref: on pressing Enter it is emptied AT ONCE, and the
+  // "leave the field" that may arrive later doesn't add it again.
   const textoRef = React.useRef('');
   const ruedaRef = React.useRef(null);
   const flechaRef = React.useRef(null);
-  // La flecha salta un poco cuando la golpea una tachuela y vuelve con rebote.
-  // Antes temblaba sin parar mientras la rueda giraba, también a punto de
-  // frenar (lo vio el usuario). Así, al frenar, los golpes se espacian y la
-  // flecha se queda quieta sola. Hacia la derecha porque la rueda gira como el
-  // reloj: arriba, las porciones pasan de izquierda a derecha.
+  // The arrow jumps a little when a stud hits it and returns with a bounce.
+  // Before it trembled nonstop while the wheel spun, also just about to
+  // stop. This way, when braking, the hits space out and the
+  // arrow stops by itself. To the right because the wheel turns clockwise:
+  // at the top, the slices go from left to right.
   const golpeFlecha = () => {
     const f = flechaRef.current;
     if (!f || !f.animate) return;
@@ -225,8 +225,8 @@ function RuletaItem({ item, lang, onUpdate }) {
     ], { duration: 240, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' });
   };
   const animacion = React.useRef(null);
-  // Lo último del nodo, para cuando la tirada acaba: el cierre del giro se
-  // creó al empezar, y lo que haya cambiado entre medias se perdería.
+  // The node's latest state, for when the spin ends: the spin's closure was
+  // created at the start, and whatever changed in between would be lost.
   const itemRef = React.useRef(item);
   itemRef.current = item;
   const idBase = 'ruleta-' + String(item.id).replace(/[^a-z0-9_-]/gi, '');
@@ -237,7 +237,7 @@ function RuletaItem({ item, lang, onUpdate }) {
     if (!limpio) return;
     const actuales = Array.isArray(itemRef.current.elementos) ? itemRef.current.elementos : [];
     const id = `el-${Date.now()}-${Math.floor(Math.random() * 9999)}`;
-    // Con otros elementos, el elegido de antes ya no dice nada: se suelta.
+    // With other elements, the one chosen before no longer means anything: it is dropped.
     onUpdate({ ultimo: null, elementos: [...actuales, {
       id,
       texto: limpio,
@@ -247,9 +247,9 @@ function RuletaItem({ item, lang, onUpdate }) {
     window.playAudioTone && window.playAudioTone('create');
   };
 
-  // Mientras solo hay uno, la rueda se dibuja con ese y con el hueco del
-  // segundo. Antes se quedaba el círculo en blanco con un texto que cambiaba,
-  // y escribir el primero parecía no haber servido de nada.
+  // While there is only one, the wheel is drawn with that one and the gap of
+  // the second. Before, it stayed a blank circle with changing text,
+  // and typing the first seemed to have done nothing.
   const lista = n === 1
     ? [activos[0], { id: '__hueco', texto: texto.trim() || '?', hueco: true }]
     : activos;
@@ -260,8 +260,8 @@ function RuletaItem({ item, lang, onUpdate }) {
     if (n < 2 || girando) return;
     const it = itemRef.current;
     let todos = Array.isArray(it.elementos) ? it.elementos : [];
-    // Con «quitar al que sale», el de la tirada anterior se va de la rueda
-    // ahora, al empezar la siguiente: así se ha visto salir antes de irse.
+    // With «quitar al que sale», the previous spin's winner leaves the wheel
+    // now, at the start of the next one: that way it was seen coming out before leaving.
     if (it.quitaGanador && it.ultimo && todos.some(e => e.id === it.ultimo && !e.fuera)) {
       if (todos.filter(e => !e.fuera).length <= 2) {
         window.showToast && window.showToast(window.t('Solo quedan dos: vuelve a meter los que salieron para seguir.', 'Only two left: put back the ones that came out to keep going.'));
@@ -272,8 +272,8 @@ function RuletaItem({ item, lang, onUpdate }) {
     const enRueda = todos.filter(e => !e.fuera);
     const pasoTirada = 360 / enRueda.length;
     const elegido = Math.floor(Math.random() * enRueda.length);
-    // Dónde tiene que quedar la flecha dentro de la porción elegida: en
-    // cualquier sitio salvo pegada a los bordes, que parecería trampa.
+    // Where the arrow has to end up inside the chosen slice: anywhere
+    // except stuck to the edges, which would look like cheating.
     const dentro = (0.15 + Math.random() * 0.7) * pasoTirada;
     const objetivo = elegido * pasoTirada + dentro;
     const duracion = RULETA_DURACIONES[it.duracion] || RULETA_DURACIONES.normal;
@@ -286,9 +286,9 @@ function RuletaItem({ item, lang, onUpdate }) {
     setGirando(true);
     setGiro(final);
 
-    // Un "tic" cada vez que una tachuela pasa por la flecha. Se lee el giro
-    // que lleva de verdad la rueda en pantalla (la transición la hace el
-    // navegador) en vez de calcularlo, para que suene justo cuando se ve pasar.
+    // A "tick" each time a stud passes the arrow. The spin the wheel really
+    // has on screen is read (the browser does the transition) instead of
+    // computing it, so it sounds exactly when it is seen passing.
     let ultima = null;
     const mira = () => {
       const el = ruedaRef.current;
@@ -321,15 +321,15 @@ function RuletaItem({ item, lang, onUpdate }) {
       const patch = { giro: ((final % 360) + 360) % 360, ultimo: gano ? gano.id : null };
       if (gano) patch.historial = [{ id: gano.id, texto: gano.texto, color: gano.color, t: Date.now() }, ...antes].slice(0, RULETA_HISTORIAL);
       onUpdate(patch);
-      // El giro se deja en lo que se guarda: así la siguiente vuelta sale del
-      // mismo sitio y no desenrolla las cinco vueltas de antes hacia atrás.
+      // The spin is left in what is saved: that way the next turn starts from the
+      // same place and doesn't unwind the previous five turns backwards.
       setGiro(((final % 360) + 360) % 360);
     }, duracion);
   };
   React.useEffect(() => () => cancelAnimationFrame(animacion.current), []);
-  // Lo mismo con el que acaba de salir, si cambian los elementos.
+  // Same with the one that just came up, if the elements change.
   React.useEffect(() => { if (!girando) setGanador(null); }, [n]);
-  // Con dos ya se puede girar: el campo de añadir se va solo.
+  // With two it can already spin: the add field goes away on its own.
   React.useEffect(() => { if (n >= 2) { setEscribiendo(false); escribe(''); } }, [n]);
   React.useEffect(() => {
     const pedido = (e) => { if (e.detail === item.id) gira(); };
@@ -339,7 +339,7 @@ function RuletaItem({ item, lang, onUpdate }) {
 
   const elegidoId = n >= 2 ? (ganador || (!girando ? item.ultimo : null)) : null;
   const elegido = activos.find(e => e.id === elegidoId);
-  // Quitar al que ha salido, a mano, desde su cartel.
+  // Remove the one that came up, by hand, from its banner.
   const quitaElegido = (e) => {
     e.stopPropagation();
     if (!elegido) return;
@@ -352,9 +352,9 @@ function RuletaItem({ item, lang, onUpdate }) {
     window.playAudioTone && window.playAudioTone('delete');
   };
 
-  // El botón de añadir o el campo, para cuando faltan elementos. Va suelto y
-  // con su clave para que siga siendo EL MISMO al pasar de cero a uno: si se
-  // rehiciera, se perdería el cursor entre el primero y el segundo.
+  // The add button or the field, for when elements are missing. It stands alone and
+  // with its key so it stays THE SAME when going from zero to one: if it
+  // were rebuilt, the cursor would be lost between the first and the second.
   const anadir = n < 2 && (
     <div className="ruleta-anadir" key="anadir">
       {escribiendo ? (
@@ -388,8 +388,8 @@ function RuletaItem({ item, lang, onUpdate }) {
     </div>
   );
 
-  // Lo que no gira: el plato (blanco, con su sombra suave, debajo) y encima un
-  // brillo muy leve que se queda quieto mientras la rueda da vueltas.
+  // What doesn't spin: the plate (white, with its soft shadow, underneath) and on top a
+  // very faint shine that stays still while the wheel turns.
   const fondo = (
     <svg className="ruleta-fondo" viewBox="-100 -100 200 200" aria-hidden="true" key="fondo">
       <circle r="99" className="ruleta-plato"/>
@@ -408,7 +408,7 @@ function RuletaItem({ item, lang, onUpdate }) {
       <circle r="99" className="ruleta-plato-borde"/>
     </svg>
   );
-  // La flecha: un triángulo pequeño de puntas redondeadas, como los de iOS.
+  // The arrow: a small triangle with rounded tips, like iOS ones.
   const flecha = (
     <div className="ruleta-flecha" ref={flechaRef} key="flecha">
       <svg viewBox="0 0 24 26" aria-hidden="true">
@@ -417,7 +417,7 @@ function RuletaItem({ item, lang, onUpdate }) {
     </div>
   );
 
-  // ── Sin ningún elemento ──
+  // ── With no elements ──
   if (n === 0) {
     const fuera = elementos.length;
     return (
@@ -436,36 +436,36 @@ function RuletaItem({ item, lang, onUpdate }) {
     );
   }
 
-  // ── La rueda ──
+  // ── The wheel ──
   const porciones = lista.map((el, i) => {
     const a0 = i * paso, a1 = (i + 1) * paso;
     const [x0, y0] = ruletaPunto(a0, RULETA_R);
     const [x1, y1] = ruletaPunto(a1, RULETA_R);
     const grande = a1 - a0 > 180 ? 1 : 0;
     const medio = (a0 + a1) / 2;
-    // El color del elemento, suavizado (ver ruletaSuave): vivos y oscuros a la
-    // vez cansan, y el nombre negro tiene que leerse en todos.
+    // The element's color, softened (see ruletaSuave): vivid and dark ones at the
+    // same time are tiring, and the black name has to be readable on all of them.
     const color = el.hueco ? null : ruletaSuave(el.color || RULETA_COLORES[i % RULETA_COLORES.length]);
-    // El nombre va a lo largo del radio, CENTRADO en su porción y a la misma
-    // distancia del centro en todas (RULETA_RADIO_TEXTO). En la mitad que
-    // queda a la izquierda en pantalla se da la vuelta para no leerse cabeza
-    // abajo.
+    // The name runs along the radius, CENTERED in its slice and at the same
+    // distance from the center in all of them (RULETA_RADIO_TEXTO). In the half that
+    // ends up on the left on screen it is flipped so it isn't read upside
+    // down.
     const giroTexto = medio - 90;
     const enPantalla = (((giroTexto + reposoRef.current) % 360) + 360) % 360;
     const volteado = enPantalla > 90 && enPantalla < 270;
-    // Siempre oscuro, lo pidió así: elegirlo según lo oscuro de cada porción
-    // hacía que unos salieran blancos y otros negros, y parecía al azar. Con
-    // los colores suavizados se lee en todas; sobre una foto lleva halo.
+    // Always dark, by design: choosing it by how dark each slice is
+    // made some come out white and others black, and it looked random. With
+    // the softened colors it is readable on all; over a photo it gets a halo.
     const oscura = false;
-    // La que ha salido se adelanta un poco hacia fuera, como si saliera.
+    // The one that came up moves out a little, as if emerging.
     const [sx, sy] = ruletaPunto(medio, 2.4);
     return { el, i, color, medio, volteado, giroTexto, oscura, sx, sy,
       d: `M0 0 L${x0.toFixed(3)} ${y0.toFixed(3)} A${RULETA_R} ${RULETA_R} 0 ${grande} 1 ${x1.toFixed(3)} ${y1.toFixed(3)} Z` };
   });
   const maxLetras = m <= 4 ? 16 : m <= 8 ? 12 : 9;
-  // La letra de cada porción no puede ser más alta que lo que mide la porción
-  // de ancho donde empieza el texto (a unos 34 del centro): con 60 elementos
-  // se montaban unos encima de otros. Hasta 24 se queda en su tamaño.
+  // Each slice's font can't be taller than the slice's width
+  // where the text starts (about 34 from the center): with 60 elements
+  // they stacked on top of each other. Up to 24 it keeps its size.
   const letraPorcion = Math.min(8, Math.max(3, (2 * Math.PI * 34 / Math.max(1, m)) * 0.9));
   const conFotos = lista.some(el => el.imagen && !el.hueco);
   const hayElegido = !!(elegido && !girando);
@@ -485,9 +485,9 @@ function RuletaItem({ item, lang, onUpdate }) {
           }}
         >
           <defs>
-            {/* Las fotos: cada una recortada a su porción, y un desvanecido
-                común que las deja enteras en el borde (lo más ancho, donde
-                más lucen) y las borra hacia el centro, donde va el nombre. */}
+            {/* The photos: each one cropped to its slice, and a common
+                fade that leaves them whole at the edge (the widest part, where
+                they shine most) and erases them toward the center, where the name goes. */}
             {conFotos && porciones.filter(p => p.el.imagen && !p.el.hueco).map(p => (
               <clipPath key={'c' + p.el.id} id={`${idBase}-recorte-${p.i}`}><path d={p.d}/></clipPath>
             ))}
@@ -517,8 +517,8 @@ function RuletaItem({ item, lang, onUpdate }) {
               />
             );
           })}
-          {/* Encima de su color: la foto, girada para que mire hacia fuera y
-              tapando su porción sin deformarse (como object-fit: cover). */}
+          {/* On top of its color: the photo, rotated to face outward and
+              covering its slice without distortion (like object-fit: cover). */}
           {conFotos && (
             <g mask={`url(#${idBase}-mascara)`} className="ruleta-fotos">
               {porciones.filter(p => p.el.imagen && !p.el.hueco).map(p => {
@@ -533,8 +533,8 @@ function RuletaItem({ item, lang, onUpdate }) {
               })}
             </g>
           )}
-          {/* Una línea blanca entre porciones, del botón al borde: las separa
-              sin pintar nada encima (con muchas, más fina). */}
+          {/* A white line between slices, from the button to the edge: it separates
+              them without painting anything on top (thinner when there are many). */}
           {n >= 2 && lista.map((el, i) => {
             const [x0, y0] = ruletaPunto(i * paso, 15);
             const [x, y] = ruletaPunto(i * paso, RULETA_R + 1);
@@ -548,9 +548,9 @@ function RuletaItem({ item, lang, onUpdate }) {
               dominantBaseline="central"
               style={{
                 opacity: hayElegido && p.el.id !== elegido.id ? 0.35 : 1,
-                // Con transform de CSS y no el atributo, para que al parar los
-                // que quedan cabeza abajo se den la vuelta girando en su sitio
-                // (y al añadir una porción, los demás se deslicen a la suya).
+                // With CSS transform and not the attribute, so that on stopping those
+                // that end up upside down flip by turning in place
+                // (and when adding a slice, the others slide to theirs).
                 transform: `rotate(${p.giroTexto}deg) translateX(${RULETA_RADIO_TEXTO}px) rotate(${p.volteado ? 180 : 0}deg)`,
                 fontSize: letraPorcion < 8 ? letraPorcion + 'px' : undefined,
               }}
@@ -592,17 +592,17 @@ function RuletaItem({ item, lang, onUpdate }) {
   );
 }
 
-// Lo claro que es un color (0 negro, 1 blanco).
+// How light a color is (0 black, 1 white).
 function ruletaBrillo(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
   if (!m) return 1;
   const v = parseInt(m[1], 16);
   return (0.299 * (v >> 16) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255)) / 255;
 }
-// El color de una porción, suavizado como los de Apple: se mezcla con blanco
-// lo justo para que quede claro (brillo de al menos 0,62) y el nombre oscuro
-// se lea encima; un amarillo casi no cambia y un azul oscuro pasa a un azul
-// suave. Lo guardado no cambia: es solo cómo se pinta.
+// A slice's color, softened like Apple's: it is mixed with white just
+// enough to make it light (brightness of at least 0.62) so the dark name
+// reads on top; a yellow barely changes and a dark blue becomes a soft
+// blue. What is stored doesn't change: it is only how it is painted.
 const ruletaSuaves = {};
 function ruletaSuave(hex) {
   if (ruletaSuaves[hex]) return ruletaSuaves[hex];
@@ -620,6 +620,6 @@ function ruletaSuave(hex) {
 window.ruletaSuave = ruletaSuave;
 
 window.RuletaItem = RuletaItem;
-// El confeti de triangulitos, para quien más celebre algo (el nodo de
-// progreso al llegar al 100 %).
+// The triangle confetti, for whoever celebrates something most (the progress
+// node on reaching 100 %).
 window.odiConfeti = ruletaConfeti;

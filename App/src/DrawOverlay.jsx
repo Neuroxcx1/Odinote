@@ -1,16 +1,16 @@
 // =====================================================
-// Odinote — capa de dibujo a mano alzada
+// Odinote — freehand drawing layer
 //
-// Se enciende cuando un nodo de dibujo entra en modo edición: cubre el lienzo
-// con un velo claro y recoge el puntero. Mientras se dibuja NADA de esto pasa
-// por el estado de React: el trazo en curso se pinta en un <canvas> normal y
-// solo al levantar el dedo se convierte en un trazo guardado. Un pointermove
-// dispara hasta 120 veces por segundo, y cada cambio de estado del lienzo
-// vuelca el proyecto entero a JSON para el historial — meter ahí cada punto
-// dejaría la aplicación inservible.
+// It turns on when a drawing node enters edit mode: it covers the canvas
+// with a light veil and captures the pointer. While drawing NONE of this goes
+// through React state: the stroke in progress is painted on a normal <canvas> and
+// only when the finger lifts does it become a saved stroke. A pointermove
+// fires up to 120 times per second, and every canvas state change
+// dumps the whole project to JSON for the history — putting every point in there
+// would make the application unusable.
 //
-// La geometría (grosor por presión o velocidad, simplificado, trazado y
-// acierto del borrador) vive en src/draw.js, que se prueba desde Node.
+// The geometry (thickness by pressure or speed, simplification, tracing and
+// eraser hit-testing) lives in src/draw.js, which is tested from Node.
 // =====================================================
 
 function DrawOverlay({
@@ -22,15 +22,15 @@ function DrawOverlay({
   const D = window.OdiDraw;
   const layerRef = React.useRef(null);
   const liveRef = React.useRef(null);
-  // Trazo en curso y arrastre en curso: en refs, no en estado, para que mover
-  // el puntero no repinte el árbol de React.
+  // Stroke in progress and drag in progress: in refs, not in state, so that moving
+  // the pointer doesn't repaint the React tree.
   const drawingRef = React.useRef(null);
   const dragRef = React.useRef(null);
   const pointersRef = React.useRef(new Set());
-  // Con lápiz (Apple Pencil, el de Samsung o el de Wacom) los dedos ya no
-  // dibujan: la palma apoyada en el iPad llegaba como un segundo dedo, la capa
-  // lo tomaba por un pellizco y tiraba el trazo (discusión 14 de GitHub, «el
-  // dibujo no registra el Apple Pencil»). Sin probar en un iPad de verdad.
+  // With a stylus (Apple Pencil, Samsung's or Wacom's) fingers no longer
+  // draw: a palm resting on the iPad arrived as a second finger, the layer
+  // took it for a pinch and threw the stroke away (GitHub discussion 14, "drawing
+  // doesn't register Apple Pencil"). Not tested on a real iPad.
   const lapizVistoRef = React.useRef(false);
 
   const strokesRef = React.useRef(strokes);
@@ -39,11 +39,11 @@ function DrawOverlay({
   viewRef.current = { scale, pan };
   const toolRef = React.useRef({ tool, color, width, pressureMode, estabilizador });
   toolRef.current = { tool, color, width, pressureMode, estabilizador };
-  // El largo de la cuerda en coordenadas del lienzo (ver cuerda en draw.js).
+  // The rope length in canvas coordinates (see cuerda in draw.js).
   const radioCuerda = () => ((D.CUERDA_PX || [0])[toolRef.current.estabilizador || 0] || 0) / viewRef.current.scale;
 
-  // ── Coordenadas ──
-  // Todo se guarda en coordenadas del lienzo; la pantalla es solo la vista.
+  // ── Coordinates ──
+  // Everything is saved in canvas coordinates; the screen is just the view.
   const toCanvas = (e) => {
     const rect = layerRef.current.getBoundingClientRect();
     const { scale: s, pan: p } = viewRef.current;
@@ -53,7 +53,7 @@ function DrawOverlay({
     };
   };
 
-  // ── Lienzo del trazo en curso ──
+  // ── Canvas for the stroke in progress ──
   const sizeLive = () => {
     const cv = liveRef.current;
     const layer = layerRef.current;
@@ -84,8 +84,8 @@ function DrawOverlay({
     ctx.clearRect(0, 0, cv.width, cv.height);
   };
 
-  // Repinta el trazo en curso entero. Son unos cientos de segmentos: sobra de
-  // rápido, y evita tener que llevar la cuenta de lo ya pintado.
+  // Repaints the whole stroke in progress. It is a few hundred segments: more than
+  // fast enough, and it avoids having to track what has already been painted.
   const paintLive = () => {
     const cur = drawingRef.current;
     const cv = liveRef.current;
@@ -100,8 +100,8 @@ function DrawOverlay({
     const sx = (pt) => pt[0] * s + p.x;
     const sy = (pt) => pt[1] * s + p.y;
 
-    // Con el estabilizador puesto se ve la cuerda: el aro es hasta dónde se
-    // puede mover el ratón sin que la línea se mueva, y la raya, de qué tira.
+    // With the stabilizer on, the rope is visible: the ring is how far
+    // the mouse can move without the line moving, and the line, what it pulls on.
     const rc = radioCuerda();
     if (rc > 0 && cur.cursor && cur.pluma) {
       ctx.save();
@@ -133,7 +133,7 @@ function DrawOverlay({
       ctx.fill();
       return;
     }
-    // Segmento a segmento, para que el grosor pueda cambiar por el camino.
+    // Segment by segment, so the thickness can change along the way.
     for (let i = 0; i < cur.pts.length - 1; i++) {
       const a = cur.pts[i];
       const b = cur.pts[i + 1];
@@ -145,13 +145,13 @@ function DrawOverlay({
     }
   };
 
-  // ── La goma ──
-  // Su tamaño sale del grosor elegido (así se cambia con el mismo botón), con
-  // un mínimo en pantalla para que al alejarse no se quede en un punto.
+  // ── The eraser ──
+  // Its size comes from the chosen thickness (so it changes with the same button), with
+  // a minimum on screen so that zooming out doesn't leave it as a dot.
   const radioGoma = () => Math.max(8 / viewRef.current.scale, (toolRef.current.width || 4) * 2.5);
 
-  // El círculo de la goma sigue al puntero: sin verlo no se sabe qué se va a
-  // borrar. Se pinta en el mismo lienzo del trazo en curso.
+  // The eraser's circle follows the pointer: without seeing it you can't tell what is about to be
+  // erased. It is painted on the same canvas as the stroke in progress.
   const paintRing = (e) => {
     const cv = liveRef.current;
     const layer = layerRef.current;
@@ -173,9 +173,9 @@ function DrawOverlay({
     ctx.stroke();
   };
 
-  // Entre dos movimientos del ratón la mano puede haber recorrido mucho: se
-  // borra también lo de en medio, cada medio radio, o quedarían islas sin
-  // borrar en una pasada rápida.
+  // Between two mouse movements the hand may have traveled far: what lies in between
+  // is erased too, every half radius, or islands would be left
+  // unerased on a fast pass.
   const pasoDeGoma = (a, b, r) => {
     const d = Math.hypot(b.x - a.x, b.y - a.y);
     const n = Math.max(1, Math.ceil(d / (r / 2)));
@@ -190,21 +190,21 @@ function DrawOverlay({
     if (!cur) return;
     const raw = toCanvas(e);
     const sample = { x: raw.x, y: raw.y, t: e.timeStamp, pressure: e.pressure };
-    // El grosor se mide sobre el puntero de verdad (la velocidad real de la
-    // mano), pero la línea se dibuja sobre el punto estabilizado.
+    // Thickness is measured on the real pointer (the hand's true
+    // speed), but the line is drawn on the stabilized point.
     const f = D.factorFor(cur.mode, sample, cur.lastSample, cur.lastFactor);
-    // Con el estabilizador, primero la cuerda (el temblor de dentro del radio
-    // no llega) y luego el suavizado de siempre.
+    // With the stabilizer, first the rope (the tremor inside the radius
+    // doesn't get through) and then the usual smoothing.
     const rc = radioCuerda();
     cur.cursor = raw;
     cur.pluma = rc > 0 ? D.cuerda(cur.pluma, raw, rc) : raw;
     cur.smooth = D.stabilize(cur.smooth, cur.pluma);
-    // Al levantar el dedo el trazo termina donde está el puntero de verdad: el
-    // estabilizador va un poco por detrás y si no, la línea se quedaría corta.
-    // Con la cuerda puesta termina en la punta atada: saltar al puntero
-    // dibujaría un tramo recto del largo de la cuerda.
+    // When the finger lifts the stroke ends where the real pointer is: the
+    // stabilizer lags a bit behind and otherwise the line would end short.
+    // With the rope on, it ends at the tied tip: jumping to the pointer
+    // would draw a straight stretch as long as the rope.
     const p = isLast ? (rc > 0 ? cur.pluma : raw) : cur.smooth;
-    // Puntos demasiado juntos no aportan forma y sí bytes.
+    // Points too close together add no shape, only bytes.
     const last = cur.pts[cur.pts.length - 1];
     if (!isLast && last && Math.hypot(p.x - last[0], p.y - last[1]) * viewRef.current.scale < 1) {
       cur.lastSample = sample;
@@ -219,25 +219,25 @@ function DrawOverlay({
     if (e.button != null && e.button !== 0) return;
     if (e.pointerType === 'pen') {
       lapizVistoRef.current = true;
-      // La palma que llegó antes que el lápiz no cuenta.
+      // A palm that arrived before the stylus doesn't count.
       pointersRef.current.clear();
     } else if (e.pointerType === 'touch' && lapizVistoRef.current) {
       return;
     }
     pointersRef.current.add(e.pointerId);
-    // Mientras se pinta, la barra del dibujo se aparta (styles.css, .pintando;
-    // solo en el teléfono, donde tapa media pantalla).
+    // While painting, the drawing bar moves aside (styles.css, .pintando;
+    // phone only, where it covers half the screen).
     document.documentElement.classList.add('pintando');
-    // Dos dedos = pellizco para hacer zoom, que resuelve Canvas. Lo que
-    // hubiera empezado a dibujarse se descarta.
+    // Two fingers = pinch to zoom, which Canvas handles. Whatever
+    // had started to be drawn is discarded.
     if (pointersRef.current.size > 1) {
       drawingRef.current = null;
       dragRef.current = null;
       clearLive();
       return;
     }
-    // Capturar el puntero mantiene el trazo vivo aunque la mano se salga de la
-    // ventana. Si el navegador no puede, se sigue dibujando igual.
+    // Capturing the pointer keeps the stroke alive even if the hand leaves the
+    // window. If the browser can't, drawing continues anyway.
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
     e.preventDefault();
 
@@ -264,7 +264,7 @@ function DrawOverlay({
       return;
     }
 
-    // Lápiz
+    // Stylus
     const mode = t.pressureMode === 'auto'
       ? (e.pointerType === 'pen' ? 'pressure' : 'speed')
       : t.pressureMode;
@@ -276,8 +276,8 @@ function DrawOverlay({
       pts: [],
       lastSample: null,
       lastFactor: null,
-      smooth: null,      // posición estabilizada, la que de verdad se dibuja
-      pluma: null,       // la punta atada a la cuerda (estabilizador)
+      smooth: null,      // stabilized position, the one that is really drawn
+      pluma: null,       // the tip tied to the rope (stabilizer)
       cursor: null,
     };
     sizeLive();
@@ -286,7 +286,7 @@ function DrawOverlay({
   };
 
   const onPointerMove = (e) => {
-    // Un dedo que no cuenta (la palma, con lápiz) no mueve nada.
+    // A finger that doesn't count (the palm, with a stylus) moves nothing.
     if (e.pointerType === 'touch' && lapizVistoRef.current && !pointersRef.current.has(e.pointerId)) return;
     const drag = dragRef.current;
     if (toolRef.current.tool === 'eraser' && !drawingRef.current) paintRing(e);
@@ -315,8 +315,8 @@ function DrawOverlay({
     }
     if (!drawingRef.current) return;
     e.preventDefault();
-    // Chromium acumula las muestras que no llegó a entregar: recuperarlas es
-    // lo que separa una curva suave de una línea a trompicones.
+    // Chromium accumulates the samples it didn't get to deliver: recovering them is
+    // what separates a smooth curve from a jerky line.
     const events = e.nativeEvent.getCoalescedEvents ? e.nativeEvent.getCoalescedEvents() : null;
     if (events && events.length) events.forEach(ev => addSample(ev));
     else addSample(e);
@@ -324,17 +324,17 @@ function DrawOverlay({
   };
 
   const endPointer = (e) => {
-    // Levantar la palma no termina el trazo del lápiz.
+    // Lifting the palm doesn't end the stylus stroke.
     if (!pointersRef.current.has(e.pointerId) && e.type !== 'pointerleave') return;
     pointersRef.current.delete(e.pointerId);
     if (!pointersRef.current.size) document.documentElement.classList.remove('pintando');
     const drag = dragRef.current;
-    // Al salirse de la capa el círculo de la goma no tiene dónde estar.
+    // When leaving the layer the eraser's circle has nowhere to be.
     if (e.type === 'pointerleave') paintRing(null);
     if (drag) {
       dragRef.current = null;
-      // El movimiento se ha ido aplicando en vivo; aquí solo se cierra para
-      // que quede UNA entrada de deshacer, no una por píxel.
+      // The movement has been applied live; here it is only closed off so that
+      // there is ONE undo entry, not one per pixel.
       if (drag.kind === 'move' && drag.moved) onMoveStroke(drag.id, 0, 0, true);
       if (drag.kind === 'erase' && onEraseArea) onEraseArea(null, 0, 'fin');
       return;
@@ -357,7 +357,7 @@ function DrawOverlay({
     clearLive();
   };
 
-  // ── Pintado de los trazos ya soltados ──
+  // ── Painting the strokes already released ──
   const renderStroke = (s) => {
     const g = D.strokeGeometry(s);
     if (!g) return null;
@@ -386,12 +386,12 @@ function DrawOverlay({
     );
   };
 
-  // Con la goma el cursor es su círculo (paintRing): la flecha encima estorba.
+  // With the eraser the cursor is its circle (paintRing): the arrow on top gets in the way.
   const cursor = tool === 'eraser' ? 'none' : tool === 'move' ? 'default' : 'crosshair';
 
-  // Al cambiar de herramienta, el círculo de la goma no se queda pintado.
+  // When switching tools, the eraser's circle isn't left painted.
   React.useEffect(() => { if (tool !== 'eraser') clearLive(); }, [tool]);
-  // Al salir del modo dibujo con el dedo aún puesto, que la barra no se quede apartada.
+  // When leaving drawing mode with the finger still down, the bar must not stay moved aside.
   React.useEffect(() => () => document.documentElement.classList.remove('pintando'), []);
 
   return (

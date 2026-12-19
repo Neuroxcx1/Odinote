@@ -1,12 +1,12 @@
 // =====================================================
-// Odinote — pruebas de src/drive.js con un Drive simulado.
+// Odinote — tests for src/drive.js with a simulated Drive.
 //
 //   node scripts/test-drive.js
 //
-// drive.js está escrito para recibir su `fetch` desde fuera, así que se puede
-// ejercitar entero sin cuenta de Google. Esto NO sustituye a probar el
-// compartir de verdad con dos cuentas, pero sí responde a la pregunta que más
-// importa: ¿puede esta app llenar el Drive de alguien duplicando archivos?
+// drive.js is written to receive its `fetch` from outside, so it can be
+// exercised entirely without a Google account. This does NOT replace testing
+// sharing for real with two accounts, but it does answer the question that
+// matters most: can this app fill someone's Drive by duplicating files?
 // =====================================================
 
 const path = require('path');
@@ -18,7 +18,7 @@ const check = (nombre, ok, extra) => {
   if (!ok) fallos++;
 };
 
-// ── Drive de mentira: guarda archivos en memoria y cuenta las llamadas ──
+// ── Fake Drive: keeps files in memory and counts the calls ──
 function crearDriveFalso() {
   const archivos = new Map(); // id -> { name, parents }
   const llamadas = { creados: 0, actualizados: 0, permisos: 0, busquedas: 0 };
@@ -34,7 +34,7 @@ function crearDriveFalso() {
   const fetchFalso = async (url, opts = {}) => {
     const metodo = opts.method || 'GET';
 
-    // Búsqueda de archivos/carpetas por nombre
+    // Search for files/folders by name
     if (url.includes('/drive/v3/files?q=')) {
       llamadas.busquedas++;
       const q = decodeURIComponent(url.split('q=')[1].split('&')[0]);
@@ -46,13 +46,13 @@ function crearDriveFalso() {
       return json({ files: encontrados });
     }
 
-    // Permiso público
+    // Public permission
     if (url.includes('/permissions')) {
       llamadas.permisos++;
       return json({ id: 'perm' });
     }
 
-    // Inicio de subida reanudable
+    // Start of a resumable upload
     if (url.includes('/upload/drive/v3/files')) {
       const existente = url.match(/files\/([^?]+)\?/);
       if (existente) {
@@ -66,13 +66,13 @@ function crearDriveFalso() {
       return { ok: true, status: 200, headers: { get: (h) => h === 'Location' ? `https://sesion/${id}` : null } };
     }
 
-    // Envío de los bytes
+    // Sending the bytes
     if (url.startsWith('https://sesion/')) {
       const id = url.split('/').pop();
       return json({ id });
     }
 
-    // Crear carpeta
+    // Create folder
     if (url.endsWith('/drive/v3/files') && metodo === 'POST') {
       const cuerpo = JSON.parse(opts.body || '{}');
       const id = `folder${siguienteId++}`;
@@ -99,7 +99,7 @@ const nuevoEstado = () => ({
 });
 
 (async () => {
-  // ── 1. Primera publicación: sube los medios y devuelve URLs ──
+  // ── 1. First publication: uploads the media and returns URLs ──
   {
     const { fetchFalso, archivos, llamadas } = crearDriveFalso();
     const canvases = nuevoEstado();
@@ -122,7 +122,7 @@ const nuevoEstado = () => ({
       Object.values(res.replaced.proj1)[0].startsWith('https://lh3.googleusercontent.com/d/'));
   }
 
-  // ── 2. LA PREGUNTA IMPORTANTE: publicar otra vez, ¿duplica? ──
+  // ── 2. THE IMPORTANT QUESTION: publishing again, does it duplicate? ──
   {
     const { fetchFalso, archivos, llamadas } = crearDriveFalso();
     const canvases = nuevoEstado();
@@ -133,7 +133,7 @@ const nuevoEstado = () => ({
     });
     const trasPrimera = archivos.size;
 
-    // Como hace la app: aplicar las URLs devueltas a los nodos
+    // As the app does: apply the returned URLs to the nodes
     canvases.proj1.items[0].src = primera.replaced.proj1.n1;
     canvases.sub1.items[0].src = primera.replaced.sub1.n3;
 
@@ -152,7 +152,7 @@ const nuevoEstado = () => ({
       llamadas.creados === creadosAntes, `${llamadas.creados - creadosAntes} creaciones nuevas`);
   }
 
-  // ── 3. Aunque el src siguiera siendo local, reutiliza el archivo ──
+  // ── 3. Even if the src were still local, it reuses the file ──
   {
     const { fetchFalso, archivos, llamadas } = crearDriveFalso();
     const canvases = nuevoEstado();
@@ -160,7 +160,7 @@ const nuevoEstado = () => ({
       canvases, projectId: 'proj1', folderId: 'carpetaProyecto', accessToken: 'tok', fetchFn: fetchFalso,
     });
     const trasPrimera = archivos.size;
-    // Sin aplicar las URLs: el peor caso posible
+    // Without applying the URLs: the worst possible case
     await OdiDrive.syncProjectMedia({
       canvases, projectId: 'proj1', folderId: 'carpetaProyecto', accessToken: 'tok', fetchFn: fetchFalso,
     });
@@ -169,7 +169,7 @@ const nuevoEstado = () => ({
       `${archivos.size} archivos, ${llamadas.actualizados} actualizaciones`);
   }
 
-  // ── 4. Token caducado a mitad: se avisa, no se sube a medias en silencio ──
+  // ── 4. Token expired halfway: it warns, it doesn't silently upload half ──
   {
     const { fetchFalso } = crearDriveFalso();
     const con401 = async (url, opts) => {
@@ -183,7 +183,7 @@ const nuevoEstado = () => ({
     check('un token caducado se reporta como authError', res.authError === 401, `${res.authError}`);
   }
 
-  // ── 5. Sin carpeta de proyecto no se sube nada suelto a la raíz del Drive ──
+  // ── 5. Without a project folder nothing is uploaded loose to the Drive root ──
   {
     const { fetchFalso, archivos } = crearDriveFalso();
     const res = await OdiDrive.syncProjectMedia({
@@ -194,7 +194,7 @@ const nuevoEstado = () => ({
       res.attempted === 0 && archivos.size === 0);
   }
 
-  // ── 6. Las URLs antiguas uc?export=view se reparan sin volver a subir ──
+  // ── 6. Old uc?export=view URLs are repaired without uploading again ──
   {
     const { fetchFalso, archivos } = crearDriveFalso();
     const canvases = {
@@ -210,7 +210,7 @@ const nuevoEstado = () => ({
       `${archivos.size} archivo (solo la carpeta media)`);
   }
 
-  // ── 7. Las fotos de una galería suben una a una, y una vez ──
+  // ── 7. A gallery's photos upload one by one, and once ──
   {
     const { fetchFalso, llamadas } = crearDriveFalso();
     const canvases = {

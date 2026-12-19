@@ -1,14 +1,15 @@
 // =====================================================
-// Oddinote para Android — compilar el APK
+// Oddinote for Android — build the APK
 //
-// Gradle necesita saber dónde están Java y el SDK de Android, y en este equipo
-// no están instalados "en el sistema": viven en una carpeta suelta
-// (C:\Users\USER\android-tools) para no tocar nada más y para poder borrarlos
-// de un tirón si algún día estorban. Así que el script los busca él.
+// Gradle needs to know where Java and the Android SDK are, and on this machine
+// they aren't installed "in the system": they live in a loose folder
+// (C:\Users\USER\android-tools) so nothing else is touched and so they can be
+// deleted in one go if they ever get in the way. So the script looks for them itself.
 //
-// Al final el APK se copia a Movil/dist con la versión en el nombre. Lo hace
-// aparte a propósito: el que escupe Gradle se llama SIEMPRE app-debug.apk, y
-// tres de esos en la carpeta de descargas del teléfono son indistinguibles.
+// In the end the APK is copied to Movil/dist with the version in the name. It
+// does this separately on purpose: the one Gradle spits out is ALWAYS called
+// app-debug.apk, and three of those in the phone's downloads folder are
+// indistinguishable.
 // =====================================================
 
 const fs = require('fs');
@@ -18,10 +19,10 @@ const { spawnSync } = require('child_process');
 const RAIZ = path.resolve(__dirname, '..');
 const ANDROID = path.join(RAIZ, 'android');
 
-// El APK sale a App/dist/Oddinote-Android, al lado de las demás entregas: ahí
-// están ya la instalación de diario, pre-release y release. Tener las cosas que
-// se reparten en un sitio y las de Android en otro es como se acaba subiendo a
-// una publicación el archivo de la semana pasada.
+// The APK goes to App/dist/Oddinote-Android, next to the other deliverables:
+// the daily-use install, pre-release and release are already there. Having the
+// things that get distributed in one place and Android's in another is how you
+// end up uploading last week's file to a release.
 const DIST = path.resolve(RAIZ, '..', 'App', 'dist', 'Oddinote-Android');
 const HERRAMIENTAS = path.join(process.env.USERPROFILE || 'C:\\Users\\USER', 'android-tools');
 
@@ -59,12 +60,12 @@ console.log('Java : ' + java);
 console.log('SDK  : ' + sdk);
 console.log('Compilando…');
 
-// Con shell: true y el nombre entrecomillado, y no a pelo. Node ya no deja
-// lanzar un .bat directamente (lo cerraron por seguridad hace unas versiones),
-// y fallaba sin decir ni una palabra: escribía "Compilando…" y se iba, dejando
-// creer que el problema estaba en Gradle.
-// Todo en una sola cadena y no con la lista de argumentos aparte: mezclando las
-// dos cosas Node avisa (con razón) de que los argumentos no se escapan.
+// With shell: true and the name quoted, not bare. Node no longer allows
+// launching a .bat directly (it was closed off for security a few versions ago),
+// and it failed without saying a word: it printed "Compilando…" and left,
+// making you believe the problem was in Gradle.
+// Everything in a single string and not with the argument list separate: mixing
+// the two Node warns (rightly) that the arguments aren't escaped.
 const r = spawnSync('"' + gradlew + '" assembleDebug', {
   cwd: ANDROID, env: entorno, stdio: 'inherit', shell: true,
 });
@@ -77,7 +78,7 @@ if (r.status !== 0) {
   process.exit(r.status === null ? 1 : r.status);
 }
 
-// La versión sale de donde sale siempre: App/package.json.
+// The version comes from where it always does: App/package.json.
 const version = require(path.resolve(RAIZ, '..', 'App', 'package.json')).version;
 const origen = path.join(ANDROID, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk');
 if (!fs.existsSync(origen)) {
@@ -91,10 +92,10 @@ fs.copyFileSync(origen, destino);
 
 const mb = (fs.statSync(destino).size / 1024 / 1024).toFixed(1);
 
-// Un papelito al lado del APK. Se reescribe en cada compilación para que no
-// pueda quedarse contando una versión que ya no es la que hay en la carpeta, y
-// está aquí porque dentro de tres meses nadie se acuerda de qué hacía falta
-// para instalarlo ni de qué cosas no funcionaban todavía.
+// A little note next to the APK. It is rewritten on every build so it can't
+// keep talking about a version that is no longer the one in the folder, and
+// it's here because in three months nobody remembers what was needed to
+// install it or what things didn't work yet.
 const hoy = new Date().toISOString().slice(0, 10);
 const leeme = [
   'Oddinote ' + version + ' para Android',

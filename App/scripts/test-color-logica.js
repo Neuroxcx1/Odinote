@@ -1,4 +1,4 @@
-// Las cuentas del selector de color (src/color-logica.js).  node scripts/test-color-logica.js
+// The color picker's math (src/color-logica.js).  node scripts/test-color-logica.js
 const C = require('../src/color-logica.js');
 
 let fallos = 0;
@@ -8,7 +8,7 @@ const check = (nombre, ok, extra) => {
 };
 const hexDe = (rgb) => rgb ? C.rgbAHex(rgb) : null;
 
-// ── Ida y vuelta: ningún color cambia por pasar por otro modelo ──
+// ── Round trip: no color changes by passing through another model ──
 let peor = 0;
 for (let r = 0; r <= 255; r += 17) for (let g = 0; g <= 255; g += 17) for (let b = 0; b <= 255; b += 17) {
   const hex = C.rgbAHex({ r, g, b });
@@ -22,7 +22,7 @@ check('rojo puro en HSV', JSON.stringify(C.rgbAHsv({ r: 255, g: 0, b: 0 })) === 
 check('un gris no tiene tono ni saturación', (() => { const x = C.rgbAHsv({ r: 128, g: 128, b: 128 }); return x.h === 0 && x.s === 0; })());
 check('el tono 360 es el 0', C.rgbAHex(C.hsvARgb({ h: 360, s: 100, v: 100 })) === '#FF0000');
 
-// ── Leer lo que se escribe o se pega ──
+// ── Reading what is typed or pasted ──
 const casos = [
   ['#6b8e3a', 'hex', '#6B8E3A'],
   ['6B8E3A', 'hex', '#6B8E3A'],
@@ -35,14 +35,14 @@ const casos = [
   ['107, 142, 58', 'rgb', '#6B8E3A'],
   ['107 142 58', 'rgb', '#6B8E3A'],
   ['rgb(100%, 0%, 0%)', 'rgb', '#FF0000'],
-  // HSL en números enteros no es exacto: hsl(85, 42%, 39%) es #6A8D3A, a un
-  // paso del #6B8E3A del que salió. Igual en cualquier programa de diseño.
+  // HSL in whole numbers isn't exact: hsl(85, 42%, 39%) is #6A8D3A, one step
+  // from the #6B8E3A it came from. Same in any design program.
   ['hsl(85, 42%, 39%)', 'hex', '#6A8D3A'],
   ['85, 42%, 39%', 'hsl', '#6A8D3A'],
   ['85 42 39', 'hsl', '#6A8D3A'],
   ['hsl(85deg 42% 39%)', 'rgb', '#6A8D3A'],
   ['HSL(0, 100%, 50%)', 'hex', '#FF0000'],
-  // Seis cifras en el campo RGB: no son tres números, así que es un HEX.
+  // Six digits in the RGB field: they aren't three numbers, so it's a HEX.
   ['123456', 'rgb', '#123456'],
 ];
 for (const [texto, pista, esperado] of casos) {
@@ -54,14 +54,14 @@ for (const [texto, pista] of malos) {
   check(`no se inventa nada con «${texto}»`, C.lee(texto, pista) === null);
 }
 
-// ── Lo que enseña cada campo y lo que se copia ──
+// ── What each field shows and what gets copied ──
 const t = C.textos('#6b8e3a');
 check('HEX en mayúsculas', t.hex === '#6B8E3A', t.hex);
 check('RGB del campo', t.rgb === '107, 142, 58', t.rgb);
 check('HSL del campo', t.hsl === '85, 42%, 39%', t.hsl);
 check('lo que se copia lleva el nombre', t.copia.rgb === 'rgb(107, 142, 58)' && t.copia.hsl === 'hsl(85, 42%, 39%)', JSON.stringify(t.copia));
 check('el HEX y el RGB copiados se vuelven a leer igual', ['hex', 'rgb'].every(k => hexDe(C.lee(t.copia[k], 'hex')) === '#6B8E3A'));
-// Y el HSL, a lo sumo a dos pasos por canal, en cualquier color.
+// And the HSL, at most two steps per channel, in any color.
 let lejos = 0;
 for (let r = 0; r <= 255; r += 51) for (let g = 0; g <= 255; g += 51) for (let b = 0; b <= 255; b += 51) {
   const hex = C.rgbAHex({ r, g, b }); const v = C.lee(C.textos(hex).copia.hsl, 'hex');
@@ -73,9 +73,9 @@ check('el HSL del rojo dice 0 y no 360', C.textos('#FF0000').hsl === '0, 100%, 5
 
 check('el blanco es claro y el negro oscuro', C.luminancia('#FFFFFF') > 0.99 && C.luminancia('#000000') < 0.01);
 
-// ── La paleta de una imagen ──
-// Una imagen de mentira: 70 % verde, 25 % azul, 5 % rojo, con algo de ruido,
-// y un trozo transparente que no debe contar.
+// ── An image's palette ──
+// A fake image: 70% green, 25% blue, 5% red, with some noise, and a
+// transparent patch that must not count.
 const px = [];
 const pon = (r, g, b, a, veces) => { for (let i = 0; i < veces; i++) { const ru = (i * 7) % 9 - 4; px.push(r + ru, g + ru, b + ru, a); } };
 pon(80, 140, 60, 255, 700);
@@ -90,7 +90,7 @@ check('el rojo pequeño no se pierde', pal.some(h => cerca(h, 220, 40, 40)));
 check('lo transparente no cuenta', !pal.some(h => cerca(h, 255, 0, 255)));
 check('la misma imagen da siempre la misma paleta', C.paletaDeImagen(new Uint8ClampedArray(px), 5).join() === pal.join());
 check('una imagen vacía no da paleta', C.paletaDeImagen(new Uint8ClampedArray([0, 0, 0, 0]), 5).length === 0);
-// Muchos colores: no pasa de los pedidos.
+// Many colors: it doesn't go past the number requested.
 const arcoiris = [];
 for (let h = 0; h < 360; h += 3) { const c = C.hsvARgb({ h, s: 80, v: 80 }); arcoiris.push(c.r, c.g, c.b, 255); }
 const pal6 = C.paletaDeImagen(new Uint8ClampedArray(arcoiris), 6);

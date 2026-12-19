@@ -1,33 +1,34 @@
-# Oddinote para Mac, compilado en un Mac de GitHub: un .dmg por procesador
-# (arm64 para los chips de Apple, x64 para Intel).
+# Oddinote for Mac, built on a GitHub Mac: one .dmg per processor
+# (arm64 for Apple chips, x64 for Intel).
 #
-# No hay un Mac a mano y la licencia de Apple no deja usar macOS fuera de sus
-# ordenadores, así que la versión de Mac la compila GitHub en uno de los
-# suyos cada vez que se publica una versión, y sube los .dmg a esa misma
-# publicación junto al instalador de Windows, el APK y el AppImage. Desde la
-# 1.2.2 no se reparten zips (lo pidió el usuario): un .dmg se abre y se
-# arrastra a Aplicaciones, como cualquier programa de Mac.
+# There is no Mac at hand and Apple's license does not allow running macOS
+# outside its own computers, so GitHub builds the Mac version on one of its
+# own every time a version is published, and uploads the .dmg files to that
+# same release next to the Windows installer, the APK and the AppImage. Since
+# 1.2.2 no zips are distributed (requested by users): a .dmg is opened and
+# dragged to Applications, like any other Mac program.
 #
-# Antes de empaquetarlo, el código se deja ya traducido (scripts/precompila.js,
-# como en Windows y Linux) y la app se ARRANCA aquí mismo para mirar en su
-# registro que carga: si no carga, no se sube nada.
+# Before packaging, the code is left already transpiled (scripts/precompila.js,
+# as on Windows and Linux) and the app is LAUNCHED right here to check in its
+# log that it loads: if it does not load, nothing is uploaded.
 #
-# Sale SIN FIRMAR: al abrirla, el Mac avisa de que es de un desarrollador no
-# identificado y se abre con clic derecho → Abrir. Firmarla pide la cuenta de
-# Apple Developer, que es del mantenedor.
+# It comes out UNSIGNED: when opening it, the Mac warns that it is from an
+# unidentified developer and it is opened with right click → Open. Signing it
+# requires the Apple Developer account, which belongs to the maintainer.
 #
-# Para que entrar con Google funcione en esa versión, hace falta el secreto
-# GOOGLE_OAUTH_JSON del repositorio (Settings → Secrets → Actions) con el
-# contenido de App/google-oauth.json. Sin él compila igual, pero sin Google.
+# For Google sign-in to work in that version, the repository secret
+# GOOGLE_OAUTH_JSON (Settings → Secrets → Actions) is needed, with the
+# contents of App/google-oauth.json. Without it, it builds anyway, but without
+# Google.
 name: Mac
 
 on:
   release:
     types: [published]
-  # A mano (Actions → Mac → Run workflow). `etiqueta`: la publicación a la que
-  # subir los .dmg (vacío = solo compilar, probar y dejarlos para descargar).
-  # `version`: qué código compilar si no es el de la etiqueta (una etiqueta de
-  # prueba, para probar antes de publicar sin subir main).
+  # By hand (Actions → Mac → Run workflow). `etiqueta`: the release to upload
+  # the .dmg files to (empty = only build, test and leave them for download).
+  # `version`: which code to build if it is not the tag's (a test tag, to
+  # test before publishing without pushing main).
   workflow_dispatch:
     inputs:
       etiqueta:
@@ -44,7 +45,7 @@ permissions:
 
 jobs:
   mac:
-    # macos-15: GitHub retira macos-14 el 2026-11-02 (y antes lo apaga a ratos).
+    # macos-15: GitHub retires macos-14 on 2026-11-02 (and shuts it off at times before that).
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -55,8 +56,8 @@ jobs:
         with:
           node-version: 20
 
-      # npm install y no npm ci: el package-lock.json no va en el repositorio
-      # (está en .gitignore), y npm ci sin él no arranca.
+      # npm install and not npm ci: package-lock.json is not in the repository
+      # (it is in .gitignore), and npm ci does not start without it.
       - name: Dependencias
         working-directory: App
         run: npm install --no-audit --no-fund
@@ -88,7 +89,7 @@ jobs:
         working-directory: App
         run: npx electron-packager . Oddinote --platform=darwin --arch=arm64,x64 --out=dist/mac --overwrite --icon=Icon/Icon.icns --ignore="^/dist($|/)" --ignore="^/instalador($|/)"
 
-      # El código ya traducido, como en Windows y Linux: arranca antes.
+      # The code already transpiled, as on Windows and Linux: it starts sooner.
       - name: Código ya traducido
         working-directory: App
         run: |
@@ -96,7 +97,7 @@ jobs:
             node scripts/precompila.js "$d/Oddinote.app/Contents/Resources/app"
           done
 
-      # Se arranca la de este Mac (arm64) y se mira en su registro que carga.
+      # This Mac's build (arm64) is launched and its log is checked to see that it loads.
       - name: Probar que arranca
         working-directory: App/dist/mac
         run: |

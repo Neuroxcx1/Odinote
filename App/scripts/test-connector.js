@@ -1,8 +1,8 @@
-// Pruebas de geometría del conector.  node scripts/test-connector.js
+// Tests for the connector geometry.  node scripts/test-connector.js
 //
-// El tirador del centro aparecía pegado al nodo pequeño cuando los dos nodos
-// tenían tamaños muy distintos. La causa: el punto de control salía del punto
-// medio de los CENTROS, que no es el medio del tramo que se ve.
+// The center handle appeared stuck to the small node when the two nodes had
+// very different sizes. The cause: the control point came from the midpoint
+// of the CENTERS, which isn't the middle of the visible stretch.
 const path = require('path');
 const fs = require('fs');
 
@@ -12,7 +12,7 @@ const check = (nombre, ok, extra) => {
   if (!ok) fallos++;
 };
 
-// Se saca edgeIntersect del código de verdad, no una copia
+// edgeIntersect is taken from the real code, not a copy
 const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'Connector.jsx'), 'utf-8');
 const m = src.match(/function edgeIntersect\(item, tx, ty\) \{([\s\S]*?)\n\}/);
 check('se encuentra edgeIntersect en Connector.jsx', !!m);
@@ -21,12 +21,12 @@ const edgeIntersect = new Function('item', 'tx', 'ty', m[1]);
 
 const centro = (it) => ({ x: it.x + it.w / 2, y: it.y + it.h / 2 });
 
-// Método viejo: el medio de los centros
+// Old method: the middle of the centers
 function qViejo(A, B) {
   const cA = centro(A), cB = centro(B);
   return { x: (cA.x + cB.x) / 2, y: (cA.y + cB.y) / 2 };
 }
-// Método nuevo: dos pasadas hasta el medio de los bordes
+// New method: two passes to the middle of the edges
 function qNuevo(A, B) {
   const cA = centro(A), cB = centro(B);
   let q = { x: (cA.x + cB.x) / 2, y: (cA.y + cB.y) / 2 };
@@ -37,7 +37,7 @@ function qNuevo(A, B) {
   }
   return q;
 }
-// Cuánto se desvía el punto de control del medio REAL del tramo visible
+// How far the control point deviates from the REAL middle of the visible stretch
 function desvio(A, B, q) {
   const bA = edgeIntersect(A, q.x, q.y);
   const bB = edgeIntersect(B, q.x, q.y);
@@ -45,9 +45,9 @@ function desvio(A, B, q) {
   return Math.hypot(q.x - medioReal.x, q.y - medioReal.y);
 }
 
-// ── El caso de la captura: un nodo ancho y uno estrecho, muy juntos ──
-const grande = { x: 0,   y: 0,   w: 700, h: 500 };  // marco/tablero grande
-const chico  = { x: 730, y: 180, w: 120, h: 400 };  // nota estrecha al lado
+// ── The screenshot's case: a wide node and a narrow one, very close ──
+const grande = { x: 0,   y: 0,   w: 700, h: 500 };  // large frame/board
+const chico  = { x: 730, y: 180, w: 120, h: 400 };  // narrow note beside it
 
 const dViejo = desvio(grande, chico, qViejo(grande, chico));
 const dNuevo = desvio(grande, chico, qNuevo(grande, chico));
@@ -58,7 +58,7 @@ check('el nuevo queda prácticamente en el centro del tramo visible',
 check('la mejora es grande, no cosmética',
   dNuevo < dViejo / 10, `${dViejo.toFixed(1)}px → ${dNuevo.toFixed(2)}px`);
 
-// ── Con nodos del mismo tamaño no debe cambiar nada ──
+// ── With nodes of the same size nothing should change ──
 const izq = { x: 0,   y: 0, w: 200, h: 120 };
 const der = { x: 400, y: 0, w: 200, h: 120 };
 const qv = qViejo(izq, der), qn = qNuevo(izq, der);
@@ -66,7 +66,7 @@ check('con nodos iguales el punto de control no se mueve',
   Math.hypot(qv.x - qn.x, qv.y - qn.y) < 0.01,
   `viejo (${qv.x.toFixed(0)},${qv.y.toFixed(0)}) → nuevo (${qn.x.toFixed(0)},${qn.y.toFixed(0)})`);
 
-// ── El tirador cae de verdad en medio de la línea visible ──
+// ── The handle really lands in the middle of the visible line ──
 const casos = [
   ['grande ↔ chico', grande, chico],
   ['iguales',        izq,    der],
@@ -76,7 +76,7 @@ const casos = [
 casos.forEach(([nombre, A, B]) => {
   const q = qNuevo(A, B);
   const bA = edgeIntersect(A, q.x, q.y), bB = edgeIntersect(B, q.x, q.y);
-  // El tirador de un Bézier cuadrático en t=0.5
+  // The handle of a quadratic Bézier at t=0.5
   const h = { x: 0.25*bA.x + 0.5*q.x + 0.25*bB.x, y: 0.25*bA.y + 0.5*q.y + 0.25*bB.y };
   const medio = { x: (bA.x + bB.x)/2, y: (bA.y + bB.y)/2 };
   const d = Math.hypot(h.x - medio.x, h.y - medio.y);
@@ -84,7 +84,7 @@ casos.forEach(([nombre, A, B]) => {
   check(`el punto de control es finito (${nombre})`, Number.isFinite(q.x) && Number.isFinite(q.y));
 });
 
-// ── Nodos pegados o encima: no debe salir NaN ni infinito ──
+// ── Nodes stuck together or on top of each other: no NaN or infinity ──
 const pegados = [
   ['bordes tocándose', { x:0,y:0,w:100,h:100 }, { x:100,y:0,w:100,h:100 }],
   ['mismo centro',     { x:0,y:0,w:100,h:100 }, { x:0,y:0,w:100,h:100 }],

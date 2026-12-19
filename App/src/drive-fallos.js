@@ -1,25 +1,26 @@
 // =====================================================
-// Oddinote — por qué falló Google Drive, dicho para personas
+// Oddinote — why Google Drive failed, explained for people
 // (window.OdiDriveFallos)
 //
-// A un compañero del mantenedor, en la web, le salió «No se pudo subir a
-// Google Drive: el proyecto se queda offline» y no hubo manera de saber por
-// qué: la subida devolvía null en cualquiera de sus diez pasos y el aviso era
-// el mismo para todo. Aquí se apunta QUÉ paso falló y con qué respuesta, y se
-// traduce a algo que se pueda arreglar.
+// A teammate of the maintainer, on the web, got «No se pudo subir a Google
+// Drive: el proyecto se queda offline» and there was no way to know why: the
+// upload returned null at any of its ten steps and the notice was the same for
+// everything. Here we record WHICH step failed and with what response, and
+// translate it into something that can be fixed.
 //
-// El caso que más se espera es el de quien entra por primera vez: Google pide
-// la cuenta y el permiso de Drive a la vez, y el de Drive es una casilla que
-// hay que MARCAR. Quien pulsa «Continuar» sin marcarla entra con su cuenta
-// pero sin Drive, y Drive contesta 403 «insufficient authentication scopes».
+// The most expected case is someone signing in for the first time: Google asks
+// for the account and the Drive permission at once, and the Drive one is a
+// checkbox that must be CHECKED. Whoever presses «Continuar» without checking it
+// gets in with their account but without Drive, and Drive answers 403
+// «insufficient authentication scopes».
 //
-// Sin React ni DOM: se prueba desde Node (scripts/test-drive-fallos.js).
+// No React or DOM: tested from Node (scripts/test-drive-fallos.js).
 // =====================================================
 (function () {
   const ALCANCE_DRIVE = 'https://www.googleapis.com/auth/drive.file';
   const t = (es, en) => (typeof window !== 'undefined' && window.t ? window.t(es, en) : es);
 
-  // De una respuesta de Drive que no fue bien: { paso, status, reason }.
+  // From a Drive response that didn't go well: { paso, status, reason }.
   async function deRespuesta(paso, res) {
     let reason = '';
     try {
@@ -30,8 +31,8 @@
     return { paso, status: res.status, reason };
   }
 
-  // Lo que se lanza cuando ni siquiera hay respuesta (sin internet, o algo del
-  // navegador que bloquea la petición): status 0.
+  // What is thrown when there isn't even a response (no internet, or something in
+  // the browser blocking the request): status 0.
   function deExcepcion(paso, err) {
     return { paso, status: 0, reason: (err && err.message) || String(err || '') };
   }
@@ -39,8 +40,8 @@
   const esFaltaDePermiso = (f) => !!f && f.status === 403 &&
     /insufficient|scope|permission/i.test(f.reason || '') && !/storage|quota/i.test(f.reason || '');
 
-  // El texto del aviso. Siempre acaba diciendo que el proyecto sigue offline,
-  // que es lo que importa: no se ha perdido nada.
+  // The notice text. It always ends by saying the project is still offline,
+  // which is what matters: nothing has been lost.
   function explica(f) {
     const offline = t(' El proyecto se queda offline: no se ha perdido nada.', ' The project stays offline: nothing was lost.');
     if (!f) return t('No se pudo subir a Google Drive.', 'Could not upload to Google Drive.') + offline;
@@ -76,11 +77,12 @@
     ) + offline;
   }
 
-  // ¿Este permiso deja usar Drive? Se le pregunta al propio Drive con una
-  // petición mínima (quién es el usuario), con el token en la cabecera como
-  // siempre. Devuelve null si todo va bien o si no se pudo saber (sin
-  // conexión: entonces mejor no alarmar a nadie), y el fallo si Drive dice
-  // que no: así se avisa nada más entrar, y no al intentar subir.
+  // Does this permission allow using Drive? Drive itself is asked with a
+  // minimal request (who the user is), with the token in the header as always.
+  // Returns null if all is well or if it couldn't be determined (no connection:
+  // better not to alarm anyone then), and the failure if Drive says no: this
+  // way the warning comes right after signing in, and not when trying to
+  // upload.
   async function compruebaDrive(accessToken) {
     if (!accessToken) return null;
     try {
@@ -93,8 +95,8 @@
     } catch (e) { return null; }
   }
 
-  // Lo que se dice nada más entrar si falta el permiso: ahí todavía no se ha
-  // intentado subir nada, así que no hay proyecto que «se quede offline».
+  // What is said right after signing in if the permission is missing: nothing has
+  // been tried to upload yet, so there is no project that «se queda offline».
   const avisoSinPermiso = () => t(
     'Has entrado, pero Google no dio permiso para usar tu Drive: la casilla de Google Drive no estaba marcada. Sin él no se puede guardar en Drive ni compartir proyectos. Para dárselo, cierra la sesión y vuelve a entrar marcándola.',
     'You are signed in, but Google did not grant access to your Drive: the Google Drive box was not ticked. Without it nothing can be saved to Drive or shared. To grant it, sign out and sign in again ticking it.'

@@ -17,10 +17,10 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * GoogleLoopback contra un Google de mentira, en el ordenador: la página de
- * autorización la «abre» la prueba, la vuelta al 127.0.0.1 la hace la prueba
- * como la haría el navegador del teléfono, y el canje de tokens lo contesta un
- * servidor local que comprueba lo mismo que comprueba Google (PKCE incluido).
+ * GoogleLoopback against a fake Google, on the computer: the authorization page
+ * is "opened" by the test, the return to 127.0.0.1 is made by the test as the
+ * phone's browser would, and the token exchange is answered by a local server
+ * that checks the same things Google checks (PKCE included).
  *
  *   node Movil/scripts/test-google-loopback.js
  */
@@ -61,7 +61,7 @@ public class PruebaGoogleLoopback {
         google.start();
         String urlTokens = "http://127.0.0.1:" + google.getAddress().getPort() + "/token";
 
-        // ── 1. El camino bueno, con las visitas que no son la vuelta ──
+        // ── 1. The good path, with the visits that aren't the return ──
         {
             GoogleLoopback g = nuevo(urlTokens);
             final String[] respuestas = new String[3];
@@ -92,7 +92,7 @@ public class PruebaGoogleLoopback {
             ok(ultimoCanje.contains("client_secret=secreto") && ultimoCanje.contains("code_verifier="), "el canje lleva el secreto y el verificador", null);
         }
 
-        // ── 2. Google dice que no ──
+        // ── 2. Google says no ──
         {
             GoogleLoopback g = nuevo(urlTokens);
             String codigo = null;
@@ -102,7 +102,7 @@ public class PruebaGoogleLoopback {
             ok("google:access_denied".equals(codigo), "si no se da permiso, el error dice cuál", codigo);
         }
 
-        // ── 3. Se cancela (volvió a la app sin terminar) ──
+        // ── 3. It is canceled (returned to the app without finishing) ──
         {
             GoogleLoopback g = nuevo(urlTokens);
             String codigo = null;
@@ -121,7 +121,7 @@ public class PruebaGoogleLoopback {
             ok("tiempo".equals(codigo), "si Google no vuelve, se rinde con «tiempo»", codigo);
         }
 
-        // ── 5. El navegador no se abre ──
+        // ── 5. The browser doesn't open ──
         {
             GoogleLoopback g = nuevo(urlTokens);
             String codigo = null;
@@ -129,7 +129,7 @@ public class PruebaGoogleLoopback {
             ok("navegador".equals(codigo), "sin navegador, lo dice", codigo);
         }
 
-        // ── 6. Un código que Google no acepta ──
+        // ── 6. A code Google doesn't accept ──
         {
             GoogleLoopback g = nuevo(urlTokens);
             String codigo = null;
@@ -152,8 +152,8 @@ public class PruebaGoogleLoopback {
             try { sinRed.renueva("1//r"); } catch (GoogleLoopback.Fallo f) { codigo = f.codigo; }
             ok("red".equals(codigo), "sin conexión es «red», no invalid_grant (el refresco no se tira)", codigo);
 
-            // El canje reintenta mientras el fallo es de red: aquí el «Google»
-            // no existe durante el primer segundo y luego sí.
+            // The exchange retries while the failure is a network one: here the «Google»
+            // doesn't exist during the first second and then it does.
             {
                 java.util.Map<String, String> cuerpo = new java.util.LinkedHashMap<>();
                 cuerpo.put("grant_type", "refresh_token");
@@ -170,7 +170,7 @@ public class PruebaGoogleLoopback {
             }
         }
 
-        // ── 8. Las ayudas ──
+        // ── 8. The helpers ──
         {
             Random r = new Random(7);
             boolean iguales = true;
@@ -207,7 +207,7 @@ public class PruebaGoogleLoopback {
         } catch (Exception e) { return "?"; }
     }
 
-    // Como el navegador: pide la dirección y devuelve "código cuerpo".
+    // Like the browser: requests the address and returns "code body".
     static String pide(String direccion) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(direccion).openConnection();
         c.setInstanceFollowRedirects(false);
@@ -218,7 +218,7 @@ public class PruebaGoogleLoopback {
         return estado + " " + b.toString(StandardCharsets.UTF_8);
     }
 
-    // Un puerto donde no escucha nadie: se abre y se cierra.
+    // A port where nobody listens: opened and closed.
     static int puertoLibre() throws java.io.IOException {
         try (java.net.ServerSocket s = new java.net.ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"))) { return s.getLocalPort(); }
     }

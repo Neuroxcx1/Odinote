@@ -1,11 +1,11 @@
-// Junta las traducciones en un archivo por idioma (src/idiomas/<idioma>.js).
-//   node scripts/junta-idiomas.js <carpeta-de-tandas>
+// Merges the translations into one file per language (src/idiomas/<language>.js).
+//   node scripts/junta-idiomas.js <batches-folder>
 //
-// Las tandas son JSON { "<número de frase>": [fr, de, it, pt, zh, ja, ko, ar, ru] }:
-// así cada frase se traduce de una vez a los nueve idiomas y no se descuadra
-// ninguno. Lo que ya tradujo el diccionario común (UI_WORDS, en data.js) se
-// copia de ahí. Si ya existe el archivo de un idioma, lo suyo se conserva y lo
-// de las tandas lo completa o lo corrige.
+// The batches are JSON { "<phrase number>": [fr, de, it, pt, zh, ja, ko, ar, ru] }:
+// that way each phrase is translated at once into all nine languages and none
+// gets out of step. What the common dictionary (UI_WORDS, in data.js) already
+// translated is copied from there. If a language's file already exists, its
+// content is kept and the batches complete or correct it.
 const fs = require('fs');
 const path = require('path');
 

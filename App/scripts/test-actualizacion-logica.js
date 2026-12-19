@@ -1,4 +1,4 @@
-// Que el aviso de actualización salte cuando debe.  node scripts/test-actualizacion-logica.js
+// That the update notice fires when it should.  node scripts/test-actualizacion-logica.js
 const A = require('../src/actualizacion-logica.js');
 
 let fallos = 0;
@@ -16,7 +16,7 @@ check('lee el build de 1.2.2-237', A.numeroBuild('1.2.2-237') === 237 && A.numer
 check('lee la marca escondida en las notas', A.marcaBuild('hola <!-- odinote-build: 240 --> adiós') === 240 && A.marcaBuild('sin marca') === 0);
 check('compara versiones por números', A.versionMayor('1.2.10', '1.2.9') && A.versionMayor('1.0.8.1', '1.0.8') && !A.versionMayor('1.2.2', '1.2.2'));
 
-// Lo que pidió el usuario: la misma versión con otra build TAMBIÉN avisa.
+// What was requested: the same version with another build ALSO notifies.
 check('misma versión, build mayor: avisa', A.hayNueva('1.2.2-237', pub('v1.2.2', 238)) === true);
 check('misma versión, misma build: no avisa', A.hayNueva('1.2.2-237', pub('v1.2.2', 237)) === false);
 check('misma versión, build menor: no avisa', A.hayNueva('1.2.2-240', pub('v1.2.2', 238)) === false);
@@ -24,7 +24,7 @@ check('versión mayor: avisa aunque no traiga marca', A.hayNueva('1.2.1-236', pu
 check('versión menor: no avisa aunque su build sea mayor', A.hayNueva('1.2.2-237', pub('v1.2.1', 999)) === false);
 check('un borrador no cuenta', A.hayNueva('1.2.1-236', pub('v1.2.2', 300, null, { draft: true })) === false);
 
-// El archivo de cada sistema.
+// Each system's file.
 {
   const w = A.archivoPara(pub('v1.2.2', 238), 'windows');
   check('en Windows elige el instalador', w && /Setup/.test(w.nombre) && w.sha256 === 'a'.repeat(64), JSON.stringify(w));
@@ -36,7 +36,7 @@ check('un borrador no cuenta', A.hayNueva('1.2.1-236', pub('v1.2.2', 300, null, 
   check('una publicación solo con zip no da instalador', A.archivoPara(pub('v1.2.1', 1, [{ name: 'Oddinote-1.2.1-win32-x64.zip' }]), 'windows') === null);
 }
 
-// Elegir la publicación: la primera que no es borrador y trae lo suyo.
+// Picking the release: the first one that isn't a draft and has its files.
 {
   const lista = [
     pub('v1.2.3', 250, null, { draft: true }),
@@ -47,7 +47,7 @@ check('un borrador no cuenta', A.hayNueva('1.2.1-236', pub('v1.2.2', 300, null, 
   check('Android coge la que trae APK', A.eligePublicacion(lista, 'android').tag_name === 'v1.2.2');
 }
 
-// La marca la pone el script de publicar (scripts/publica.js).
+// The marker is set by the publish script (scripts/publica.js).
 check('pone la marca al final de unas notas sin ella', A.ponMarca('Notas\n', '1.2.2-240') === 'Notas\n\n<!-- odinote-build: 240 -->\n');
 check('cambia la de antes en una sustitución (y queda una sola)', (() => { const r = A.ponMarca('Notas\n<!-- odinote-build: 236 -->\nmás', '1.2.2-240'); return r.includes('odinote-build: 240') && !r.includes('236') && (r.match(/odinote-build/g) || []).length === 1; })());
 check('lo marcado lo lee hayNueva', A.hayNueva('1.2.2-239', { tag_name: 'v1.2.2', body: A.ponMarca('x', '1.2.2-240'), assets: [] }) === true);

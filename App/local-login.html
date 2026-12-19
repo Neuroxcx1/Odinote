@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <!-- main.js sustituye este marcador por un secreto de un solo uso al servir
-       la página; sin él la app de escritorio rechaza el perfil. -->
+  <!-- main.js replaces this marker with a one-time secret when serving
+       the page; without it the desktop app rejects the profile. -->
   <meta name="odinote-auth-nonce" content="__ODINOTE_AUTH_NONCE__">
   <title>Oddinote — Iniciar sesión con Google</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap">
@@ -213,9 +213,9 @@
             accessToken: credential ? credential.accessToken : null
           };
 
-          // El nonce lo inyecta main.js al servir esta página: sin él la app
-          // de escritorio descarta el perfil, de modo que ninguna otra web
-          // abierta en el navegador puede colarle una sesión.
+          // The nonce is injected by main.js when serving this page: without it the
+          // desktop app discards the profile, so no other web page open in the
+          // browser can sneak a session in.
           const nonceMeta = document.querySelector('meta[name="odinote-auth-nonce"]');
           profile.nonce = nonceMeta ? nonceMeta.getAttribute('content') : '';
 

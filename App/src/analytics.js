@@ -1,38 +1,38 @@
 // =====================================================
-// Odinote — medición de uso (window.odiTrack)
+// Odinote — usage measurement (window.odiTrack)
 //
-// Solo cuenta CUÁNTOS y QUÉ, nunca QUIÉN: aquí no viaja ni un nombre, ni un
-// correo, ni el contenido de una nota. Enviar algo que identifique a una
-// persona incumpliría las condiciones de Google y la ley de protección de
-// datos, además de ser una traición a lo que promete la aplicación.
+// It only counts HOW MANY and WHAT, never WHO: no name, no email and no note
+// content travels here. Sending anything that identifies a person would
+// violate Google's terms and data protection law, besides betraying what the
+// application promises.
 //
-// Todo esto se apaga solo cuando la copia no es la web oficial ni el programa
-// instalado (window.ODINOTE_PLATFORM === 'dev'), así que quien trabaje sobre
-// el código no envía nada ni ensucia las cuentas. Y se apaga también para la
-// cuenta del autor, para que sus propias pruebas no se cuenten como uso real
-// (ver `excluido`).
+// All of this switches itself off when the copy is neither the official web
+// nor the installed program (window.ODINOTE_PLATFORM === 'dev'), so whoever
+// works on the code sends nothing and doesn't pollute the accounts. It is
+// also switched off for the author's account, so their own tests aren't
+// counted as real use (see `excluido`).
 // =====================================================
 (function () {
   'use strict';
 
-  // ── Quién NO se cuenta ──
+  // ── Who is NOT counted ──
   //
-  // El uso del propio autor ensucia sus cifras: abre la aplicación veinte veces
-  // al día para probar cosas, y eso no es un usuario. Solo se excluye A ÉL,
-  // reconociendo su cuenta; el uso de todos los demás se cuenta como siempre,
-  // que es de lo que sirven las estadísticas.
+  // The author's own use pollutes their numbers: they open the application
+  // twenty times a day to test things, and that is not a user. Only THEY are
+  // excluded, by recognizing their account; everyone else's use is counted as
+  // usual, which is what the statistics are for.
   //
-  // Por eso esto NO es un interruptor en Ajustes. Se llegó a poner uno a la
-  // vista de todos y se quitó a propósito: una opción de "no me cuentes"
-  // ofrecida a todo el mundo vacía justo el dato que hace falta para saber si
-  // la aplicación se usa. Lo que se mide son cuántos y qué, nunca quién.
+  // That's why this is NOT a switch in Settings. One was once put in plain
+  // sight and removed on purpose: a "don't count me" option offered to
+  // everyone empties exactly the data needed to know whether the application
+  // is used. What is measured is how many and what, never who.
   const SIN_ESTADISTICAS = 'odinote.sin_estadisticas';
 
-  // El correo del autor no se escribe aquí: este archivo está a la vista de
-  // cualquiera en GitHub y publicar una dirección es regalársela a los
-  // rastreadores de spam. Se guarda su huella, que sirve para reconocerlo sin
-  // decir cuál es. No es un candado —no protege nada— y por eso basta con una
-  // huella corta y rápida (FNV-1a de 32 bits).
+  // The author's email is not written here: this file is in plain view on
+  // GitHub and publishing an address is handing it to spam crawlers. Its hash
+  // is stored instead, which recognizes it without saying which one it is.
+  // It's not a lock —it protects nothing— so a short, fast hash is enough
+  // (32-bit FNV-1a).
   const HUELLA_AUTOR = '5ffb0317';
 
   function huella(texto) {
@@ -51,22 +51,22 @@
       const correo = perfil && perfil.email;
       if (!correo) return false;
       if (huella(String(correo).trim().toLowerCase()) !== HUELLA_AUTOR) return false;
-      // Reconocido: se deja apuntado para que siga valiendo aunque después
-      // cierre la sesión en este equipo.
+      // Recognized: it is noted down so it keeps applying even if the session is
+      // closed on this machine later.
       localStorage.setItem(SIN_ESTADISTICAS, '1');
       return true;
     } catch (e) {
-      return false;   // sin localStorage (ventana privada), se cuenta como siempre
+      return false;   // no localStorage (private window): counted as usual
     }
   }
-  // Palanca manual, sin botón en ninguna parte: sirve para dejar fuera un
-  // equipo concreto del autor donde no vaya a iniciar sesión (una máquina de
-  // pruebas, por ejemplo). Se escribe desde la consola del navegador:
+  // Manual lever, with no button anywhere: it's for leaving out a specific
+  // machine of the author's where they won't sign in (a test machine, for
+  // example). It's typed from the browser console:
   //
   //     odiPonSinEstadisticas(true)
   //
-  // Que exista no cambia nada para nadie más: quien no sepa que está aquí —o
-  // sea, todo el mundo— se sigue contando igual.
+  // Its existence changes nothing for anyone else: whoever doesn't know it's
+  // here —that is, everybody— is still counted the same.
   window.odiSinEstadisticas = excluido;
   window.odiPonSinEstadisticas = (si) => {
     try { localStorage.setItem(SIN_ESTADISTICAS, si ? '1' : '0'); } catch (e) {}
@@ -79,21 +79,21 @@
     typeof window.gtag === 'function' &&
     !excluido();
 
-  // ── Que no se cuele nada del usuario ──
+  // ── Don't let anything from the user slip through ──
   //
-  // Los parámetros de los eventos son tipos, números y códigos, pero alguno
-  // viene de un mensaje de error (el «motivo» de los fallos de sala lleva
-  // err.message), y un error de Firebase o de red puede traer un correo, una
-  // URL con su llave, una IP o una ruta con el nombre del usuario de Windows.
-  // Mandar eso incumpliría lo que promete la política y el §7 de las
-  // condiciones de Google Analytics. Se limpia AQUÍ, en el único sitio por
-  // donde pasa todo, para no depender de que cada llamada se acuerde.
+  // The event parameters are types, numbers and codes, but some come from an
+  // error message (the "motivo" of room failures carries err.message), and a
+  // Firebase or network error may include an email, a URL with its key, an IP
+  // or a path with the Windows user name. Sending that would break what the
+  // policy promises and §7 of the Google Analytics terms. It is cleaned HERE,
+  // the only place everything passes through, so it doesn't depend on every
+  // call remembering to.
   const RE_CORREO = /[^\s@<>()"',;:]+@[^\s@<>()"',;:]+\.[a-z]{2,}/gi;
   const RE_URL = /\b(?:[a-z][a-z0-9+.-]*):\/\/\S+/gi;
   const RE_RUTA = /(?:\b[a-z]:[\\/]|\\\\|~\/|\/(?:Users|home|mnt|var|tmp|private|data|storage|sdcard)\/)\S*/gi;
   const RE_IP4 = /\b\d{1,3}(?:\.\d{1,3}){3}\b/g;
   const RE_IP6 = /\b(?:[0-9a-f]{1,4}:){2,7}[0-9a-f]{0,4}\b/gi;
-  const RE_NUMERO_LARGO = /\d{6,}/g;   // ids, teléfonos, códigos de transacción
+  const RE_NUMERO_LARGO = /\d{6,}/g;   // ids, phone numbers, transaction codes
 
   function limpiaTexto(v, tope) {
     return String(v)
@@ -106,10 +106,10 @@
       .slice(0, tope);
   }
 
-  // El motivo de un fallo se reduce a una lista CERRADA: o es uno de los
-  // códigos propios de la app (sala-no-existe, bloqueador, sin-respuesta…,
-  // todos en minúsculas y con guiones), o se clasifica en unos pocos cajones.
-  // Así nunca viaja texto libre, que es lo que pedía la revisión.
+  // A failure's reason is reduced to a CLOSED list: either it is one of the
+  // app's own codes (sala-no-existe, bloqueador, sin-respuesta…, all lowercase
+  // and hyphenated), or it is sorted into a few buckets. That way free text
+  // never travels, which is what the review asked for.
   function limpiaMotivo(v) {
     const s = String(v == null ? '' : v).trim();
     if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s) && s.length <= 40) return s;
@@ -125,17 +125,17 @@
     for (const k of Object.keys(params)) {
       const v = params[k];
       if (k === 'motivo') fuera[k] = limpiaMotivo(v);
-      // 100 caracteres es lo más que guarda GA4 por valor de parámetro.
+      // 100 characters is the most GA4 stores per parameter value.
       else if (typeof v === 'string') fuera[k] = limpiaTexto(v, 100);
       else if (typeof v === 'number' || typeof v === 'boolean') fuera[k] = v;
-      // Objetos, listas o funciones no tienen nada que hacer aquí: fuera.
+      // Objects, lists or functions have no business here: out.
     }
     return fuera;
   }
 
-  // Título y dirección neutros en CADA evento (lo mismo que fija index.html):
-  // document.title lleva el nombre del proyecto en la página de un enlace para
-  // ver, y el #ver=<id> de la dirección es la llave de ese enlace.
+  // Neutral title and address in EVERY event (the same as index.html sets):
+  // document.title carries the project name on a view-link page, and the
+  // #ver=<id> in the address is that link's key.
   function paginaNeutra() {
     try {
       return { page_title: 'Oddinote', page_location: location.origin + location.pathname };
@@ -155,29 +155,29 @@
   }
   window.odiTrack = odiTrack;
 
-  // Escritorio y web separados SIN tocar nada en la consola.
+  // Desktop and web told apart WITHOUT touching anything in the console.
   //
-  // La forma fina de separarlos es la propiedad odi_platform de arriba, pero
-  // para verla hay que darla de alta como dimensión personalizada en Google
-  // Analytics, y hasta que eso pase el dato se recoge y no se puede mirar.
-  // Un nombre de evento distinto por plataforma sale en el informe de eventos
-  // tal cual, sin configurar nada: dos contadores que se leen de un vistazo.
+  // The fine way to separate them is the odi_platform property above, but to
+  // see it you have to register it as a custom dimension in Google Analytics,
+  // and until that happens the data is collected but can't be looked at. A
+  // different event name per platform shows up in the events report as is,
+  // with no setup: two counters that read at a glance.
   function odiTrackPorPlataforma(nombre, params) {
     odiTrack(nombre, params);
     odiTrack(nombre + '_' + (window.ODINOTE_PLATFORM || 'x'), params);
   }
   window.odiTrackPorPlataforma = odiTrackPorPlataforma;
 
-  // ── Minutos de uso de verdad ──
+  // ── Real minutes of use ──
   //
-  // El "tiempo de interacción" que da Analytics por su cuenta se queda corto
-  // para un lienzo: solo corre con la ventana en primer plano, y quien deja
-  // Odinote abierta al lado mientras trabaja no suma nada. Peor aún, una
-  // ventana olvidada durante horas contaría como uso si solo se mirara si está
-  // visible.
+  // The "engagement time" Analytics gives on its own falls short for a
+  // canvas: it only runs with the window in the foreground, and someone who
+  // leaves Odinote open beside them while working adds nothing. Worse, a
+  // window forgotten for hours would count as use if only visibility were
+  // checked.
   //
-  // Aquí un minuto cuenta si la ventana está a la vista Y la persona ha hecho
-  // algo en los últimos dos minutos. Eso es "estar usándola".
+  // Here a minute counts if the window is in view AND the person has done
+  // something in the last two minutes. That is "actually using it".
   const MINUTO = 60 * 1000;
   const INACTIVIDAD = 2 * MINUTO;
   let ultimoGesto = Date.now();
@@ -185,8 +185,8 @@
 
   const marcaGesto = () => { ultimoGesto = Date.now(); };
   ['pointerdown', 'keydown', 'wheel', 'pointermove'].forEach(ev => {
-    // pointermove sin `passive` bloquearía el desplazamiento; y en captura para
-    // que llegue aunque algún nodo detenga la propagación.
+    // pointermove without `passive` would block scrolling; and in capture so it
+    // arrives even if some node stops propagation.
     window.addEventListener(ev, marcaGesto, { passive: true, capture: true });
   });
 
@@ -196,9 +196,9 @@
       if (document.visibilityState !== 'visible') return;
       if (Date.now() - ultimoGesto > INACTIVIDAD) return;
       minutos++;
-      // El número acumulado permite ver la distribución (cuánta gente pasa del
-      // minuto 5, del 20…), que es lo que de verdad dice si la aplicación se
-      // usa o solo se prueba.
+      // The cumulative number shows the distribution (how many people get past
+      // minute 5, minute 20…), which is what really tells whether the
+      // application is used or only tried out.
       odiTrackPorPlataforma('uso_activo', { minuto: minutos });
     }, MINUTO);
   }
@@ -209,24 +209,24 @@
     odiTrackPorPlataforma('app_abierta', {
       tema: document.body.getAttribute('data-theme') || 'light',
       idioma: (window.currentLang || 'es'),
-      // Ancho en tramos, no exacto: sirve para saber si hay que cuidar el móvil
-      // y no señala a nadie.
+      // Width in bands, not exact: it tells whether mobile needs care and doesn't
+      // single anyone out.
       pantalla: window.innerWidth < 860 ? 'movil' : (window.innerWidth < 1280 ? 'mediana' : 'grande'),
     });
     arrancaLatido();
   }
 
-  // Se espera a que la aplicación esté viva de verdad antes de anunciar nada.
+  // Wait until the application is truly alive before announcing anything.
   //
-  // Este archivo es JavaScript normal y se ejecuta de inmediato, pero el resto
-  // de la aplicación son .jsx que Babel traduce en el navegador y tardan un
-  // rato largo en arrancar. Si se avisaba a ciegas a los 1,2 segundos, la
-  // versión salía en blanco justo en el evento más importante — y en un
-  // computador lento el aviso llegaba antes que la propia aplicación.
+  // This file is plain JavaScript and runs immediately, but the rest of the
+  // application is .jsx that Babel translates in the browser and takes a long
+  // while to start. If it was announced blindly at 1.2 seconds, the version
+  // came out blank right in the most important event — and on a slow
+  // computer the notice arrived before the application itself.
   let esperas = 0;
   (function esperaALaApp() {
     if (window.ODINOTE_BUILD) { anunciaApertura(); return; }
-    if (++esperas > 60) { anunciaApertura(); return; }  // 30 s: algo falló, se avisa igual
+    if (++esperas > 60) { anunciaApertura(); return; }  // 30 s: something failed, notify anyway
     setTimeout(esperaALaApp, 500);
   })();
 

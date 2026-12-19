@@ -1,36 +1,34 @@
 // =====================================================
-// Odinote — el aviso de Ko-fi que enciende la corona
+// Odinote — the Ko-fi notice that lights up the crown
 //
-// Ko-fi no puede hablar con Firebase, y la app que cada persona tiene
-// instalada tampoco se entera de que alguien ha pagado. Este archivo es lo
-// que hay en medio: una dirección de internet a la que Ko-fi llama en el
-// momento del pago, y que deja apuntado el correo del que ha pagado en la
-// colección `patrocinadores`.
+// Ko-fi can't talk to Firebase, and the app each person has installed doesn't
+// find out either that someone has paid. This file is what sits in the middle:
+// an internet address that Ko-fi calls at the moment of payment, and which
+// records the payer's email in the `patrocinadores` collection.
 //
-// A partir de ahí la app hace el resto sola: cuando esa persona entra con su
-// Google, mira si su correo está en la lista y le enciende los cosméticos.
-// Nadie tiene que apuntar nada a mano.
+// From there the app does the rest on its own: when that person signs in with
+// their Google, it checks whether their email is on the list and turns on
+// the cosmetics. Nobody has to note anything by hand.
 //
-// Vive DENTRO de Firebase a propósito. Así no hay ninguna llave privada que
-// generar, ni que guardar en ningún sitio, ni que se pueda filtrar: al correr
-// dentro del proyecto ya tiene permiso para escribir. Esa es también la razón
-// de que pueda escribir en `patrocinadores` cuando las reglas se lo prohíben a
-// todo el mundo — el SDK de administrador no pasa por las reglas.
+// It lives INSIDE Firebase on purpose. That way there is no private key to
+// generate, or to store anywhere, or that could leak: running inside the
+// project it already has permission to write. That is also the reason it can
+// write to `patrocinadores` when the rules forbid everyone else — the admin
+// SDK doesn't go through the rules.
 //
-// Se usa la API de primera generación (`firebase-functions/v1`) por una razón
-// práctica: su dirección es predecible y se puede escribir de antemano en las
-// instrucciones y en el panel de Ko-fi. Las funciones de segunda generación
-// llevan un trozo aleatorio en la dirección que solo se conoce después de
-// desplegarlas.
+// The first-generation API (`firebase-functions/v1`) is used for a practical
+// reason: its address is predictable and can be written in advance in the
+// instructions and in Ko-fi's panel. Second-generation functions carry a
+// random piece in the address that is only known after deploying them.
 //
-// ── Cómo se pone en marcha (una vez y ya está) ──
+// ── How to set it up (once and done) ──
 //
 //   1. npm --prefix functions install
 //   2. firebase login
-//   3. firebase functions:secrets:set KOFI_TOKEN   ← pega aquí el token de
-//      Ko-fi cuando lo pida. No se queda escrito en ningún archivo.
+//   3. firebase functions:secrets:set KOFI_TOKEN   ← paste Ko-fi's token here
+//      when asked. It isn't left written in any file.
 //   4. firebase deploy --only functions,firestore:rules
-//   5. En https://ko-fi.com/manage/webhooks, pegar como URL:
+//   5. At https://ko-fi.com/manage/webhooks, paste as the URL:
 //      https://us-central1-odinote-firebase.cloudfunctions.net/kofi97941138ba45a559b3e4
 // =====================================================
 
@@ -41,9 +39,9 @@ const R = require('./reclamacion.js');
 
 admin.initializeApp();
 
-// Comparar dos textos secretos con `===` tarda más cuanto más se parecen, y
-// esa diferencia de tiempo, medida muchas veces, deja adivinar el token letra
-// a letra. Esta compara siempre en el mismo tiempo.
+// Comparing two secret texts with `===` takes longer the more alike they are,
+// and that time difference, measured many times, lets the token be guessed
+// letter by letter. This one always compares in the same time.
 function mismoToken(recibido, esperado) {
   if (typeof recibido !== 'string' || typeof esperado !== 'string') return false;
   const a = Buffer.from(recibido, 'utf8');
@@ -52,17 +50,17 @@ function mismoToken(recibido, esperado) {
   return crypto.timingSafeEqual(a, b);
 }
 
-// El identificador de un patrocinador es su correo en minúsculas. Firestore
-// distingue mayúsculas en los nombres de documento, así que sin esto
-// "Juan@gmail.com" y "juan@gmail.com" serían dos personas distintas y la
-// corona no aparecería según cómo hubiera escrito su correo en PayPal.
+// A sponsor's identifier is their lowercase email. Firestore distinguishes
+// case in document names, so without this "Juan@gmail.com" and
+// "juan@gmail.com" would be two different people and the crown wouldn't
+// appear depending on how they had typed their email in PayPal.
 function normalizaCorreo(valor) {
   if (typeof valor !== 'string') return null;
   const limpio = valor.trim().toLowerCase();
-  // Comprobación deliberadamente floja: no valida direcciones, solo descarta
-  // lo que Firestore no admite como nombre de documento: la barra, que
-  // partiría la ruta, y los nombres rodeados de guiones bajos, que están
-  // reservados. Ninguna dirección de correo real cae en eso.
+  // A deliberately loose check: it doesn't validate addresses, it only discards
+  // what Firestore doesn't accept as a document name: the slash, which would
+  // split the path, and names surrounded by underscores, which are
+  // reserved. No real email address falls into that.
   if (!limpio || limpio.length > 320) return null;
   if (/^__.*__$/.test(limpio)) return null;
   if (limpio.includes('/')) return null;
@@ -70,24 +68,23 @@ function normalizaCorreo(valor) {
   return limpio;
 }
 
-// ── El cortafuegos de la avalancha ──
+// ── The avalanche firewall ──
 //
-// Cuál es de verdad el recurso caro aquí: Firestore. Las llamadas a la función
-// van casi todas dentro de lo que Google regala, pero cada escritura y cada
-// lectura de la base de datos cuenta contra una cuota diaria mucho más
-// estrecha. Así que lo que hay que proteger no es la función: es la base.
+// What is really the expensive resource here: Firestore. The calls to the
+// function are almost all within what Google gives away, but every write and
+// every read of the database counts against a much narrower daily quota. So
+// what needs protecting isn't the function: it's the database.
 //
-// Este contador vive en la memoria de la copia que esté corriendo y no cuesta
-// nada —ni una lectura, ni una escritura—. Cuando llegan más avisos de los que
-// puede haber de verdad, se contesta y se corta ANTES de tocar Firestore. Un
-// atacante puede hacer que la función se ejecute; lo que no puede es hacer que
-// escriba.
+// This counter lives in the memory of whichever copy is running and costs
+// nothing —neither a read nor a write—. When more notices arrive than there
+// can really be, it answers and cuts off BEFORE touching Firestore. An
+// attacker can make the function run; what they can't do is make it write.
 //
-// Que el contador se pierda al apagarse la copia no importa: apagarse ya es la
-// prueba de que no había avalancha. Y con `maxInstances: 1` hay una sola copia,
-// así que este contador las ve todas.
+// It doesn't matter that the counter is lost when the copy shuts down:
+// shutting down is already proof that there was no avalanche. And with
+// `maxInstances: 1` there is a single copy, so this counter sees them all.
 const VENTANA = 60 * 1000;
-const TOPE_POR_VENTANA = 20;   // Ko-fi manda unos pocos al mes, no 20 al minuto
+const TOPE_POR_VENTANA = 20;   // Ko-fi sends a few a month, not 20 a minute
 let ventanaInicio = Date.now();
 let ventanaCuenta = 0;
 
@@ -104,27 +101,26 @@ function hayAvalancha() {
 exports.kofi97941138ba45a559b3e4 = functions
   .region('us-central1')
   .runWith({
-    // El token que Ko-fi manda dentro de cada aviso para demostrar que el
-    // aviso es suyo y no de un gracioso. Se guarda en el almacén de secretos
-    // de Google, no en este archivo: el repositorio es público y aquí quedaría
-    // a la vista. Llega como variable de entorno.
+    // The token Ko-fi sends inside every notice to prove that the notice is
+    // theirs and not a prankster's. It is kept in Google's secret store, not in
+    // this file: the repository is public and here it would be in plain view.
+    // It arrives as an environment variable.
     secrets: ['KOFI_TOKEN'],
 
-    // El freno de mano de la factura, y no es adorno.
+    // The bill's handbrake, and it's not decoration.
     //
-    // El plan de pago por uso no tiene tope: si alguien descubriera esta
-    // dirección y la llamara un millón de veces, cada llamada sería un gasto.
-    // UNA sola copia como máximo. Es el freno más fuerte que se puede poner
-    // desde aquí: por muchas llamadas que lleguen a la vez, solo se atiende de
-    // una en una y las demás se quedan esperando o fuera. Los avisos legítimos
-    // de Ko-fi son unos pocos al mes, así que una copia sobra de largo, y a
-    // cambio el peor caso queda acotado por arriba.
+    // The pay-as-you-go plan has no cap: if someone discovered this address and
+    // called it a million times, every call would be a cost. A SINGLE copy at
+    // most. It is the strongest brake that can be put from here: however many
+    // calls arrive at once, they are served one at a time and the rest wait or
+    // are left out. Ko-fi's legitimate notices are a few a month, so one copy is
+    // more than enough, and in return the worst case is bounded from above.
     maxInstances: 1,
 
-    // Lo que hace esto es leer un mensaje corto y escribir una línea. Con la
-    // memoria mínima va sobrado, y es lo que menos cuesta por llamada. El
-    // tiempo máximo, corto por el mismo motivo: se paga por tiempo de ejecución
-    // y aquí nada legítimo tarda ni un segundo.
+    // What this does is read a short message and write a line. With the minimum
+    // memory it is more than enough, and it is what costs least per call. The
+    // maximum time, short for the same reason: you pay for execution time and
+    // here nothing legitimate takes even a second.
     memory: '128MB',
     timeoutSeconds: 10,
   })
@@ -133,30 +129,30 @@ exports.kofi97941138ba45a559b3e4 = functions
       return res.status(405).send('Solo POST');
     }
 
-    // Lo primero de todo, antes de leer nada y antes de tocar la base.
+    // The very first thing, before reading anything and before touching the database.
     if (hayAvalancha()) {
       console.error('[kofi] Demasiados avisos seguidos. Cortando sin tocar Firestore.');
-      // 429 y no 500: es la respuesta que le dice a Ko-fi "ahora no, vuelve a
-      // intentarlo", así que un aviso legítimo que cayera justo en medio de una
-      // avalancha no se perdería.
+      // 429 and not 500: it is the response that tells Ko-fi "not now, try
+      // again", so a legitimate notice that fell right in the middle of an
+      // avalanche wouldn't be lost.
       return res.status(429).send('Demasiadas peticiones');
     }
 
-    // El `trim()` no es cosmético. El token se guarda a mano, y guardarlo desde
-    // un archivo de texto arrastra un salto de línea al final que no se ve por
-    // ninguna parte. Sin esto, el token guardado y el que manda Ko-fi no serían
-    // iguales, todos los avisos se rechazarían con un 401, y en la consola no
-    // habría ni una pista de por qué: se vería un token correcto.
+    // The `trim()` isn't cosmetic. The token is stored by hand, and storing it
+    // from a text file drags along a trailing line break that is invisible
+    // everywhere. Without this, the stored token and the one Ko-fi sends
+    // wouldn't be equal, every notice would be rejected with a 401, and in the
+    // console there would be not a hint of why: a correct token would be seen.
     const esperado = (process.env.KOFI_TOKEN || '').trim();
     if (!esperado) {
-      // Desplegada sin el secreto. Mejor gritarlo en el registro que aceptar
-      // cualquier aviso que llegue.
+      // Deployed without the secret. Better to shout it in the log than to accept
+      // any notice that arrives.
       console.error('[kofi] Falta el secreto KOFI_TOKEN. Ejecuta: firebase functions:secrets:set KOFI_TOKEN');
       return res.status(500).send('Sin configurar');
     }
 
-    // Ko-fi manda un formulario con un único campo, `data`, y dentro de ese
-    // campo va el JSON de verdad.
+    // Ko-fi sends a form with a single field, `data`, and inside that field
+    // goes the real JSON.
     const crudo = req.body && req.body.data;
     if (!crudo) {
       console.warn('[kofi] Aviso sin campo `data`. Ignorado.');
@@ -172,12 +168,12 @@ exports.kofi97941138ba45a559b3e4 = functions
     }
 
     if (!mismoToken(pago.verification_token, esperado)) {
-      // Se apunta lo justo para saber POR QUÉ no cuadra sin escribir el token
-      // en ningún sitio: cuántas letras tiene cada uno y si la forma es la de
-      // un identificador de Ko-fi. Con eso se distingue un token de otra
-      // cuenta (misma longitud) de uno cortado al pegarlo, de un espacio de
-      // más, o de que no llegue ninguno. Un registro no es sitio para un
-      // secreto, ni siquiera un trozo.
+      // Just enough is noted to know WHY it doesn't match without writing the
+      // token anywhere: how many letters each has and whether the shape is that
+      // of a Ko-fi identifier. With that, a token from another account (same
+      // length) can be told apart from one cut off when pasting, from an extra
+      // space, or from none arriving at all. A log is no place for a secret,
+      // not even a piece of one.
       const recibido = typeof pago.verification_token === 'string' ? pago.verification_token : '';
       console.error('[kofi] Token incorrecto. Guardado:', esperado.length, 'letras; recibido:', recibido.length,
         '; misma longitud:', esperado.length === recibido.length,
@@ -188,9 +184,9 @@ exports.kofi97941138ba45a559b3e4 = functions
 
     const correo = normalizaCorreo(pago.email);
     if (!correo) {
-      // Pasa con las donaciones anónimas. No es un fallo, y hay que responder
-      // que todo fue bien: si se devuelve un error, Ko-fi reintenta el mismo
-      // aviso durante días.
+      // It happens with anonymous donations. It isn't a failure, and we must
+      // respond that all went well: if an error is returned, Ko-fi retries the
+      // same notice for days.
       console.warn('[kofi] Pago sin correo utilizable (¿donación anónima?). No se apunta a nadie.');
       return res.status(200).send('OK');
     }
@@ -202,24 +198,24 @@ exports.kofi97941138ba45a559b3e4 = functions
       origen: 'kofi',
       ultimoPago: ahora,
       ultimaTransaccion: typeof pago.kofi_transaction_id === 'string' ? pago.kofi_transaction_id : null,
-      // El importe se guarda como apunte de lo que pasó, no como contraseña:
-      // reclamar ya no lo pide (ver `reclamacion.js`). No se enseña en ninguna
-      // parte de la aplicación.
+      // The amount is stored as a record of what happened, not as a password:
+      // claiming no longer asks for it (see `reclamacion.js`). It isn't shown
+      // anywhere in the app.
       importe: R.normalizaImporte(pago.amount),
       moneda: typeof pago.currency === 'string' ? pago.currency.slice(0, 8) : null,
-      // `desde` solo se escribe si el documento aún no existía. Así, quien
-      // dona por segunda vez conserva la fecha de la primera.
+      // `desde` is only written if the document didn't exist yet. That way, whoever
+      // donates a second time keeps the date of the first.
       desde: ahora,
     };
 
     try {
       const db = admin.firestore();
       const ref = db.collection('patrocinadores').doc(correo);
-      // Una transacción y no un `set(..., { merge: true })` a secas, porque
-      // hay que respetar el `desde` original y para eso hay que leer antes.
-      // Ko-fi reintenta los avisos que no contesta a tiempo, así que este
-      // camino se recorre a veces dos veces con el mismo pago; escrito así,
-      // repetirlo no cambia nada.
+      // A transaction and not a plain `set(..., { merge: true })`, because the
+      // original `desde` must be respected and for that we have to read first.
+      // Ko-fi retries notices it doesn't get an answer to in time, so this path
+      // is sometimes walked twice with the same payment; written like this,
+      // repeating it changes nothing.
       await db.runTransaction(async (tx) => {
         const previo = await tx.get(ref);
         if (previo.exists) {
@@ -232,8 +228,8 @@ exports.kofi97941138ba45a559b3e4 = functions
       });
       console.log('[kofi] Patrocinador apuntado:', correo);
     } catch (err) {
-      // Aquí sí conviene devolver error: el pago es real y el fallo es
-      // nuestro, así que interesa que Ko-fi lo reintente.
+      // Here it is right to return an error: the payment is real and the failure
+      // is ours, so we want Ko-fi to retry.
       console.error('[kofi] No se pudo escribir en Firestore:', err);
       return res.status(500).send('Error al guardar');
     }
@@ -242,29 +238,29 @@ exports.kofi97941138ba45a559b3e4 = functions
   });
 
 // =====================================================
-// Reclamar una donación hecha con OTRO correo
+// Claim a donation made with ANOTHER email
 //
-// El caso: alguien paga en Ko-fi con su Hotmail y entra en Odinote con su
-// Google. Son dos correos y la corona no le llega. Aquí dice con qué correo
-// pagó y se le apunta también su correo de Google.
+// The case: someone pays on Ko-fi with their Hotmail and signs in to Odinote
+// with their Google. They are two emails and the crown doesn't reach them.
+// Here they say which email they paid with and their Google email is noted too.
 //
-// Esta dirección SÍ es pública, y no es un descuido: la llama la aplicación,
-// que es de código abierto, así que esconderla sería mentirse. Lo que la
-// protege es que exige una sesión de Google de verdad —un identificador
-// firmado por Google que el navegador no puede falsificar— y que la decisión
-// se toma en `reclamacion.js`, no aquí.
+// This address IS public, and it isn't an oversight: it is called by the app,
+// which is open source, so hiding it would be lying to ourselves. What
+// protects it is that it demands a real Google session —an identifier signed
+// by Google that the browser can't forge— and that the decision is made in
+// `reclamacion.js`, not here.
 // =====================================================
 
-// Contador propio, separado del de Ko-fi: son dos direcciones distintas y una
-// avalancha en una no debe cerrar la otra.
+// Its own counter, separate from Ko-fi's: they are two different addresses and
+// an avalanche on one must not shut down the other.
 //
-// El tope subió de 10 a 40 por minuto cuando la aplicación pasó a comprobar
-// sola en cuanto se escribe el correo. Antes cada intento era un botón pulsado
-// a conciencia; ahora una persona que se equivoca al teclear y corrige puede
-// gastar tres o cuatro sin darse cuenta, y con el tope viejo el siguiente que
-// llegara —otra persona, en otro sitio— se comía un "demasiadas" que no había
-// provocado. Cada llamada es UNA lectura de Firestore, así que 40 al minuto
-// sigue siendo calderilla frente a las 50.000 diarias que Google regala.
+// The cap went up from 10 to 40 per minute when the app started to check by
+// itself as soon as the email is typed. Before, each attempt was a button
+// deliberately pressed; now a person who makes a typo and corrects it can use
+// up three or four without noticing, and with the old cap the next one to
+// arrive —another person, somewhere else— would get a "too many" they hadn't
+// caused. Each call is ONE Firestore read, so 40 a minute is still peanuts
+// compared to the 50,000 a day Google gives away.
 var ventanaRecInicio = Date.now();
 var ventanaRecCuenta = 0;
 
@@ -283,26 +279,26 @@ exports.reclamarPatrocinio = functions
   .runWith({
     maxInstances: 1,
 
-    // 512MB y no los 128 de antes, y no es por memoria: en las funciones de
-    // primera generación la CPU va atada al tamaño elegido —128MB dan 200MHz,
-    // 512MB dan 800— y aquí lo que se paga no es memoria, es el arranque en
-    // frío. Esta función se llama unas pocas veces al mes, así que la copia
-    // está apagada casi siempre y CADA reclamación se come ese arranque:
-    // cargar firebase-admin y verificar la firma de Google a 200MHz es lo que
-    // convierte una espera de tres segundos en una de veinte, con la persona
-    // delante mirando "Comprobando…" sin saber si aquello sigue vivo.
+    // 512MB and not the 128 from before, and it isn't about memory: in
+    // first-generation functions the CPU is tied to the chosen size —128MB give
+    // 200MHz, 512MB give 800— and what is paid for here isn't memory, it's the
+    // cold start. This function is called a few times a month, so the copy is
+    // off almost all the time and EVERY claim eats that startup: loading
+    // firebase-admin and verifying Google's signature at 200MHz is what turns a
+    // three-second wait into a twenty-second one, with the person in front
+    // looking at "Comprobando…" not knowing whether that is still alive.
     //
-    // Se factura por gigabyte y segundo, así que cuadruplicar la memoria de
-    // algo que corre un segundo al mes no se nota en la factura: Google regala
-    // 400.000 GB-segundo al mes y esto gasta menos de uno.
+    // It is billed per gigabyte-second, so quadrupling the memory of something
+    // that runs one second a month doesn't show on the bill: Google gives away
+    // 400,000 GB-seconds a month and this uses less than one.
     memory: '512MB',
     timeoutSeconds: 15,
   })
   .https.onRequest(async (req, res) => {
-    // La aplicación se sirve desde varios sitios —github.io en la web, un
-    // servidor local dentro del programa de escritorio—, así que filtrar por
-    // origen aquí no serviría de nada. Lo que decide quién entra es la sesión
-    // de Google, no de dónde viene la petición.
+    // The app is served from several places —github.io on the web, a local
+    // server inside the desktop program—, so filtering by origin here would
+    // be pointless. What decides who gets in is the Google session, not where
+    // the request comes from.
     res.set('Access-Control-Allow-Origin', '*');
     res.set('Access-Control-Allow-Headers', 'Authorization, Content-Type');
     res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -316,8 +312,8 @@ exports.reclamarPatrocinio = functions
       return res.status(429).json({ motivo: 'demasiadas' });
     }
 
-    // Los tiempos de cada paso quedan en el registro. Sin esto, "tarda mucho"
-    // es lo único que se sabe, y no se puede arreglar lo que no se mide.
+    // The timings of each step are left in the log. Without this, "it takes a
+    // long time" is all that's known, and you can't fix what you don't measure.
     var t0 = Date.now();
 
     var cabecera = req.get('Authorization') || '';
@@ -351,14 +347,14 @@ exports.reclamarPatrocinio = functions
     var tFicha = Date.now();
     console.log('[reclamar] Tiempos: firma de Google', tSesion - t0, 'ms; lectura de la ficha', tFicha - tSesion, 'ms.');
 
-    // El importe que manden las versiones viejas de la aplicación se ignora
-    // sin más: la decisión ya no lo mira, y devolver un error por un campo de
-    // sobra dejaría sin corona a quien no ha actualizado.
+    // The amount sent by old versions of the app is simply ignored: the decision
+    // no longer looks at it, and returning an error over a spare field would
+    // leave without a crown whoever hasn't updated.
     var veredicto = R.evalua(ficha, cuerpo.correo, sesion.email);
     if (!veredicto.ok) {
-      // A propósito NO se distingue por fuera entre "no existe" y "el importe
-      // no cuadra": decir cuál de las dos falla convertiría esto en una forma
-      // de averiguar quién ha donado. Por dentro sí queda anotado.
+      // On purpose, from the outside, "it doesn't exist" and "the amount doesn't
+      // match" are NOT distinguished: saying which of the two fails would turn
+      // this into a way to find out who has donated. Inside it is noted.
       console.warn('[reclamar] Rechazada:', veredicto.motivo);
       var publicos = ['ya-reclamado', 'es-el-mismo', 'sin-sesion', 'correo-invalido'];
       var motivo = publicos.indexOf(veredicto.motivo) !== -1 ? veredicto.motivo : 'no-cuadra';
@@ -370,10 +366,10 @@ exports.reclamarPatrocinio = functions
 
     try {
       await db.runTransaction(async (tx) => {
-        // Se vuelve a leer dentro de la transacción: entre la lectura de
-        // arriba y este momento pueden pasar segundos, y en esos segundos otro
-        // podría haberla reclamado. Sin esto, dos personas a la vez se
-        // llevarían la misma donación.
+        // It is read again inside the transaction: between the read above and this
+        // moment seconds can pass, and in those seconds someone else could have
+        // claimed it. Without this, two people at once would walk away with the
+        // same donation.
         var actual = await tx.get(refOrigen);
         if (!actual.exists || actual.data().reclamadoPor) {
           throw new Error('ya-reclamado');

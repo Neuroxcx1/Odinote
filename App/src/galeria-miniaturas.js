@@ -1,34 +1,34 @@
 // =====================================================
-// Oddinote — las miniaturas de la galería (window.GaleriaMinis)
+// Oddinote — the gallery thumbnails (window.GaleriaMinis)
 //
-// Una galería con 111 fotos iba a tirones: cada foto se pintaba con la imagen
-// entera (hasta 1600 px), aunque en el nodo ocupara un cuadradito. Eran cientos
-// de megas de imagen que la tarjeta gráfica tenía que subir y tirar en cada
-// cuadro al mover el lienzo (medido: tirones de medio segundo al moverlo, y 18
-// cuadros por segundo al hacer zoom en rejilla).
+// A gallery with 111 photos ran in jerks: each photo was painted with the full
+// image (up to 1600 px), even though in the node it took up a tiny square. That
+// was hundreds of megabytes of image that the graphics card had to upload and
+// discard on every frame when moving the canvas (measured: half-second stutters
+// when moving it, and 18 frames per second when zooming in grid view).
 //
-// Así que cada foto se pinta con una copia pequeña, del tamaño que de verdad
-// ocupa en la pantalla. Las copias se hacen de pocas en pocas y descodificando
-// fuera del hilo de la página (createImageBitmap), y se guardan en IndexedDB:
-// al volver a abrir el proyecto salen ya hechas. NO se guardan en el proyecto:
-// son cosa de este equipo y se rehacen solas, y así no hay que tocar los cinco
-// sitios por donde viajan las fotos de una galería.
+// So each photo is painted with a small copy, of the size it really takes on
+// screen. The copies are made a few at a time and decoding off the page's thread
+// (createImageBitmap), and are stored in IndexedDB: when the project is reopened
+// they come out already made. They are NOT stored in the project: they belong to
+// this machine and rebuild themselves, and this way the five places a gallery's
+// photos travel through don't need touching.
 //
-// Lo que decide qué tamaño hace falta no toca el navegador y tiene sus
-// pruebas: scripts/test-galeria-miniaturas.js.
+// What decides which size is needed doesn't touch the browser and has its
+// tests: scripts/test-galeria-miniaturas.js.
 // =====================================================
 (function () {
-  // Los lados largos que se fabrican. Pocos a propósito: al hacer zoom no se
-  // rehacen a cada paso, solo cuando el que hay se queda corto.
+  // The long sides that are produced. Few on purpose: when zooming they aren't
+  // remade at every step, only when the existing one falls short.
   const LADOS = [160, 320, 640, 1280];
-  const A_LA_VEZ = 3;          // copias fabricándose al mismo tiempo
-  const TOPE_GUARDADAS = 6000; // pasado esto, se vacía el almacén y se rehacen
+  const A_LA_VEZ = 3;          // copies being made at the same time
+  const TOPE_GUARDADAS = 6000; // past this, the store is emptied and they are remade
 
-  // Qué lado largo hace falta para que una foto cubra su caja (van con
-  // object-fit: cover) sin verse borrosa. La caja va en píxeles del lienzo, y
-  // escala es el zoom del lienzo por los píxeles de la pantalla. Devuelve 0
-  // cuando vale la foto de siempre: ya es pequeña, o hace falta más que la
-  // copia más grande.
+  // Which long side is needed for a photo to cover its box (they use
+  // object-fit: cover) without looking blurry. The box is in canvas pixels, and
+  // escala is the canvas zoom times the screen pixels. Returns 0 when the usual
+  // photo will do: it is already small, or more is needed than the largest
+  // copy.
   function ladoPara(foto, cajaW, cajaH, escala) {
     const fw = foto && foto.w, fh = foto && foto.h;
     const s = escala > 0 ? escala : 1;
@@ -36,8 +36,8 @@
     if (fw > 0 && fh > 0) {
       necesita = Math.max(fw, fh) * Math.max(cajaW / fw, cajaH / fh) * s;
     } else {
-      // Sin medidas (una foto traída de una dirección): no se sabe cuánto la
-      // recorta la caja, así que se pide algo de sobra.
+      // No dimensions (a photo brought from an address): it isn't known how much the
+      // box crops it, so plenty extra is requested.
       necesita = Math.max(cajaW, cajaH) * s * 1.5;
     }
     const lado = LADOS.find(l => l >= necesita);
@@ -46,20 +46,21 @@
     return lado;
   }
 
-  // El zoom por los píxeles de la pantalla, redondeado hacia arriba a cuartos
-  // de octava (pasos de un 19 %): así la galería no se vuelve a pintar a cada
-  // paso de la rueda, solo cuando cambia de verdad lo que hay que pedir.
+  // The zoom times the screen pixels, rounded up to quarter-octaves (steps of
+  // 19 %): this way the gallery isn't repainted at every step of the wheel,
+  // only when what needs to be requested really changes.
   function escalaRedonda(x) {
     const v = x > 0 ? x : 1;
     const r = Math.pow(2, Math.ceil(Math.log2(v) * 4 - 1e-9) / 4);
     return Math.min(8, Math.max(0.125, r));
   }
 
-  // Con qué se guarda cada foto: su id, que no cambia cuando la foto recién
-  // añadida (una data: URL) pasa a ser un archivo de la bóveda o se sube a
-  // Drive; con el src, las cien miniaturas se rehacían después del primer
-  // guardado. Una foto sin id usa su src; una data: URL entera son cientos de
-  // miles de letras, así que se resume con su largo y la huella de tres trozos.
+  // What each photo is stored under: its id, which doesn't change when the
+  // just-added photo (a data: URL) becomes a vault file or is uploaded to
+  // Drive; with the src, the hundred thumbnails were remade after the first
+  // save. A photo with no id uses its src; a whole data: URL is hundreds of
+  // thousands of characters, so it is summarized with its length and the
+  // fingerprint of three chunks.
   function claveDe(foto) {
     if (foto && foto.id) return 'f:' + foto.id;
     return clave(foto && foto.src);
@@ -76,10 +77,9 @@
     return 'd' + n + '-' + (h >>> 0).toString(36);
   }
 
-  // Entre las copias que ya hay de una foto, cuál pintar para un lado:
-  // la más pequeña que llegue (basta), o si no, la más grande que haya
-  // mientras se hace la buena (se ve un poco borrosa un momento, pero no en
-  // blanco).
+  // Among the copies that already exist of a photo, which one to paint for a
+  // side: the smallest that is enough, or otherwise the largest available while
+  // the good one is made (it looks a bit blurry for a moment, but not blank).
   function eligeHecha(hechas, lado) {
     let basta = 0, mayor = 0;
     hechas.forEach((url, l) => {
@@ -91,12 +91,12 @@
     return null;
   }
 
-  // ── Lo que necesita el navegador ──
+  // ── What the browser needs ──
   const enNavegador = typeof window !== 'undefined' && typeof document !== 'undefined';
 
-  // Por foto: { lados: Map(lado → url), original: bool }. "original" quiere
-  // decir que no hay copia que valga (un GIF, que dejaría de moverse; o algo
-  // que no se pudo leer) y se pinta la foto de siempre.
+  // Per photo: { lados: Map(side → url), original: bool }. "original" means
+  // there is no copy that will do (a GIF, which would stop moving; or something
+  // that couldn't be read) and the usual photo is painted.
   const memoria = new Map();
   const enCurso = new Map();
   const cola = [];
@@ -108,8 +108,8 @@
     return m;
   };
 
-  // Lo que hay ya en memoria para pintar ahora mismo, sin esperar:
-  //   { url, basta }   url '' = aún nada; url null = la foto de siempre.
+  // What is already in memory to paint right now, without waiting:
+  //   { url, basta }   url '' = nothing yet; url null = the usual photo.
   function hecha(foto, lado) {
     if (!lado) return { url: null, basta: true };
     const m = memoria.get(claveDe(foto));
@@ -119,7 +119,7 @@
     return e ? { url: m.lados.get(e.lado), basta: e.basta } : { url: '', basta: false };
   }
 
-  // ── El almacén (IndexedDB) ──
+  // ── The store (IndexedDB) ──
   let dbP = null;
   function db() {
     if (dbP) return dbP;
@@ -129,9 +129,9 @@
         r.onupgradeneeded = () => { try { r.result.createObjectStore('mini'); } catch (e) {} };
         r.onsuccess = () => {
           const d = r.result;
-          // Sin límite crecería para siempre con las fotos que ya no están en
-          // ningún proyecto; vaciarlo de vez en cuando cuesta rehacer las que
-          // se vean, nada más.
+          // Without a limit it would grow forever with photos that are no longer in any
+          // project; emptying it now and then only costs remaking the ones that
+          // are seen, nothing more.
           try {
             const q = d.transaction('mini').objectStore('mini').count();
             q.onsuccess = () => {
@@ -163,7 +163,7 @@
     try { d.transaction('mini', 'readwrite').objectStore('mini').put(blob, k); } catch (e) {}
   }
 
-  // ── Fabricar una copia ──
+  // ── Making a copy ──
   const fuentes = (foto) => {
     const a = window.displayMediaSrc ? window.displayMediaSrc(foto) : foto.src;
     const b = window.resolveMediaSrc ? window.resolveMediaSrc(foto.src) : foto.src;
@@ -222,8 +222,8 @@
     }
   }
 
-  // Pide la copia de una foto para un lado. Devuelve la url (blob:), o null
-  // si hay que pintar la foto de siempre. Nunca falla: si algo sale mal, null.
+  // Requests the copy of a photo for a side. Returns the url (blob:), or null
+  // if the usual photo has to be painted. It never fails: if something goes wrong, null.
   function pide(foto, lado) {
     if (!lado || !foto || !foto.src) return Promise.resolve(null);
     const k = claveDe(foto);
@@ -233,8 +233,8 @@
     if (enCurso.has(id)) return enCurso.get(id);
     const m = deFoto(k);
     const p = (async () => {
-      // Primero el almacén, que no hace cola: al volver a abrir un proyecto
-      // salen todas casi a la vez.
+      // First the store, which doesn't queue: when reopening a project
+      // they all come out almost at once.
       const guardada = await leeGuardada(id);
       if (guardada) {
         const url = URL.createObjectURL(guardada);
@@ -262,9 +262,9 @@
     return p;
   }
 
-  // Un solo vigilante para todo lo que quiere saber si está cerca de verse
-  // (una galería en el lienzo, una miniatura del visor o del panel): con
-  // cientos de fotos, uno por foto sería otro montón de trabajo.
+  // A single observer for everything that wants to know whether it is close to being
+  // seen (a gallery on the canvas, a thumbnail in the viewer or the panel): with
+  // hundreds of photos, one per photo would be another pile of work.
   let vigia = null;
   const avisos = new Map();
   function observa(el, cb) {

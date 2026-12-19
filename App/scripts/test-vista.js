@@ -1,11 +1,11 @@
 // =====================================================
-// Oddinote — pruebas de src/vista.js (el enlace para ver).
+// Oddinote — tests for src/vista.js (the view-only link).
 //
 //   node scripts/test-vista.js
 //
-// Lo que importa: que el enlace lleve SOLO ese proyecto (ni los demás, ni lo
-// que es del disco de quien comparte), que su llave no se pueda adivinar, y
-// que el enlace se lea igual venga como venga.
+// What matters: that the link carries ONLY that project (not the others, nor
+// anything that belongs to the sharer's disk), that its key cannot be guessed,
+// and that the link is read the same way however it arrives.
 // =====================================================
 
 const path = require('path');
@@ -17,22 +17,23 @@ const check = (nombre, ok, extra) => {
   if (!ok) fallos++;
 };
 
-// ── La llave ──
+// ── The key ──
 {
   const ids = new Set();
   for (let i = 0; i < 2000; i++) ids.add(V.idNuevo());
   const uno = V.idNuevo();
   check('el id tiene 22 letras y números', /^[A-Za-z0-9]{22}$/.test(uno), uno);
   check('2000 ids, ninguno repetido', ids.size === 2000);
-  // Con un azar que siempre da lo mismo sale siempre lo mismo (las pruebas de
-  // la app lo usan), y los bytes que se tiran no lo dejan colgado.
+  // With a randomness source that always gives the same value, the result is
+  // always the same (the app tests use it), and the discarded bytes don't hang
+  // it.
   let k = 0;
   const fijo = () => [0.99, 0.5, 0.1][k++ % 3];
   const a = V.idNuevo(fijo);
   check('con un azar fijo no se cuelga aunque toque bytes que se tiran', /^[A-Za-z0-9]{22}$/.test(a), a);
 }
 
-// ── El enlace, de ida y vuelta ──
+// ── The link, round trip ──
 {
   const id = 'Ab3dEf6hIj9kLm2oPq5sTu';
   const e = V.enlace(id);
@@ -46,7 +47,7 @@ const check = (nombre, ok, extra) => {
   check('y lo que no es texto, tampoco', V.leeEnlace(null) === null);
 }
 
-// ── Lo que se sube ──
+// ── What gets uploaded ──
 {
   const canvases = {
     raiz: {
@@ -82,7 +83,7 @@ const check = (nombre, ok, extra) => {
   const grande = { raiz: { items: [{ id: 'x', type: 'note', content: { es: 'a'.repeat(V.TOPE + 10) } }] } };
   check('uno de más de 900 KB no cabe', V.prepara(grande, 'raiz').cabe === false);
   check('sin raíz no sale nada', Object.keys(V.prepara(canvases, null).lienzos).length === 0);
-  // Un tablero que se apunta a sí mismo no deja la preparación dando vueltas.
+  // A board that points at itself doesn't leave the preparation spinning.
   const bucle = { a: { items: [{ id: 'b', type: 'board', canvasId: 'a' }] } };
   check('un tablero que se contiene a sí mismo no cuelga', Object.keys(V.prepara(bucle, 'a').lienzos).length === 1);
 
@@ -100,8 +101,9 @@ const check = (nombre, ok, extra) => {
 
   const p = V.paraPintar(doc);
   check('paraPintar da el proyecto y sus lienzos', p && p.proyecto.id === 'raiz' && p.lienzos.tab1 && p.proyecto.vistaPublica === true);
-  // Listas dentro de listas (puntos de un dibujo, codos de una flecha): Firestore
-// no las admite y set() lanzaba, dejando la app en negro al salir del proyecto.
+  // Lists inside lists (points of a drawing, bends of an arrow): Firestore
+  // doesn't accept them and set() threw, leaving the app black when leaving the
+  // project.
 {
   const hayAnidadas = (v, enLista) => Array.isArray(v) ? (enLista || v.some(x => hayAnidadas(x, true))) : (v && typeof v === 'object' ? Object.values(v).some(x => hayAnidadas(x, false)) : false);
   const lienzos = { raiz: { items: [

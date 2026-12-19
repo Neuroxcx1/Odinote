@@ -1,16 +1,16 @@
 // =====================================================
-// Odinote — compilación de PRUEBA (pre-release).
+// Odinote — TEST build (pre-release).
 //
 //   npm run build:pre
 //
-// Empaqueta en dist/pre-release/, aparte de la carpeta de la versión buena.
-// Así se puede abrir la compilación de prueba sin tocar ni sustituir la
-// instalación que se usa a diario: son dos carpetas distintas y ninguna pisa
-// a la otra.
+// Packages into dist/pre-release/, separate from the good version's folder.
+// This way the test build can be opened without touching or replacing the
+// installation used day to day: they are two different folders and neither
+// overwrites the other.
 //
-// Los datos son los mismos en las dos, ojo: proyectos y bóveda viven en
-// AppData\Roaming\Odinote, fuera de estas carpetas. Probar aquí usa las notas
-// de verdad.
+// Careful: the data is the same in both. Projects and vault live in
+// AppData\Roaming\Odinote, outside these folders. Testing here uses the
+// real notes.
 // =====================================================
 
 const { execSync } = require('child_process');
@@ -25,16 +25,16 @@ fs.mkdirSync(OUT_DIR, { recursive: true });
 
 console.log(`\n  Compilando prueba de la ${pkg.version} en dist/pre-release/ …\n`);
 
-// Por el shell: en Windows el ejecutable del paquete es un .cmd, y execFile
-// no sabe lanzarlo directamente.
+// Through the shell: on Windows the package executable is a .cmd, and execFile
+// can't launch it directly.
 //
-// El --ignore de dist/ NO es opcional. El empaquetador excluye solo la carpeta
-// de salida que se le indica, y aquí esa carpeta es dist/pre-release: todo lo
-// demás que hubiera en dist/ —la compilación buena y su zip— se colaba DENTRO
-// del ejecutable de prueba. Salían 1 GB en vez de 260 MB, y el zip para
-// repartir pesaba cinco veces lo que debía.
-// Desde la 1.2.2 por scripts/empaqueta.js: con Node 26 el empaquetador se
-// colgaba en silencio, y además deja el código ya traducido (arranca antes).
+// The --ignore for dist/ is NOT optional. The packager only excludes the
+// output folder it is given, and here that folder is dist/pre-release:
+// everything else in dist/ (the good build and its zip) used to sneak INSIDE
+// the test executable. It came out at 1 GB instead of 260 MB, and the zip to
+// distribute weighed five times what it should.
+// Since 1.2.2 it goes through scripts/empaqueta.js: with Node 26 the packager
+// hung silently, and it also leaves the code already translated (starts faster).
 require('./empaqueta')({ nombre: 'Odinote-pre', salida: OUT_DIR });
 
 const PACK_DIR = path.join(OUT_DIR, 'Odinote-pre-win32-x64');
@@ -42,9 +42,9 @@ const exe = path.join(PACK_DIR, 'Odinote-pre.exe');
 console.log(`\n  Listo. Ábrelo desde:\n  ${exe}\n`);
 console.log('  (Tu instalación normal en dist/Odinote-win32-x64 no se ha tocado.)\n');
 
-// ── Y el zip, para poder subirlo a un release y probar el aviso de novedades ──
-// Lleva el número de versión en el nombre porque es lo que ve quien lo descarga
-// desde GitHub, no el nombre de la carpeta interna.
+// ── And the zip, to be able to upload it to a release and test the update notice ──
+// It carries the version number in its name because that is what whoever
+// downloads it from GitHub sees, not the name of the inner folder.
 const archiver = require('archiver');
 const ZIP_NAME = `Odinote-${pkg.version}-win32-x64.zip`;
 const ZIP_PATH = path.join(OUT_DIR, ZIP_NAME);
@@ -58,7 +58,7 @@ salida.on('close', () => {
 });
 zip.on('error', (err) => { throw err; });
 zip.pipe(salida);
-// Dentro del zip todo cuelga de una carpeta con el nombre del programa, para
-// que al descomprimir no se desparrame por la carpeta de descargas.
+// Inside the zip everything hangs from a folder named after the program, so
+// that extracting it doesn't scatter files across the downloads folder.
 zip.directory(PACK_DIR, `Odinote-${pkg.version}`);
 zip.finalize();

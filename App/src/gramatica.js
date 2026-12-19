@@ -1,21 +1,20 @@
 // =====================================================
-// Oddinote — errores de gramática típicos en español (subrayado azul).
+// Oddinote — typical grammar errors in Spanish (blue underline).
 //
 //   OdiGramatica.revisa(texto) → [{ desde, hasta, cambio, motivo }]
 //
-// Pedido el 2/12: la gramática en azul. No hay librería que lo haga en
-// español sin mandar el texto a un servidor (LanguageTool lo manda, y su API
-// gratis pide que no se use de forma automática), así que van reglas
-// propias, sin internet, de los errores que más se ven. Cada regla es
-// estrecha a propósito: es peor subrayar algo bien escrito que dejar pasar un
-// error. Solo español.
+// Requested on 2/12: grammar in blue. There is no library that does it in
+// Spanish without sending the text to a server (LanguageTool does, and its free
+// API asks not to be used automatically), so these are our own rules, offline,
+// for the most commonly seen errors. Each rule is narrow on purpose: underlining
+// something correctly written is worse than letting an error through. Spanish only.
 // =====================================================
 (function () {
   const L = 'a-zA-ZñÑáéíóúÁÉÍÓÚüÜ';
-  const B = `(?<![${L}])`, F = `(?![${L}])`;   // bordes de palabra que entienden tildes y eñes
+  const B = `(?<![${L}])`, F = `(?![${L}])`;   // word boundaries that understand accents and ñ
 
-  // [expresión, cambio (texto o función), motivo, banderas]. Con «i» no
-  // importan las mayúsculas; «de el» y «a el» no la llevan (El Salvador).
+  // [expression, change (text or function), reason, flags]. With «i» case doesn't
+  // matter; «de el» and «a el» don't carry it (El Salvador).
   const REGLAS = [
     [`${B}haiga(n|s|mos)?${F}`, (m, t) => 'haya' + (t || ''), 'Se escribe «haya»', 'i'],
     [`${B}(he|has|ha|hemos|habéis|han|había|habías|habíamos|habían|haber|habría|habrías|habrían|hubiera|hubieras|hubieran|hubiese|haya|hayas|hayamos|hayan) echo${F}`, (m, v) => v + ' hecho', '«Hecho», de hacer, va con h', 'i'],
@@ -37,7 +36,7 @@
   ];
   const COMPILADAS = REGLAS.map(([re, cambio, motivo, banderas]) => ({ re: new RegExp(re, 'g' + (banderas || '')), cambio, motivo }));
 
-  // Palabras que se repiten bien a propósito (no son errores).
+  // Words that are repeated correctly on purpose (not errors).
   const REPETIR_BIEN = new Set(['que', 'no', 'sí', 'si', 'ya', 'muy', 'poco', 'pronto', 'bla', 'je', 'ja', 'jo']);
 
   function revisa(texto) {
@@ -49,11 +48,11 @@
       while ((m = re.exec(t))) {
         if (motivo === 'Palabra repetida' && REPETIR_BIEN.has(m[1].toLowerCase())) continue;
         let nuevo = typeof cambio === 'function' ? cambio(...m) : cambio;
-        // La mayúscula de la primera letra se respeta («Haiga» → «Haya»).
+        // The capital of the first letter is respected («Haiga» → «Haya»).
         if (m[0][0] && m[0][0] !== m[0][0].toLowerCase() && nuevo[0] === nuevo[0].toLowerCase()) nuevo = nuevo[0].toUpperCase() + nuevo.slice(1);
         if (nuevo === m[0]) continue;
         const desde = m.index, hasta = m.index + m[0].length;
-        if (out.some(o => desde < o.hasta && hasta > o.desde)) continue;   // sin solapes
+        if (out.some(o => desde < o.hasta && hasta > o.desde)) continue;   // no overlaps
         out.push({ desde, hasta, cambio: nuevo, motivo });
       }
     }

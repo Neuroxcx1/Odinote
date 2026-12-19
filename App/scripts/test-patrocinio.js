@@ -1,16 +1,16 @@
 // =====================================================
-// Odinote — pruebas de src/patrocinio.js (la corona de patrocinador).
+// Odinote — tests for src/patrocinio.js (the sponsor crown).
 //
 //   node scripts/test-patrocinio.js
 //
-// La pregunta que importa aquí no es "¿sabe leer la lista?" sino "¿en qué
-// casos se le quita la corona a alguien que la ha pagado?". Un fallo de red,
-// un bloqueador de anuncios o un avión no son respuestas, y ninguno de ellos
-// debe apagarla. El único que puede apagarla es Firestore diciendo que no.
+// The question that matters here isn't "can it read the list?" but "in which
+// cases is the crown taken from someone who paid for it?". A network failure,
+// an ad blocker or an airplane aren't answers, and none of them must turn it
+// off. The only one that can turn it off is Firestore saying no.
 //
-// El otro frente es el contrario: que la corona NO se quede pegada al equipo.
-// Es de una cuenta. Si alguien cierra sesión y entra otro en ese ordenador, el
-// segundo no hereda nada.
+// The other front is the opposite: that the crown does NOT stay stuck to the
+// machine. It belongs to an account. If someone signs out and another person
+// signs in on that computer, the second inherits nothing.
 // =====================================================
 
 const path = require('path');
@@ -22,9 +22,9 @@ const check = (nombre, ok, extra) => {
   if (!ok) fallos++;
 };
 
-// ── Los dobles ──
+// ── The doubles ──
 
-// Un localStorage de mentira, que además deja mirar qué quedó escrito.
+// A fake localStorage, which also lets you see what was left written.
 function almacenFalso(inicial) {
   const datos = Object.assign({}, inicial || {});
   return {
@@ -35,8 +35,8 @@ function almacenFalso(inicial) {
   };
 }
 
-// Un Firebase de mentira. `consultas` cuenta las veces que se ha ido a la red,
-// que es como se comprueba que el recuerdo evita preguntas de más.
+// A fake Firebase. `consultas` counts the times it went to the network, which
+// is how it's checked that the memory avoids needless queries.
 function firebaseFalso({ correo, anonimo, existe, falla }) {
   const consultas = { n: 0, ultimaRuta: null };
   const api = {
@@ -61,7 +61,7 @@ function firebaseFalso({ correo, anonimo, existe, falla }) {
   return api;
 }
 
-// Lo que deja escrito un arranque anterior que salió bien.
+// What a previous successful startup leaves written.
 const recuerdo = (correo, activo, edadMs, avisado) => ({
   'odinote.patrocinio.v1': JSON.stringify({
     correo,
@@ -79,7 +79,7 @@ const sinRuido = async (fn) => {
 
 async function main() {
 
-  // ── Lo que se sabe sin preguntar a nadie ──
+  // ── What's known without asking anyone ──
   {
     global.localStorage = almacenFalso(recuerdo('ana@gmail.com', true));
     global.firebase = firebaseFalso({ correo: 'ana@gmail.com', existe: true });
@@ -91,7 +91,7 @@ async function main() {
       P.activo('ANA@Gmail.com ') === true);
   }
 
-  // ── La corona es de la cuenta, no del ordenador ──
+  // ── The crown belongs to the account, not the computer ──
   {
     global.localStorage = almacenFalso(recuerdo('ana@gmail.com', true));
     global.firebase = firebaseFalso({ correo: 'luis@gmail.com', existe: false });
@@ -105,7 +105,7 @@ async function main() {
       global.localStorage.getItem('odinote.patrocinio.v1') === null);
   }
 
-  // ── Sin cuenta de Google no hay nada que consultar ──
+  // ── Without a Google account there is nothing to query ──
   {
     global.localStorage = almacenFalso(recuerdo('ana@gmail.com', true));
     global.firebase = firebaseFalso({ correo: 'ana@gmail.com', anonimo: true, existe: true });
@@ -119,7 +119,7 @@ async function main() {
     check('sin sesión ninguna, tampoco', (await P.comprueba()) === false);
   }
 
-  // ── El caso que da sentido a todo esto: el avión ──
+  // ── The case that gives all this meaning: the airplane ──
   {
     global.localStorage = almacenFalso(recuerdo('ana@gmail.com', true, 48 * 60 * 60 * 1000));
     global.firebase = firebaseFalso({ correo: 'ana@gmail.com', falla: true });
@@ -137,7 +137,7 @@ async function main() {
       (await sinRuido(() => P.comprueba())) === false);
   }
 
-  // ── Firestore es el único que puede quitarla ──
+  // ── Firestore is the only one that can take it away ──
   {
     global.localStorage = almacenFalso(recuerdo('ana@gmail.com', true, 48 * 60 * 60 * 1000));
     global.firebase = firebaseFalso({ correo: 'ana@gmail.com', existe: false });
@@ -149,7 +149,7 @@ async function main() {
       global.firebase._consultas.ultimaRuta);
   }
 
-  // ── No gastar cuota preguntando lo que ya se sabe ──
+  // ── Don't spend quota asking what is already known ──
   {
     global.localStorage = almacenFalso(recuerdo('ana@gmail.com', true, 60 * 1000));
     global.firebase = firebaseFalso({ correo: 'ana@gmail.com', existe: true });
@@ -169,11 +169,11 @@ async function main() {
     check('pasado un día se vuelve a preguntar', global.firebase._consultas.n === 1);
   }
 
-  // ── El que acaba de pagar: un "no" caduca enseguida ──
+  // ── The one who just paid: a "no" expires quickly ──
   //
-  // Si un no durase lo mismo que un sí, quien dona hoy podría no ver la corona
-  // hasta mañana. Es justo el momento en el que peor sienta, así que un no vale
-  // un cuarto de hora y no un día.
+  // If a no lasted as long as a yes, someone who donates today might not see
+  // the crown until tomorrow. That is exactly the moment it feels worst, so a
+  // no is worth a quarter of an hour and not a day.
   {
     global.localStorage = almacenFalso(recuerdo('ana@gmail.com', false, 30 * 60 * 1000));
     global.firebase = firebaseFalso({ correo: 'ana@gmail.com', existe: true });
@@ -198,7 +198,7 @@ async function main() {
     check('quien ya tiene la corona no gasta cuota cada rato', global.firebase._consultas.n === 0);
   }
 
-  // ── Las gracias se dan una vez, no en cada arranque ──
+  // ── Thanks are given once, not on every startup ──
   {
     global.localStorage = almacenFalso({});
     global.firebase = firebaseFalso({ correo: 'ana@gmail.com', existe: true });
@@ -210,7 +210,7 @@ async function main() {
     P.marcaAvisado();
     check('ya dadas, no se repiten', P.esNuevo() === false);
 
-    // Otro arranque al día siguiente, con la misma cuenta y el mismo sí.
+    // Another startup the next day, with the same account and the same yes.
     const viejo = JSON.parse(global.localStorage._datos['odinote.patrocinio.v1']);
     viejo.comprobadoEn = Date.now() - 48 * 60 * 60 * 1000;
     global.localStorage._datos['odinote.patrocinio.v1'] = JSON.stringify(viejo);
@@ -221,7 +221,7 @@ async function main() {
   }
 
   {
-    // Se fue de la lista y volvió: eso sí merece las gracias otra vez.
+    // It left the list and came back: that does deserve thanks again.
     global.localStorage = almacenFalso(recuerdo('ana@gmail.com', false, 48 * 60 * 60 * 1000, true));
     global.firebase = firebaseFalso({ correo: 'ana@gmail.com', existe: true });
     await P.comprueba();
@@ -229,7 +229,7 @@ async function main() {
       P.esNuevo() === true);
   }
 
-  // ── Que nada de esto reviente donde no hay dónde guardar ──
+  // ── That none of this blows up where there is nowhere to store ──
   {
     delete global.localStorage;
     global.firebase = firebaseFalso({ correo: 'ana@gmail.com', existe: true });

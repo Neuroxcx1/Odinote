@@ -1,48 +1,48 @@
 // =====================================================
-// Oddinote — el nodo de galería
+// Odinote — the gallery node
 //
-// Varias fotos en un solo nodo: un tablero de inspiración (un "moodboard") sin
-// tener que colocar diez imágenes sueltas a mano. Se llena soltando fotos
-// encima o con el botón de añadir, y tiene dos maneras de verse:
+// Several photos in a single node: an inspiration board (a "moodboard") without
+// having to place ten loose images by hand. It is filled by dropping photos
+// onto it or with the add button, and it has two ways of being seen:
 //
-//   · Rejilla: todas a la vista, llenando el nodo. Las filas se reparten solas
-//     según cuántas fotos hay y la forma del nodo, y la última fila se estira
-//     para no dejar huecos.
-//   · Pila: una encima de otra, un poco torcidas, como fotos de papel. Al pasar
-//     el ratón se abren en abanico.
+//   · Grid: all in view, filling the node. Rows distribute themselves
+//     depending on how many photos there are and the node's shape, and the last row
+//     stretches to leave no gaps.
+//   · Stack: one on top of another, slightly tilted, like paper photos. When the
+//     mouse passes over, they fan out.
 //
-// Cada foto está colocada con posición absoluta y transiciones, así que cambiar
-// de vista, añadir o quitar una foto, o estirar el nodo hasta que cambian las
-// columnas, las mueve deslizándose a su sitio nuevo en vez de saltar.
+// Each photo is placed with absolute positioning and transitions, so switching
+// views, adding or removing a photo, or stretching the node until the
+// columns change, makes them slide to their new place instead of jumping.
 //
-// Doble clic en una foto abre el visor: la foto crece desde su sitio hasta
-// ocupar la pantalla (como en la galería del iPhone), con flechas, teclado y
-// una tira de miniaturas abajo; al cerrarlo vuelve a su sitio.
+// Double click on a photo opens the viewer: the photo grows from its place until it
+// fills the screen (as in the iPhone gallery), with arrows, keyboard and
+// a strip of thumbnails below; on closing it goes back to its place.
 //
-// Las fotos se guardan como las del nodo de imagen: al añadirlas se encogen
-// (1600 px por el lado largo) y en el .exe con bóveda pasan a ser archivos de
-// la carpeta del proyecto (ver saveBase64MediaLocally en app.jsx), y con Drive
-// se suben por el mismo camino que las demás (syncProjectMedia en drive.js).
-// Cada una lleva su propio id para eso.
+// Photos are saved like the image node's: when added they are shrunk
+// (1600 px on the long side) and in the .exe with a vault they become files in
+// the project folder (see saveBase64MediaLocally in app.jsx), and with Drive
+// they are uploaded the same way as the others (syncProjectMedia in drive.js).
+// Each one carries its own id for that.
 //
-// Lo que se PINTA no es la foto guardada sino una miniatura del tamaño que
-// ocupa en la pantalla (galeria-miniaturas.js): con 111 fotos enteras el
-// lienzo iba a tirones. Y en la pila solo se pintan las de arriba: las demás
-// quedan debajo y no se ven.
+// What is PAINTED is not the saved photo but a thumbnail of the size it
+// takes up on screen (galeria-miniaturas.js): with 111 full photos the
+// canvas stuttered. And in the stack only the top ones are painted: the rest
+// lie underneath and can't be seen.
 // =====================================================
 
-const GALERIA_LADO = 1600;   // lado largo máximo al guardar una foto
-const GALERIA_HUECO = 6;     // separación entre fotos, en píxeles del lienzo
-const GALERIA_BORDE = 8;     // margen del nodo alrededor de las fotos
-const GALERIA_ABANICO = 7;   // cuántas se abren en el abanico de la pila
-const GALERIA_EN_PILA = 12;  // cuántas se pintan en la pila (el resto no asoma)
+const GALERIA_LADO = 1600;   // maximum long side when saving a photo
+const GALERIA_HUECO = 6;     // gap between photos, in canvas pixels
+const GALERIA_BORDE = 8;     // node margin around the photos
+const GALERIA_ABANICO = 7;   // how many open up in the stack's fan
+const GALERIA_EN_PILA = 12;  // how many are painted in the stack (the rest don't show)
 
-// Encoge una foto antes de guardarla. Un GIF se deja tal cual, que encogerlo
-// en un lienzo lo dejaría quieto; y si algo falla al encoger, también.
+// Shrinks a photo before saving it. A GIF is left as is, since shrinking it
+// on a canvas would freeze it; and if something fails while shrinking, same.
 //
-// De cuatro en cuatro y descodificando fuera del hilo de la página: soltar
-// quinientas fotos de golpe las abría todas a la vez (gigas de memoria) y las
-// encogía una detrás de otra con la ventana congelada.
+// Four at a time and decoding off the page's thread: dropping
+// five hundred photos at once opened them all at the same time (gigabytes of memory) and
+// shrank them one after another with the window frozen.
 const galeriaEncogiendo = { activos: 0, cola: [] };
 function galeriaEncoge(file) {
   return new Promise((resolve) => {
@@ -89,8 +89,8 @@ async function galeriaEncogeYa(file) {
     entera.close();
   }
 }
-// La manera de antes, para lo que no pasa por la de arriba (un GIF, o un
-// navegador sin createImageBitmap).
+// The old way, for what doesn't go through the one above (a GIF, or a
+// browser without createImageBitmap).
 function galeriaEncogeEnLaPagina(file) {
   return new Promise((resolve) => {
     const tal = () => {
@@ -127,8 +127,8 @@ function galeriaEncogeEnLaPagina(file) {
 
 const galeriaNuevoId = () => `f-${Date.now()}-${Math.floor(Math.random() * 99999)}`;
 
-// Un número estable a partir del id de una foto: la inclinación de cada foto
-// en la pila sale de aquí, para que no cambie cada vez que se pinta.
+// A stable number from a photo's id: each photo's tilt
+// in the stack comes from here, so it doesn't change every time it is painted.
 function galeriaSemilla(id, sal) {
   let h = 2166136261 ^ (sal || 0);
   const s = String(id);
@@ -136,12 +136,12 @@ function galeriaSemilla(id, sal) {
   return ((h >>> 0) % 10000) / 10000;
 }
 
-// ── La rejilla ──
-// Prueba cada número de columnas y se queda con el que deja las celdas más
-// cerca de un poco apaisadas (1,15) y la última fila menos estirada. Devuelve
-// cada caja en porcentajes del área de las fotos: así, al estirar el nodo sin
-// que cambie el reparto, las fotos crecen con él al instante, y solo se
-// deslizan cuando de verdad cambian de sitio.
+// ── The grid ──
+// Tries every number of columns and keeps the one that leaves the cells
+// closest to slightly landscape (1.15) and the last row least stretched. It returns
+// each box as percentages of the photos' area: this way, when stretching the node without
+// the layout changing, the photos grow with it instantly, and only
+// slide when they really change place.
 function galeriaRejilla(n, W, H, hueco) {
   if (!n || W <= 0 || H <= 0) return [];
   let mejor = null;
@@ -170,10 +170,10 @@ function galeriaRejilla(n, W, H, hueco) {
   return cajas;
 }
 
-// ── La pila ──
-// Todas del mismo tamaño en el centro, con su forma de verdad (si se sabe),
-// un poco torcidas y movidas. En el abanico, las de arriba se reparten como
-// una mano de cartas.
+// ── The stack ──
+// All the same size in the center, with their real shape (if known),
+// slightly tilted and shifted. In the fan, the top ones spread out like
+// a hand of cards.
 function galeriaPila(fotos, W, H) {
   const n = fotos.length;
   const visibles = Math.min(n, GALERIA_ABANICO);
@@ -190,7 +190,7 @@ function galeriaPila(fotos, W, H) {
     const lado = visibles > 1 ? (k - mitad) / mitad : 0;
     return {
       x: x / W * 100, y: y / H * 100, w: w / W * 100, h: h / H * 100,
-      // En reposo la primera va arriba y casi derecha: es la portada.
+      // At rest the first goes on top and almost straight: it is the cover.
       reposo: i === 0 ? { dx: 0, dy: 0, giro: giro * 0.25 } : { dx, dy, giro },
       abanico: i < visibles
         ? { dx: lado * W * 0.3, dy: Math.abs(lado) * H * 0.08 - H * 0.03, giro: lado * 14 }
@@ -200,8 +200,8 @@ function galeriaPila(fotos, W, H) {
   });
 }
 
-// Lo que se pinta de cada foto: en el .exe, la copia de la bóveda si la hay;
-// si esa no carga (viene de otro equipo), la de la nube.
+// What is painted for each photo: in the .exe, the vault's copy if there is one;
+// if that doesn't load (it comes from another machine), the cloud's.
 function galeriaSrc(foto) {
   return window.displayMediaSrc ? window.displayMediaSrc(foto) : foto.src;
 }
@@ -215,14 +215,14 @@ function galeriaSiFalla(e, foto) {
   }
   window.driveImageFallback && window.driveImageFallback(e);
 }
-// Las fotos aparecen con un fundido al llegar su miniatura, en vez de
-// pintarse a trozos.
+// Photos appear with a fade when their thumbnail arrives, instead of
+// being painted in pieces.
 const galeriaYaCargo = (e) => e.currentTarget.classList.add('lista');
 
-// Qué pintar de una foto para un lado: su miniatura si ya está (o una mayor),
-// y si no, la pide. '' mientras no hay nada; la foto de siempre si no hay
-// miniatura que valga. "activa" dice si está cerca de verse: las que están
-// lejos no piden nada.
+// What to paint for a photo at a given size: its thumbnail if it is already there (or a larger one),
+// and if not, it requests one. '' while there is nothing; the usual photo if there is no
+// thumbnail that will do. "activa" says whether it is close to being seen: those
+// far away request nothing.
 function useGaleriaMini(foto, lado, activa) {
   const M = window.GaleriaMinis;
   const ahora = () => (M && M.hecha ? M.hecha(foto, lado) : { url: null, basta: true });
@@ -239,8 +239,8 @@ function useGaleriaMini(foto, lado, activa) {
   return url || '';
 }
 
-// Una miniatura suelta, para las listas largas (la tira del visor y el panel
-// de ordenar): solo se pide cuando se acerca a la vista.
+// A single thumbnail, for long lists (the viewer's strip and the sort
+// panel): only requested when it gets close to view.
 function GaleriaMiniImg({ foto, caja, className }) {
   const M = window.GaleriaMinis;
   const ref = React.useRef(null);
@@ -258,9 +258,9 @@ function GaleriaMiniImg({ foto, caja, className }) {
   );
 }
 
-// Cada foto por separado y memorizada: el lienzo vuelve a pintar todos sus
-// nodos a cada paso al moverlo o hacer zoom, y así la galería no rehace sus
-// cien fotos cada vez, solo las que cambian.
+// Each photo separately and memoized: the canvas repaints all its
+// nodes at every step of moving or zooming, and this way the gallery doesn't redo its
+// hundred photos each time, only those that change.
 const GaleriaFoto = React.memo(function GaleriaFoto({ f, c, i, vista, orden, sale, lado, activa, acciones }) {
   const src = useGaleriaMini(f, lado, activa);
   const estilo = {
@@ -299,8 +299,8 @@ const GaleriaFoto = React.memo(function GaleriaFoto({ f, c, i, vista, orden, sal
   );
 });
 
-// Las fotos que trae un arrastre: archivos de imagen, o la dirección de una
-// imagen arrastrada desde el navegador.
+// The photos a drag brings: image files, or the address of an
+// image dragged from the browser.
 function galeriaDeArrastre(dt) {
   const archivos = Array.from((dt && dt.files) || []).filter(f => /^image\//.test(f.type || ''));
   if (archivos.length) return { archivos };
@@ -319,8 +319,8 @@ function GaleriaItem({ item, lang, onUpdate }) {
   const vista = item.vista === 'pila' ? 'pila' : 'rejilla';
   const [soltando, setSoltando] = React.useState(false);
   const [cargando, setCargando] = React.useState(0);
-  // Las que acaban de entrar (entran con rebote, una detrás de otra) y las que
-  // se están yendo (se encogen antes de quitarse de verdad).
+  // Those that have just come in (they enter with a bounce, one after another) and those that
+  // are leaving (they shrink before being really removed).
   const [recientes, setRecientes] = React.useState({});
   const [saliendo, setSaliendo] = React.useState({});
   const [visor, setVisor] = React.useState(null); // { i, desde }
@@ -333,21 +333,21 @@ function GaleriaItem({ item, lang, onUpdate }) {
   const raizRef = React.useRef(null);
   const profundidad = React.useRef(0);
   const M = window.GaleriaMinis;
-  // Si está cerca de verse (entonces pide sus miniaturas; una galería en la
-  // otra punta del lienzo no hace trabajar a nadie). Una vez vista se queda.
+  // Whether it is close to being seen (then it requests its thumbnails; a gallery at the
+  // other end of the canvas makes nobody work). Once seen it stays.
   const [activa, setActiva] = React.useState(false);
-  // El zoom del lienzo por los píxeles de la pantalla, en escalones: decide
-  // de qué tamaño se pide cada miniatura.
+  // The canvas zoom times the screen pixels, in steps: it decides
+  // what size each thumbnail is requested at.
   const [escala, setEscala] = React.useState(() => (M ? M.escalaRedonda(window.devicePixelRatio || 1) : 1));
 
   React.useEffect(() => {
     if (!M || !M.observa) { setActiva(true); return; }
     return M.observa(raizRef.current, (si) => { if (si) setActiva(true); });
   }, []);
-  // El zoom lo da el lienzo (window.odiZoomActual) y avisa cada vez que
-  // cambia ('odi-zoom'): los nodos van memorizados y ya no se pintan otra vez
-  // con cada paso del zoom. Antes se leía de --handle-libre en la superficie,
-  // que ya no está ahí (ver la regla <style> de Canvas.jsx).
+  // The zoom comes from the canvas (window.odiZoomActual) which announces each time it
+  // changes ('odi-zoom'): nodes are memoized and are no longer repainted
+  // at every zoom step. Before it was read from --handle-libre on the surface,
+  // which is no longer there (see the <style> rule in Canvas.jsx).
   const mideEscala = () => {
     if (!M) return;
     const z = typeof window.odiZoomActual === 'number' && window.odiZoomActual > 0 ? window.odiZoomActual : 1;
@@ -399,7 +399,7 @@ function GaleriaItem({ item, lang, onUpdate }) {
     window.playAudioTone && window.playAudioTone('board_open');
   };
 
-  // Los avisos de la barra del nodo: añadir, ver, y quitar desde su panel.
+  // The node bar's notices: add, view, and remove from its panel.
   React.useEffect(() => {
     const anadir = (e) => { if (e.detail === item.id && campoRef.current) campoRef.current.click(); };
     const ver = (e) => {
@@ -418,8 +418,8 @@ function GaleriaItem({ item, lang, onUpdate }) {
     };
   }, [item.id]);
 
-  // Soltar fotos encima. Se para aquí para que el lienzo no cree además un
-  // nodo de imagen suelto con la misma foto (lo escucha en el documento).
+  // Dropping photos onto it. It stops here so the canvas doesn't also create a
+  // loose image node with the same photo (it listens on the document).
   const alEntrar = (e) => {
     const tipos = Array.from((e.dataTransfer && e.dataTransfer.types) || []);
     if (!tipos.some(t => t === 'Files' || t === 'text/uri-list' || t === 'text/html')) return;
@@ -441,15 +441,15 @@ function GaleriaItem({ item, lang, onUpdate }) {
     anade(lo);
   };
 
-  // En la pila solo las de arriba: con cien fotos, las otras noventa quedan
-  // debajo sin asomar y solo costaban.
+  // In the stack only the top ones: with a hundred photos, the other ninety lie
+  // underneath without showing and only cost.
   const vistas = vista === 'pila' ? fotos.slice(0, GALERIA_EN_PILA) : fotos;
   const cajas = React.useMemo(
     () => (vista === 'pila' ? galeriaPila(vistas, W, H) : galeriaRejilla(fotos.length, W, H, GALERIA_HUECO)),
     [vista, fotos, W, H]
   );
-  // Lo que hacen las fotos, siempre el mismo objeto para no deshacer la
-  // memoria de GaleriaFoto; dentro, lo de este momento.
+  // What the photos do, always the same object so as not to break the
+  // memoization of GaleriaFoto; inside it, what is current.
   const acciones = React.useRef({});
   acciones.current.abre = (id, el) => {
     const i = fotosRef.current.findIndex(x => x.id === id);
@@ -540,7 +540,7 @@ function GaleriaItem({ item, lang, onUpdate }) {
           inicio={visor.i}
           desde={visor.desde}
           rectDe={(i) => {
-            // Por su id y no por su puesto: en la pila no están pintadas todas.
+            // By its id and not by its position: in the stack not all are painted.
             const f = fotosRef.current[i];
             const el = f && cajaRef.current && [...cajaRef.current.querySelectorAll('.galeria-foto')].find(x => x.dataset.foto === f.id);
             if (!el) return null;
@@ -554,12 +554,12 @@ function GaleriaItem({ item, lang, onUpdate }) {
   );
 }
 
-// ── El visor ──
-// Va en un portal, encima de todo. La foto crece desde su miniatura: se
-// coloca en su sitio final y se anima desde la caja de la miniatura (escala
-// y recorte), que es lo que hace que parezca la misma foto y no otra que
-// aparece. Al cerrar hace el camino al revés hasta donde esté ahora su
-// miniatura.
+// ── The viewer ──
+// It goes in a portal, on top of everything. The photo grows from its thumbnail: it is
+// placed in its final spot and animated from the thumbnail's box (scale
+// and crop), which is what makes it look like the same photo and not another one
+// appearing. On closing it makes the trip in reverse to wherever its
+// thumbnail is now.
 function GaleriaVisor({ fotos, inicio, desde, rectDe, onCerrar }) {
   const n = fotos.length;
   const [i, setI] = React.useState(Math.min(inicio, n - 1));
@@ -571,8 +571,8 @@ function GaleriaVisor({ fotos, inicio, desde, rectDe, onCerrar }) {
   const toque = React.useRef(null);
   const foto = fotos[i];
 
-  // De la caja de la miniatura a la de la foto grande: cuánto moverla,
-  // escalarla y recortarla para que empiece siendo la miniatura.
+  // From the thumbnail's box to the big photo's: how much to move,
+  // scale and crop it so that it starts out being the thumbnail.
   const desdeCaja = (r1, r2) => {
     const s = Math.max(r1.width / r2.width, r1.height / r2.height);
     const dx = (r1.left + r1.width / 2) - (r2.left + r2.width / 2);
@@ -635,7 +635,7 @@ function GaleriaVisor({ fotos, inicio, desde, rectDe, onCerrar }) {
   const siguiente = () => ve((i + 1) % n);
   const anterior = () => ve((i - 1 + n) % n);
 
-  // La foto nueva entra deslizándose desde el lado hacia el que se va.
+  // The new photo slides in from the side it is heading towards.
   React.useEffect(() => {
     if (!direccion.current || !imgRef.current || !imgRef.current.animate) return;
     imgRef.current.animate([
@@ -644,8 +644,8 @@ function GaleriaVisor({ fotos, inicio, desde, rectDe, onCerrar }) {
     ], { duration: 360, easing: 'cubic-bezier(0.34, 1.3, 0.64, 1)' });
   }, [i]);
 
-  // El teclado es del visor mientras está abierto: sin esto, Supr borraría el
-  // nodo de detrás y las flechas moverían el lienzo.
+  // The keyboard belongs to the viewer while it is open: without this, Del would delete the
+  // node behind it and the arrows would move the canvas.
   React.useEffect(() => {
     const tecla = (e) => {
       e.stopPropagation();
@@ -661,9 +661,9 @@ function GaleriaVisor({ fotos, inicio, desde, rectDe, onCerrar }) {
   if (!foto) return null;
 
   return ReactDOM.createPortal(
-    // Los eventos de un portal suben por el árbol de React hasta el nodo del
-    // lienzo: sin pararlos aquí, pulsar en el visor arrastraba la galería de
-    // detrás y la rueda movía el lienzo.
+    // A portal's events bubble up the React tree to the canvas
+    // node: without stopping them here, pressing in the viewer dragged the gallery behind
+    // it and the wheel moved the canvas.
     <div
       className="galeria-visor"
       onMouseDown={(e) => e.stopPropagation()}
@@ -693,9 +693,9 @@ function GaleriaVisor({ fotos, inicio, desde, rectDe, onCerrar }) {
           src={galeriaSrc(foto)}
           alt=""
           draggable={false}
-          // Nace invisible (ver .galeria-visor-foto) y se enseña al cargar,
-          // ya colocada en la miniatura: si no, se veía un instante en grande
-          // antes de empezar a crecer.
+          // It is born invisible (see .galeria-visor-foto) and shown on load,
+          // already placed at the thumbnail: otherwise it was seen for an instant at full size
+          // before starting to grow.
           onLoad={(e) => { e.currentTarget.classList.add('lista'); animaEntrada(); }}
           onError={(e) => { e.currentTarget.classList.add('lista'); galeriaSiFalla(e, foto); }}
         />

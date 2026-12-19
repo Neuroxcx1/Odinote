@@ -1,4 +1,4 @@
-// Pruebas de la búsqueda global (src/search.js).  node scripts/test-search.js
+// Tests for the global search (src/search.js).  node scripts/test-search.js
 const path = require('path');
 const S = require(path.join(__dirname, '..', 'src', 'search.js'));
 
@@ -8,7 +8,7 @@ const check = (nombre, ok, extra) => {
   if (!ok) fallos++;
 };
 
-// Estructura parecida a la real: proyecto con tableros anidados a 3 niveles
+// A structure similar to the real one: a project with boards nested 3 levels deep
 const projects = [
   { id: 'p1', name: { es: 'Juego 3', en: 'Game 3' } },
   { id: 'p2', name: { es: 'Marketing' } },
@@ -32,17 +32,17 @@ const canvases = {
   p3: { title: { es: 'Borrado' }, items: [{ id: 'n4', type: 'note', content: 'fantasma oculto' }] },
 };
 
-// 1. Lo enterrado a 3 niveles aparece (el fallo que motiva todo esto)
+// 1. What's buried 3 levels deep shows up (the bug that motivates all this)
 const r1 = S.searchAll({ projects, canvases, query: 'fantasma', lang: 'es' });
 check('encuentra una nota enterrada a 3 niveles', r1.some(r => r.itemId === 'n2'), `${r1.length} resultados`);
 check('devuelve la ruta completa para poder llegar',
   (r1.find(r => r.itemId === 'n2') || {}).path.join(' / ') === 'Juego 3 / Arte / Personajes',
   (r1.find(r => r.itemId === 'n2') || {}).path.join(' / '));
 
-// 2. Busca también dentro de las filas de un to-do
+// 2. It also searches inside a to-do's rows
 check('busca dentro de las tareas de un to-do', r1.some(r => r.itemId === 't1'));
 
-// 3. No devuelve proyectos en la papelera
+// 3. It doesn't return projects in the trash
 check('ignora los proyectos borrados', !r1.some(r => r.projectId === 'p3'));
 
 // 4. Cruza proyectos
@@ -50,11 +50,11 @@ const r2 = S.searchAll({ projects, canvases, query: 'a', lang: 'es' });
 const r3 = S.searchAll({ projects, canvases, query: 'AlternativeTo', lang: 'es' });
 check('encuentra en otros proyectos', r3.length === 1 && r3[0].projectId === 'p2');
 
-// 5. No busca por ruido interno (ids, tipos, colores)
+// 5. It doesn't search by internal noise (ids, types, colors)
 const r4 = S.searchAll({ projects, canvases, query: 'note', lang: 'es' });
 check('no devuelve todo al buscar un nombre de tipo interno', r4.length === 0, `${r4.length} resultados`);
 
-// 6. El HTML del texto enriquecido no rompe la búsqueda
+// 6. Rich text's HTML doesn't break the search
 const conHtml = { ...canvases, pers: { ...canvases.pers, items: [
   { id: 'n9', type: 'note', content: '<p>El <b>hambre</b> de almas</p>' },
 ] } };
@@ -62,34 +62,34 @@ const r5 = S.searchAll({ projects, canvases: conHtml, query: 'hambre', lang: 'es
 check('encuentra dentro de texto con formato', r5.length === 1, `${r5.length}`);
 check('el extracto no muestra etiquetas HTML', !/[<>]/.test(r5[0].snippet), r5[0].snippet);
 
-// 7. Consultas muy cortas no devuelven media aplicación
+// 7. Very short queries don't return half the application
 check('ignora consultas de menos de 2 letras', S.searchAll({ projects, canvases, query: 'f', lang: 'es' }).length === 0);
 
-// 8. Un tablero que se apunta a sí mismo no cuelga el buscador
+// 8. A board that points to itself doesn't hang the search
 const ciclo = { ...canvases, arte: { title: { es: 'Arte' }, items: [
   { id: 'bx', type: 'board', content: 'Bucle', canvasId: 'arte' },
 ] } };
 const r6 = S.searchAll({ projects, canvases: ciclo, query: 'bucle', lang: 'es' });
 check('un tablero circular no cuelga la búsqueda', r6.length === 1);
 
-// 9. Busca en el idioma en que se escribió, no solo en el de la interfaz
+// 9. It searches in the language it was written in, not only the interface's
 const r7 = S.searchAll({ projects, canvases, query: 'Game 3', lang: 'es' });
 check('los campos traducidos se buscan en todos sus idiomas', Array.isArray(r7));
 
-// 10. Tope de resultados
+// 10. Results cap
 const muchos = { p1: { title: 'x', items: Array.from({ length: 200 }, (_, i) => ({ id: 'i' + i, content: 'repetido' })) } };
 check('respeta el límite de resultados',
   S.searchAll({ projects: [{ id: 'p1', name: 'x' }], canvases: muchos, query: 'repetido', lang: 'es', limit: 25 }).length === 25);
 
-// 11. La cadena de tableros que hace falta para plantarse en el resultado
+// 11. The chain of boards needed to land on the result
 const r8 = S.searchAll({ projects, canvases, query: 'fantasma', lang: 'es' });
 const hit = r8.find(r => r.itemId === 'n2');
 check('devuelve la cadena de tableros para navegar',
   hit.trailIds.join(' > ') === 'p1 > arte > pers', hit.trailIds.join(' > '));
 
-// 12. Formas REALES de los nodos. Aquí se coló el fallo que reventó el
-// buscador al abrirlo: en una tabla `rows` es el NÚMERO de filas, no una lista,
-// y `cells` es un objeto { "fila,col": { value } }.
+// 12. REAL node shapes. This is where the bug that blew up the search when
+// opening it slipped in: in a table `rows` is the NUMBER of rows, not a list,
+// and `cells` is an object { "fila,col": { value } }.
 const reales = {
   p1: { title: 'Raíz', items: [
     { id: 'tabla', type: 'table', rows: 4, cols: 3, title: 'Presupuesto',
@@ -112,12 +112,12 @@ try {
     S.searchAll({ projects: soloP1, canvases: reales, query: 'tarjeta en columna', lang: 'es' }).length === 1);
   check('encuentra una tarea del to-do',
     S.searchAll({ projects: soloP1, canvases: reales, query: 'comprar dominio', lang: 'es' }).length === 1);
-  // Lo importante: campos con el tipo equivocado no deben tumbar la búsqueda
+  // The important thing: fields with the wrong type must not bring the search down
   S.searchAll({ projects: soloP1, canvases: reales, query: 'lo que sea', lang: 'es' });
 } catch (e) { reventó = e.message; }
 check('campos con tipo inesperado no rompen el buscador', reventó === null, reventó || '');
 
-// 13. Un lienzo sin items, o con items que no son una lista
+// 13. A canvas without items, or with items that aren't a list
 const rotos = { p1: { title: 'x' }, p2: { title: 'y', items: null }, p3: { title: 'z', items: 'texto' } };
 let reventó2 = null;
 try {
@@ -126,9 +126,9 @@ try {
 } catch (e) { reventó2 = e.message; }
 check('un lienzo sin lista de nodos no rompe nada', reventó2 === null, reventó2 || '');
 
-// 14. Eventos de calendario. El proyecto de ejemplo guarda su título como
-// { es, en } y el calendario como cadena: los dos se tienen que encontrar, y
-// una forma rara de `events` no puede tumbar el buscador.
+// 14. Calendar events. The example project stores its title as
+// { es, en } and the calendar as a string: both must be found, and
+// an odd shape of `events` can't bring the search down.
 const conCalendario = {
   p1: { title: 'Raíz', items: [
     { id: 'cal1', type: 'calendar', events: {

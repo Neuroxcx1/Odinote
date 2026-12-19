@@ -1,4 +1,4 @@
-// Markdown de ida y vuelta.  node scripts/test-markdown.js
+// Markdown round trip.  node scripts/test-markdown.js
 const M = require('../src/markdown.js');
 
 let fallos = 0;
@@ -36,20 +36,20 @@ check('enlaces de Obsidian [[página]]', M.mdAHtml('ver [[Mi nota]] y [[otra|esa
 check('el HTML suelto se escapa (nada de scripts)', !/<script/i.test(M.mdAHtml('<script>alert(1)</script>')));
 check('guion_bajo dentro de palabras no es cursiva', M.mdAHtml('mi_variable_larga') === '<p>mi_variable_larga</p>');
 
-// ── Ida y vuelta ──
+// ── Round trip ──
 {
   const md = '## Lista\n\n- uno\n- **dos**\n\ntexto con [enlace](https://a.b)';
   check('Markdown → HTML → Markdown da lo mismo', M.htmlAMd(M.mdAHtml(md)) === md, M.htmlAMd(M.mdAHtml(md)));
 }
 
-// ── Un .md → Documento ──
+// ── A .md → Document ──
 {
   const d = M.mdADoc('---\ntags: [x]\n---\n# Receta\n\n- harina\n- agua', 'nota.md');
   check('el título sale del primer # y la cabecera de Obsidian se va', d.titulo === 'Receta' && d.html === '<ul><li>harina</li><li>agua</li></ul>', d);
   check('sin #, el título es el nombre del archivo', M.mdADoc('solo texto', 'Ideas de agosto.md').titulo === 'Ideas de agosto');
 }
 
-// ── Un lienzo → .md ──
+// ── A canvas → .md ──
 {
   const lienzos = {
     raiz: { items: [
@@ -69,14 +69,14 @@ check('guion_bajo dentro de palabras no es cursiva', M.mdAHtml('mi_variable_larg
   check('el lienzo sale en orden de lectura, con tareas, enlaces y tableros dentro', md === esperado, md);
   check('un tablero que se contiene a sí mismo no da vueltas sin fin', typeof M.lienzoAMd({ a: { items: [{ type: 'board', canvasId: 'a', content: { es: 'yo' } }] } }, 'a', 'x') === 'string');
 }
-// Lo que vio la prueba en el .exe: tareas y títulos de dentro de un documento.
+// What the test saw in the .exe: tasks and titles inside a document.
 check('las tareas importadas vuelven como [ ] y [x]', M.htmlAMd(M.mdAHtml('- [ ] a\n- [x] b')) === '- [ ] a\n- [x] b', M.htmlAMd(M.mdAHtml('- [ ] a\n- [x] b')));
 {
   const md = M.lienzoAMd({ r: { items: [{ type: 'doc', x: 0, y: 0, title: { es: 'Receta' }, body: { es: '<h1>Uno</h1><h2>Dos</h2><p>x</p>' } }] } }, 'r', 'P', 'es');
   check('los títulos de un documento quedan por debajo del suyo', md === '# P\n\n### Receta\n\n#### Uno\n\n##### Dos\n\nx\n', md);
 }
 {
-  // Ida y vuelta completo: un .md importado y exportado da el mismo contenido.
+  // Full round trip: an imported and exported .md gives the same content.
   const original = '- [x] Mezclar\n- [ ] Hornear\n\n> Paciencia.\n\n```\nhorno = 230\n```';
   const d = M.mdADoc('# Pan\n\n' + original, 'x.md');
   const vuelta = M.lienzoAMd({ r: { items: [{ type: 'doc', x: 0, y: 0, title: { es: d.titulo }, body: { es: d.html } }] } }, 'r', '', 'es');

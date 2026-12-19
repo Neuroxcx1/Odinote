@@ -1,21 +1,20 @@
 // =====================================================
-// Odinote — pruebas de src/realtime.js (las salas en vivo).
+// Odinote — tests for src/realtime.js (the live rooms).
 //
 //   node scripts/test-sala.js
 //
-// Dos preguntas, y las dos vienen de averías que se vieron de verdad:
+// Two questions, and both come from breakdowns that were really seen:
 //
-//   1. ¿Un lector puede colar cambios? La respuesta tiene que ser que no
-//      aunque su copia del programa esté trucada, porque la decisión se toma
-//      en el equipo del anfitrión y no en el suyo.
+//   1. Can a reader sneak in changes? The answer has to be no even if their
+//      copy of the program is tampered with, because the decision is made on
+//      the host's machine and not on theirs.
 //
-//   2. ¿Se atiende el papel correcto cuando alguien lo intenta dos veces?
-//      Contestar a la oferta vieja dejaba al otro esperando para siempre, y
-//      eso salía en pantalla como "la otra persona no respondió a tiempo".
+//   2. Is the right paper handled when someone tries twice? Answering the old
+//      offer left the other side waiting forever, and that showed on screen as
+//      "the other person didn't respond in time".
 //
-// El apretón de manos entero necesita dos navegadores y no cabe aquí, así que
-// lo que se prueba son las dos piezas donde estaba el fallo, tal cual las usa
-// el programa.
+// The whole handshake needs two browsers and doesn't fit here, so what is
+// tested are the two pieces where the failure was, exactly as the program uses them.
 // =====================================================
 
 const path = require('path');
@@ -27,7 +26,7 @@ const check = (nombre, ok, extra) => {
   if (!ok) fallos++;
 };
 
-// ── Quién puede tocar el lienzo ──
+// ── Who can touch the canvas ──
 {
   check('un editor edita', R.puedeEditar({ uid: 'a', rol: 'editor' }) === true);
   check('un lector no edita', R.puedeEditar({ uid: 'b', rol: 'lector' }) === false);
@@ -35,13 +34,13 @@ const check = (nombre, ok, extra) => {
     R.puedeEditar({ uid: 'c', rol: 'lector', anfitrion: true }) === true);
   check('sin papel escrito se asume editor (es como entraba todo el mundo antes)',
     R.puedeEditar({ uid: 'd' }) === true);
-  // Quien ya no está en la lista es quien acaba de ser expulsado: sus últimos
-  // mensajes pueden llegar cuando ya se le ha cerrado la puerta.
+  // Someone who is no longer on the list is someone who has just been kicked
+  // out: their last messages may arrive when the door is already closed on them.
   check('quien no está en la sala no edita', R.puedeEditar(null) === false);
   check('quien no está en la sala no edita (sin ficha)', R.puedeEditar(undefined) === false);
 }
 
-// ── El orden de los papeles del apretón de manos ──
+// ── The order of the handshake's papers ──
 {
   const papeles = [
     { id: 'c2', tipo: 'candidato', de: 'movil', creadaEn: 300 },
@@ -54,8 +53,8 @@ const check = (nombre, ok, extra) => {
 }
 
 {
-  // El caso que rompía el móvil: se intenta entrar, no sale, y se vuelve a
-  // intentar sin cerrar nada. En la sala quedan las DOS ofertas.
+  // The case that broke mobile: it tries to get in, it doesn't work, and it
+  // tries again without closing anything. BOTH offers remain in the room.
   const papeles = [
     { id: 'vieja', tipo: 'oferta', de: 'movil', creadaEn: 1000 },
     { id: 'nueva', tipo: 'oferta', de: 'movil', creadaEn: 2000 },
@@ -68,8 +67,8 @@ const check = (nombre, ok, extra) => {
 }
 
 {
-  // Y no confundir a dos personas distintas: que uno reintente no puede tirar
-  // la oferta buena del otro.
+  // And don't confuse two different people: one retrying can't knock down the
+  // other's good offer.
   const papeles = [
     { id: 'movil-1', tipo: 'oferta', de: 'movil', creadaEn: 1000 },
     { id: 'portatil', tipo: 'oferta', de: 'portatil', creadaEn: 1500 },
@@ -82,8 +81,8 @@ const check = (nombre, ok, extra) => {
 }
 
 {
-  // Las respuestas y los candidatos no se filtran nunca: hacen falta todos, y
-  // los que sobran ya los descarta la etiqueta del intento.
+  // Answers and candidates are never filtered: all are needed, and the surplus
+  // ones are already discarded by the attempt's tag.
   const papeles = [
     { id: 'r1', tipo: 'respuesta', de: 'anfitrion', creadaEn: 10 },
     { id: 'r2', tipo: 'respuesta', de: 'anfitrion', creadaEn: 20 },
@@ -95,8 +94,8 @@ const check = (nombre, ok, extra) => {
 
 {
   check('sin papeles no revienta', R.ordenaYFiltra([]).length === 0 && R.ordenaYFiltra(null).length === 0);
-  // Un papel sin fecha (escrito por una versión vieja) no puede colarse
-  // delante y desordenar al resto.
+  // A paper without a date (written by an old version) can't sneak in at the
+  // front and disorder the rest.
   const orden = R.ordenaYFiltra([
     { id: 'b', tipo: 'candidato', de: 'x', creadaEn: 5 },
     { id: 'a', tipo: 'candidato', de: 'x' },
@@ -104,11 +103,11 @@ const check = (nombre, ok, extra) => {
   check('un papel sin fecha va el primero y no estorba', orden.join(',') === 'a,b', orden.join(','));
 }
 
-// ── Partir y recomponer mensajes grandes ──
+// ── Splitting and reassembling large messages ──
 //
-// Esto es lo que hace que una imagen pegada llegue al otro. Antes se mandaba
-// entera de un golpe, el canal la rechazaba por tamaño, y el error se perdía
-// en un catch vacío: cada uno veía sus imágenes y nadie las de los demás.
+// This is what makes a pasted image reach the other side. Before, it was sent
+// whole in one go, the channel rejected it for size, and the error got lost in
+// an empty catch: everyone saw their own images and nobody saw anyone else's.
 {
   const junta = (trozos) => {
     const montones = new Map();
@@ -117,7 +116,7 @@ const check = (nombre, ok, extra) => {
     return { entero, sobra: montones.size };
   };
 
-  // Una "imagen": el mismo tipo de cadena larga que produce un data:base64.
+  // An "image": the same kind of long string a data:base64 produces.
   const imagen = JSON.stringify({ t: 'ops', ops: [{ o: 'nodo+', nodo: {
     id: 'n1', type: 'image', src: 'data:image/png;base64,' + 'QUJD'.repeat(200000),
   } }] });
@@ -132,15 +131,15 @@ const check = (nombre, ok, extra) => {
   check('recomponiéndolos sale exactamente lo que entró', r1.entero === imagen);
   check('y no queda basura guardada al terminar', r1.sobra === 0);
 
-  // El canal es ordenado, pero un trozo repetido (un reintento) no puede
-  // contar dos veces ni dejar el montón a medias para siempre.
+  // The channel is ordered, but a repeated chunk (a retry) can't count twice or
+  // leave the pile half done forever.
   const conRepetido = [trozos[0], trozos[0]].concat(trozos.slice(1));
   check('un trozo repetido no rompe el montaje', junta(conRepetido).entero === imagen);
 }
 
 {
-  // Dos mensajes a la vez: sus trozos pueden venir intercalados y cada montón
-  // tiene que armarse por su cuenta.
+  // Two messages at once: their chunks can arrive interleaved and each pile
+  // has to be assembled on its own.
   const a = 'aaaa'.repeat(3000);
   const b = 'bbbb'.repeat(3000);
   const ta = R.parteEnTrozos(a, 1000, 'A');
@@ -159,8 +158,8 @@ const check = (nombre, ok, extra) => {
 }
 
 {
-  // Un mensaje que cabe de sobra sigue siendo un solo trozo, y uno vacío no
-  // puede producir cero trozos (el otro lado se quedaría esperando).
+  // A message that fits easily is still a single chunk, and an empty one can't
+  // produce zero chunks (the other side would be left waiting).
   check('lo pequeño va en un solo trozo', R.parteEnTrozos('hola', 16000, 'z').length === 1);
   check('lo vacío también va en un trozo', R.parteEnTrozos('', 16000, 'z').length === 1);
   const montones = new Map();
@@ -171,7 +170,7 @@ const check = (nombre, ok, extra) => {
     R.juntaTrozos(new Map(), { t: 'trozo', id: 'q', i: 5, n: 2, d: 'x' }) === null);
 }
 
-// ── Los papeles que se reparten ──
+// ── The papers that are handed out ──
 {
   check('solo hay dos papeles, editor y lector',
     Array.isArray(R.ROLES) && R.ROLES.length === 2 &&

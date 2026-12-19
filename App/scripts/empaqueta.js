@@ -1,19 +1,19 @@
 // =====================================================
-// Oddinote — empaquetar para Windows (lo usan build-pre.js, build:exe y
+// Oddinote — package for Windows (used by build-pre.js, build:exe and
 // compila-publicacion.js).
 //
-//   node scripts/empaqueta.js <nombre> <carpeta de salida> [win32|linux]
-//   require('./empaqueta')({ nombre, salida, plataforma })   → ruta de la carpeta hecha
-// Sin plataforma, la del equipo (Linux lo usa el flujo de GitHub linux.yml).
+//   node scripts/empaqueta.js <name> <output folder> [win32|linux]
+//   require('./empaqueta')({ nombre, salida, plataforma })   → path of the folder made
+// Without a platform, the machine's own (Linux uses it in the GitHub workflow linux.yml).
 //
-// Por qué no `npx electron-packager` sin más:
-//  · electron-packager 17 se queda colgado EN SILENCIO con Node 26 (dice
-//    «Packaging…» y sale sin carpeta ni error: npm run build:pre dejaba un zip
-//    de 0 MB). Por eso se ejecuta con el Node 18 que trae Electron
-//    (ELECTRON_RUN_AS_NODE), en empaqueta-electron.js.
-//  · Desde Git Bash el --ignore de dist/ llegaba mal y se colaba la carpeta
-//    entera (CLAUDE.md): aquí va como expresión, por la API.
-//  · Y deja el código ya traducido (precompila.js): arranca bastante antes.
+// Why not just `npx electron-packager`:
+//  · electron-packager 17 hangs SILENTLY with Node 26 (it says
+//    «Packaging…» and exits with no folder and no error: npm run build:pre
+//    used to leave a 0 MB zip). That's why it is run with the Node 18 that
+//    ships with Electron (ELECTRON_RUN_AS_NODE), in empaqueta-electron.js.
+//  · From Git Bash the --ignore for dist/ arrived mangled and the whole folder
+//    sneaked in (CLAUDE.md): here it goes as an expression, through the API.
+//  · And it leaves the code already translated (precompila.js): starts a lot sooner.
 // =====================================================
 const path = require('path');
 const { spawnSync } = require('child_process');

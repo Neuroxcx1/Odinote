@@ -1957,9 +1957,9 @@ window.t = function(es, en, fr, de, it, pt, zh, ja, ko, ar, ru) {
     return arguments[idx] || en || es;
   }
 
-  // Los otros nueve idiomas (src/idiomas/): antes que UI_WORDS, que es más
-  // corto y a veces traduce una palabra suelta con otro sentido. Si la frase
-  // aún no está traducida, sigue como siempre (UI_WORDS y luego el inglés).
+  // The other nine languages (src/idiomas/): before UI_WORDS, which is shorter
+  // and sometimes translates a single word with another meaning. If the phrase
+  // isn't translated yet, it carries on as always (UI_WORDS and then English).
   if (currentLang !== 'es' && currentLang !== 'en' && typeof es === 'string' && window.odiTraduce) {
     const traducida = window.odiTraduce(currentLang, es, en);
     if (traducida) return traducida;
@@ -2026,12 +2026,12 @@ window.changeBlockTag = function(editor, targetTag) {
 };
 
 // Web Audio API programmatical sound effects engine (ultra-low latency, zero external files)
-// UN solo AudioContext para todos los sonidos, que se suspende a los 3 s de
-// silencio. Antes cada sonido creaba el suyo y no se cerraba nunca: tras un rato
-// de uso había decenas de salidas de audio abiertas a la vez, cada una con su
-// flujo hacia Windows, y el audio de TODO el ordenador iba lento y distorsionado
-// (lo notó el usuario con música de fondo y Oddinote abierto). Suspendido no
-// tiene ningún flujo abierto.
+// ONE single AudioContext for all sounds, suspended after 3 s of silence.
+// Before, every sound created its own and it was never closed: after a while of
+// use there were dozens of audio outputs open at once, each with its own stream
+// to Windows, and the audio of the WHOLE computer ran slow and distorted
+// (a user noticed it with background music and Oddinote open). Suspended, it
+// has no open stream.
 let odiAudioCtx = null;
 let odiAudioReposo = null;
 window.odiAudioCompartido = function () {
@@ -2050,12 +2050,12 @@ window.playAudioTone = function(type) {
   try {
     const ctx = window.odiAudioCompartido();
     const now = ctx.currentTime;
-    // Los tonos escalan con el deslizador de volumen (antes solo se respetaba el
-    // silencio y todo sonaba igual de bajo). Con el volumen por defecto (0.5) los
-    // sonidos son ~1.6x más fuertes que antes; al máximo, ~3x.
+    // Tones scale with the volume slider (before, only silence was respected and
+    // everything sounded equally quiet). With the default volume (0.5) sounds are
+    // ~1.6x louder than before; at maximum, ~3x.
     const k = (typeof window.audioVolume === 'number' ? window.audioVolume : 0.5) * 3.2;
 
-    // Un tono simple: onda, frecuencia inicial/final, retardo, duración y ganancia base
+    // A simple tone: wave, start/end frequency, delay, duration and base gain
     const tone = ({ wave = 'sine', from, to, at = 0, dur, gain: g }) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -2077,7 +2077,7 @@ window.playAudioTone = function(type) {
       // Satisfying organic bubble plop
       tone({ from: 180, to: 780, dur: 0.08, gain: 0.05 });
     } else if (type === 'drop') {
-      // Soltar un nodo nuevo en el lienzo: plop + blip de confirmación
+      // Dropping a new node on the canvas: plop + confirmation blip
       tone({ from: 160, to: 620, dur: 0.09, gain: 0.055 });
       tone({ from: 880, to: 1180, at: 0.09, dur: 0.07, gain: 0.035 });
     } else if (type === 'delete') {
@@ -2097,28 +2097,28 @@ window.playAudioTone = function(type) {
       // Tiny haptic ticking sound
       tone({ from: 1200, dur: 0.008, gain: 0.008 });
     } else if (type === 'teletransporte') {
-      // Un tablero que se va a ser proyecto: un barrido que sube, con un brillo
-      // encima, y al llegar suena 'board_open' (ver Canvas.jsx).
+      // A board that is about to become a project: a rising sweep, with a shine
+      // on top, and on arrival 'board_open' plays (see Canvas.jsx).
       tone({ wave: 'sine', from: 220, to: 1320, dur: 0.55, gain: 0.03 });
       tone({ wave: 'triangle', from: 880, to: 2640, at: 0.12, dur: 0.4, gain: 0.012 });
     } else if (type === 'board_open') {
-      // Entrar a un tablero: arpegio ascendente suave, al estilo de los canales de Wii
+      // Entering a board: soft ascending arpeggio, in the style of the Wii channels
       tone({ wave: 'triangle', from: 523.25, dur: 0.35, gain: 0.030 }); // C5
       tone({ wave: 'triangle', from: 659.25, at: 0.07, dur: 0.32, gain: 0.032 }); // E5
       tone({ wave: 'triangle', from: 783.99, at: 0.14, dur: 0.30, gain: 0.034 }); // G5
       tone({ wave: 'sine',     from: 1046.5, at: 0.21, dur: 0.42, gain: 0.030 }); // C6
     } else if (type === 'alarma') {
-      // Se acabó el tiempo. Dos toques y se calla: una alarma en bucle dentro
-      // de un lienzo lleno de nodos es una tortura, y quien la puso ya sabe
-      // que ha sonado. Dos notas por toque, la segunda más aguda, para que se
-      // distinga del resto de sonidos de la aplicación.
+      // Time is up. Two beeps and it goes quiet: a looping alarm inside a canvas
+      // full of nodes is torture, and whoever set it already knows it has gone off.
+      // Two notes per beep, the second higher, so it stands out from the
+      // application's other sounds.
       for (const retardo of [0, 0.62]) {
         tone({ wave: 'triangle', from: 880,  at: retardo,        dur: 0.20, gain: 0.055 }); // A5
         tone({ wave: 'triangle', from: 1174.7, at: retardo + 0.18, dur: 0.26, gain: 0.050 }); // D6
       }
     } else if (type === 'tic') {
-      // El segundero de la cuenta atrás en sus últimos segundos: muy corto y
-      // muy flojo, que acompaña sin taladrar.
+      // The countdown's second ticks in its last seconds: very short and very
+      // quiet, accompanying without piercing.
       tone({ wave: 'square', from: 1200, dur: 0.012, gain: 0.012 });
     }
   } catch (e) {
@@ -2126,9 +2126,9 @@ window.playAudioTone = function(type) {
   }
 };
 
-// En un Mac los atajos van con Cmd (la aplicación acepta Ctrl y Cmd en todos):
-// los textos que dicen «Ctrl» dicen «⌘». odiTecla hace lo mismo con una tecla
-// suelta (las de Ajustes → Atajos y el chip del buscador).
+// On a Mac, shortcuts use Cmd (the application accepts Ctrl and Cmd everywhere):
+// texts that say «Ctrl» say «⌘». odiTecla does the same with a single key
+// (those in Settings → Shortcuts and the search box chip).
 window.odiEsMac = /Mac/.test(navigator.platform || '') && !/iPhone|iPad|Android/.test(navigator.userAgent || '');
 window.odiTecla = function (k) { return (window.odiEsMac && k === 'Ctrl') ? '⌘' : k; };
 (function () {

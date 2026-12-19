@@ -1,12 +1,12 @@
-// Que dos .jsx no dejen la misma variable global.  node scripts/test-babel-globales.js
+// That two .jsx files don't leave the same global variable.  node scripts/test-babel-globales.js
 //
-// Los .jsx se compilan en el navegador, cada uno por su lado, y se ejecutan en
-// el MISMO ámbito global. Algunas formas de escribir hacen que Babel añada
-// arriba del archivo una ayuda con nombre fijo: «const { a, ...resto } = o»
-// deja «const _excluded = [...]». Si dos archivos la tienen, el segundo falla
-// al cargar («Identifier '_excluded' has already been declared») y la
-// aplicación se queda en BLANCO. Cada archivo compila bien por separado, así
-// que solo se ve abriendo la app. Pasó el 17 de octubre con las plantillas.
+// The .jsx files are compiled in the browser, each on its own, and run in the
+// SAME global scope. Some ways of writing make Babel add a fixed-name helper
+// at the top of the file: «const { a, ...resto } = o» leaves
+// «const _excluded = [...]». If two files have it, the second fails to load
+// («Identifier '_excluded' has already been declared») and the application
+// stays BLANK. Each file compiles fine on its own, so it only shows when
+// opening the app. It happened on October 17 with the templates.
 const fs = require('fs');
 const path = require('path');
 const B = require('../lib/babel.min.js');
@@ -18,26 +18,26 @@ const check = (nombre, ok, extra) => {
   if (!ok) fallos++;
 };
 
-// Hay que compilar COMO el navegador: a un <script type="text/babel"> sin
-// data-plugins, Babel le pone por su cuenta estos tres plugins (está en
-// lib/babel.min.js, donde arma las opciones de cada etiqueta). Con solo
-// presets: ['react'] el «...resto» se queda tal cual y la prueba no ve nada.
+// It has to compile LIKE the browser: to a <script type="text/babel"> without
+// data-plugins, Babel adds these three plugins on its own (it's in
+// lib/babel.min.js, where it builds each tag's options). With just
+// presets: ['react'] the «...resto» stays as is and the test sees nothing.
 const PLUGINS_DEL_NAVEGADOR = ['transform-class-properties', 'transform-object-rest-spread', 'transform-flow-strip-types'];
 const compila = (codigo, f) => Babel.transform(codigo, { presets: ['react'], plugins: PLUGINS_DEL_NAVEGADOR, filename: f }).code;
 
-// Solo las ayudas que mete Babel (empiezan por guion bajo) y que quedan en lo
-// más alto del archivo: las variables propias de cada uno no son cosa suya.
-// Una «function _objectSpread» repetida en dos scripts no rompe nada (la
-// segunda pisa a la primera, que es idéntica); lo que no se deja declarar dos
-// veces en el ámbito global es const, let y class.
+// Only the helpers Babel inserts (they start with an underscore) and that end
+// up at the very top of the file: each file's own variables aren't its
+// concern. A repeated «function _objectSpread» in two scripts breaks nothing
+// (the second overwrites the first, which is identical); what can't be
+// declared twice in the global scope is const, let and class.
 const ayudas = (codigo) => [...codigo.matchAll(/^(var|let|const|class|function) (_[A-Za-z]\w*)\b/gm)]
   .map(m => ({ nombre: m[2], fija: /^(let|const|class)$/.test(m[1]) }));
 
-// Antes de mirar los de verdad: que la prueba sepa ver el fallo.
+// Before looking at the real ones: the test must know how to see the failure.
 check('la prueba ve la ayuda de «...resto»',
   ayudas(compila('function f(o){ const { a, ...r } = o; return r; }', 'x.jsx')).some(a => a.nombre === '_excluded' && a.fija));
 
-// Las etiquetas de index.html dicen qué se carga y en qué orden.
+// The index.html tags say what is loaded and in what order.
 const INDEX = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const etiquetas = [...INDEX.matchAll(/<script type="text\/babel"([^>]*)src="\.\/([^"?]+)/g)];
 check('index.html carga .jsx con Babel', etiquetas.length > 10, etiquetas.length + ' etiquetas');

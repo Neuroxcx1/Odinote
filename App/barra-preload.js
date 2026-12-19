@@ -1,10 +1,10 @@
 // =====================================================
-// Oddinote — el puente de la barra de título (barra-titulo.html)
+// Oddinote — the title bar bridge (barra-titulo.html)
 //
-// La ventana no tiene el marco de Windows (ver createWindow en main.js): la
-// barra la pinta barra-titulo.html, y esto es lo único que puede pedir al
-// proceso principal: minimizar, maximizar, cerrar y enterarse del estado y
-// del tema.
+// The window has no Windows frame (see createWindow in main.js): the bar is
+// drawn by barra-titulo.html, and this is the only thing that can ask the
+// main process for: minimize, maximize, close, and finding out the window
+// state and the theme.
 // =====================================================
 const { contextBridge, ipcRenderer } = require('electron');
 

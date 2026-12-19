@@ -1,8 +1,8 @@
-// El corrector.  node scripts/test-corrector.js
+// The spell checker.  node scripts/test-corrector.js
 //
-// Las sugerencias de Hunspell que se usan aquí son las que dio de verdad la
-// .exe el 2/12 (prueba-corrector.mjs). El diccionario de mentira solo tiene
-// las palabras que hacen falta para cada caso.
+// The Hunspell suggestions used here are the ones the .exe really gave on
+// 2/12 (prueba-corrector.mjs). The fake dictionary only has the words needed
+// for each case.
 const path = require('path');
 const C = require(path.join(__dirname, '..', 'src', 'corrector.js'));
 
@@ -29,7 +29,7 @@ for (const [p, h, esperada] of casos) {
   check(`«${p}»: la primera sugerencia es «${esperada}»`, l[0] === esperada, l.join(', '));
 }
 
-// ── Lo que se corrige solo y lo que no ──
+// ── What is corrected on its own and what isn't ──
 check('«iamgen» se corrige sola', C.obvia('iamgen', ['imagen'], es) === 'imagen');
 check('«tanbien» se corrige sola a «también»', C.obvia('tanbien', ['tan bien', 'tan-bien', 'ambientan'], es) === 'también', String(C.obvia('tanbien', ['tan bien'], es)));
 check('«osea» → «o sea» siempre', C.obvia('osea', [], es) === 'o sea');
@@ -40,7 +40,7 @@ check('palabras de dos letras no se tocan', C.obvia('xq', ['que'], es) === null)
 check('mantiene la mayúscula inicial', C.obvia('Iamgen', ['imagen'], es) === 'Imagen');
 check('y todo en mayúsculas', C.obvia('IAMGEN', ['imagen'], es) === 'IMAGEN');
 
-// ── La distancia ──
+// ── The distance ──
 check('dos letras cambiadas cuestan menos que una distinta', C.distancia('iamgen', 'imagen') < C.distancia('iamgen', 'iamxen'));
 check('solo la tilde cuesta muy poco', C.distancia('arbol', 'árbol') < 0.3);
 check('s por z cuesta menos que s por t', C.distancia('lienso', 'lienzo') < C.distancia('lienso', 'liento'));

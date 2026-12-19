@@ -1,18 +1,18 @@
 // =====================================================
-// Oddinote — el minimapa del lienzo (window.Minimapa)
+// Oddinote — the canvas minimap (window.Minimapa)
 //
-// Un mapa pequeño abajo a la derecha, encima del zoom, con todos los nodos del
-// lienzo y un recuadro con lo que se está viendo: para no perderse en un
-// lienzo grande, como en Miro o Figma (lo pidió el usuario para la 1.2.2).
-// Pulsar o arrastrar encima lleva la vista a ese punto.
+// A small map at the bottom right, above the zoom, with all the nodes of the
+// canvas and a frame with what is being viewed: so you don't get lost on a
+// big canvas, as in Miro or Figma (requested for 1.2.2).
+// Clicking or dragging on it takes the view to that point.
 //
-// Se pinta en un <canvas> y no con un div por nodo: se repinta en cada paso
-// del paneo y del zoom, y con quinientos nodos un div por nodo haría lo que
-// CLAUDE.md dice que no hay que hacer (recalcular estilo en cada paso). Un
-// <canvas> con quinientos rectángulos tarda menos de un milisegundo.
+// It is painted on a <canvas> and not with one div per node: it is repainted on
+// every pan and zoom step, and with five hundred nodes one div per node would do
+// what CLAUDE.md says not to do (recalculate style on every step). A
+// <canvas> with five hundred rectangles takes under a millisecond.
 //
-// Se esconde con su × o en Ajustes (localStorage `odinote.minimapa`, de este
-// equipo); el evento `odi-minimapa` avisa a todos.
+// It is hidden with its × or in Settings (localStorage `odinote.minimapa`, per
+// machine); the `odi-minimapa` event notifies everyone.
 // =====================================================
 (function () {
   const { useEffect, useRef, useState, useMemo } = React;
@@ -37,7 +37,7 @@
     return v;
   }
 
-  // La caja de cada nodo (con el tamaño por defecto si no lo guarda).
+  // Each node's box (with the default size if it doesn't store one).
   function cajaDe(it) {
     const def = window.defaultDims ? window.defaultDims(it.type) : { w: 200, h: 120 };
     return { x: +it.x || 0, y: +it.y || 0, w: it.w || def.w, h: it.h || def.h, tipo: it.type };
@@ -46,7 +46,7 @@
   function Minimapa({ items, pan, scale, medida, onPan }) {
     const visible = useVisible();
     const ref = useRef(null);
-    const vistaRef = useRef(null);   // la cuenta del último pintado, para los clics
+    const vistaRef = useRef(null);   // the count from the last paint, for clicks
     const cajas = useMemo(() => (items || []).filter(it => it && it.type !== 'line').map(cajaDe), [items]);
 
     useEffect(() => {
@@ -54,9 +54,9 @@
       if (!cv || !visible) return;
       const r = medida && medida();
       if (!r || !r.width) return;
-      // Lo que se ve, en coordenadas del lienzo.
+      // What is visible, in canvas coordinates.
       const vx = -pan.x / scale, vy = -pan.y / scale, vw = r.width / scale, vh = r.height / scale;
-      // El mundo que hay que enseñar: los nodos y la vista.
+      // The world to show: the nodes and the view.
       let x0 = vx, y0 = vy, x1 = vx + vw, y1 = vy + vh;
       cajas.forEach(c => { x0 = Math.min(x0, c.x); y0 = Math.min(y0, c.y); x1 = Math.max(x1, c.x + c.w); y1 = Math.max(y1, c.y + c.h); });
       const k = Math.min((ANCHO - MARGEN * 2) / Math.max(1, x1 - x0), (ALTO - MARGEN * 2) / Math.max(1, y1 - y0));
@@ -70,7 +70,7 @@
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, ANCHO, ALTO);
       const oscuro = document.documentElement.getAttribute('data-theme') === 'dark';
-      // Los marcos, solo el contorno (van detrás de lo que tienen dentro).
+      // Frames, outline only (they go behind what they contain).
       cajas.forEach(c => {
         const x = ox + c.x * k, y = oy + c.y * k, w = Math.max(1.5, c.w * k), h = Math.max(1.5, c.h * k);
         if (c.tipo === 'frame') {
@@ -84,7 +84,7 @@
           g.fillRect(x, y, w, h);
         }
       });
-      // Lo que se ve: verde, el color de «estás aquí» de la casa.
+      // What is visible: green, the app's "you are here" color.
       g.fillStyle = 'rgba(144,185,104,0.16)';
       g.strokeStyle = '#90B968';
       g.lineWidth = 1.5;
@@ -94,7 +94,7 @@
 
     if (!visible || !cajas.length) return null;
 
-    // Llevar el centro de la vista al punto pulsado (y seguir al arrastrar).
+    // Move the view's center to the clicked point (and follow while dragging).
     const llevaA = (ev) => {
       const v = vistaRef.current, cv = ref.current;
       if (!v || !cv) return;
@@ -127,7 +127,7 @@
     );
   }
 
-  // El interruptor de Ajustes.
+  // The Settings switch.
   function AjusteMinimapa() {
     const visible = useVisible();
     return (

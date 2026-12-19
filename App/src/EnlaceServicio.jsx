@@ -1,23 +1,23 @@
 // =====================================================
-// Oddinote — la tarjeta de un enlace de YouTube, Spotify, SoundCloud o
-// CodePen (window.EnlaceServicio)
+// Oddinote — the card for a YouTube, Spotify, SoundCloud or
+// CodePen link (window.EnlaceServicio)
 //
-// El usuario lo pidió así: que el nodo de enlace no sea solo pegar un enlace,
-// que los de estos servicios queden «bien y estéticos» (en Spotify el
-// reproductor dejaba una franja verde vacía debajo), y que un enlace a una
-// web cualquiera siga como estaba (eso lo pinta LinkItem, en items.jsx).
+// Requested like this: the link node shouldn't just be a pasted link,
+// those from these services should look "good and nice" (on Spotify the
+// player left an empty green strip underneath), and a link to any
+// other website should stay as it was (that is painted by LinkItem, in items.jsx).
 //
-//  · Música (Spotify, SoundCloud): portada cuadrada, título y artista, y
-//    «Reproducir». Al darle, el reproductor ocupa la tarjeta, que mide justo
-//    lo que él más una barra fina encima: por la barra se coge el nodo (el
-//    reproductor se queda los clics) y en ella está «Parar».
-//  · Vídeo y código (YouTube, CodePen): miniatura 16:9 con ▶ grande y, debajo,
-//    el título y el autor. Al darle, el reproductor ocupa la miniatura.
+//  · Music (Spotify, SoundCloud): square cover, title and artist, and
+//    "Play". When pressed, the player takes over the card, which measures exactly
+//    what it does plus a thin bar on top: the node is grabbed by the bar (the
+//    player keeps the clicks) and "Stop" is on it.
+//  · Video and code (YouTube, CodePen): 16:9 thumbnail with a big ▶ and, below,
+//    the title and the author. When pressed, the player takes over the thumbnail.
 //
-// Los datos salen de oEmbed (src/incrustados.js): por main.js en el programa
-// (los servicios no dejan que una página se los pida) y directo en la web y
-// el teléfono. Si no llegan, la tarjeta sale igual, con lo que dice el enlace.
-// El reproductor solo se carga al pulsar: diez cargando a la vez pesarían.
+// The data comes from oEmbed (src/incrustados.js): through main.js in the program
+// (the services don't let a page request it) and directly on the web and
+// the phone. If it doesn't arrive, the card still shows, with what the link says.
+// The player only loads on press: ten loading at once would be heavy.
 // =====================================================
 (function () {
   const { useState, useEffect } = React;
@@ -42,7 +42,7 @@
     return d;
   }
 
-  // Lo que se puede decir sin datos: «Pen de usuario», «Canción en Spotify»…
+  // What can be said without data: "User's Pen", "Song on Spotify"…
   function textoDeReserva(s, url) {
     try {
       const p = new URL(url).pathname.split('/').filter(Boolean);
@@ -73,12 +73,12 @@
     const reserva = textoDeReserva(s, item.url);
     const titulo = (item.title != null && item.title !== '') ? item.title : ((datos && datos.titulo) || reserva.titulo);
     const autor = (datos && datos.autor) || reserva.autor || (s.tipo === 'spotify' ? window.t('En Spotify', 'On Spotify') : '');
-    // La miniatura de CodePen viene con márgenes blancos y queda pobre: su
-    // tarjeta lleva un fondo oscuro propio (styles.css, .svc-codepen).
+    // CodePen's thumbnail comes with white margins and looks poor: its
+    // card has its own dark background (styles.css, .svc-codepen).
     const portada = s.tipo === 'codepen' ? null : ((datos && datos.portada) || s.portada || null);
     const para = (e) => e.stopPropagation();
-    // YouTube, en el idioma de la app y sin subtítulos forzados: dentro del
-    // programa los sacaba solos, y en alemán.
+    // YouTube, in the app's language and without forced subtitles: inside the
+    // program it turned them on by itself, and in German.
     const idioma = window.currentLang || 'es';
     const src = s.tipo === 'youtube' ? `${s.src}&hl=${idioma}&cc_lang_pref=${idioma}&cc_load_policy=0` : s.src;
     const reproductor = (
@@ -89,7 +89,7 @@
         frameBorder="0"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture"
         allowFullScreen
-        // YouTube (desde 2025) pide saber desde qué página se incrusta.
+        // YouTube (since 2025) requires knowing which page it is embedded from.
         referrerPolicy="strict-origin-when-cross-origin"
         onMouseDown={para}
       />

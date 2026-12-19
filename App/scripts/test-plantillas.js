@@ -1,8 +1,8 @@
-// Las plantillas de tablero (src/plantillas.js).  node scripts/test-plantillas.js
+// The board templates (src/plantillas.js).  node scripts/test-plantillas.js
 //
-// Son solo datos, pero un error en ellos no avisa: una flecha a un «ref» que no
-// existe sale sin uno de sus extremos, y un tipo mal escrito crea un nodo vacío
-// que no se puede pintar. Esto lo mira antes de que lo vea nadie.
+// They are just data, but an error in them gives no warning: an arrow to a
+// «ref» that doesn't exist comes out missing one of its ends, and a misspelled
+// type creates an empty node that can't be drawn. This checks it before anyone sees it.
 const fs = require('fs');
 const path = require('path');
 const P = require('../src/plantillas.js');
@@ -13,7 +13,7 @@ const check = (nombre, ok, extra) => {
   if (!ok) fallos++;
 };
 
-// Los tipos que sabe crear el lienzo: los «case» de defaultDims en Canvas.jsx.
+// The types the canvas knows how to create: the «case»s of defaultDims in Canvas.jsx.
 const CANVAS = fs.readFileSync(path.join(__dirname, '..', 'src', 'Canvas.jsx'), 'utf8');
 const dims = CANVAS.slice(CANVAS.indexOf('function defaultDims'), CANVAS.indexOf('function makeNewItem'));
 const TIPOS = new Set([...dims.matchAll(/case '([a-z]+)'/g)].map(m => m[1]));
@@ -46,7 +46,7 @@ for (const pl of P.PLANTILLAS) {
   check(pre + 'la caja la abarca entera', c.w > 0 && c.h > 0 && pl.nodos.every(n => n.x + n.w <= c.w && n.y + n.h <= c.h));
 }
 
-// Una plantilla no puede llevar campos del momento: se copiarían al proyecto.
+// A template can't carry momentary fields: they would be copied into the project.
 const conGuion = [];
 const mira = (o, ruta) => { if (o && typeof o === 'object') for (const k of Object.keys(o)) { if (k[0] === '_') conGuion.push(ruta + '.' + k); mira(o[k], ruta + '.' + k); } };
 P.PLANTILLAS.forEach(pl => mira(pl.nodos, pl.id));
