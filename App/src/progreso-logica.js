@@ -6,6 +6,11 @@
 // las que están dentro de una columna. Sin React ni DOM: se prueba desde Node
 // (scripts/test-progreso.js), que es donde se ve si cuenta bien.
 //
+// Named progreso-logica.js, not progreso.js, on purpose: the build turns
+// Progreso.jsx into Progreso.js, and on Windows (case-insensitive) that file
+// overwrote this one, so the packaged app had no counter at all and every
+// Progress node said there were no tasks (GitHub issue 18).
+//
 // Una tarea con subtareas no se cuenta a la vez que sus subtareas: estaría
 // dos veces (la lista la da por hecha cuando lo están todas las de debajo).
 // Se cuentan solo las de abajo del todo. Y una fila vacía —la que trae una

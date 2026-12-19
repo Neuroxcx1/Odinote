@@ -30,6 +30,15 @@ function precompila(carpeta) {
     const relativo = m[1], marca = m[2] || '';
     const origen = path.join(carpeta, relativo);
     const destinoRel = relativo.replace(/\.jsx$/, '.js');
+    // A .jsx compiled to .js must not land on another file whose name only
+    // differs in case: Windows (and the APK built here) would overwrite it
+    // silently. Progreso.jsx did that to progreso.js (GitHub issue 18).
+    if (destinoRel !== relativo) {
+      const dir = path.dirname(path.join(carpeta, destinoRel));
+      const base = path.basename(destinoRel).toLowerCase();
+      const choca = fs.readdirSync(dir).find(n => n.toLowerCase() === base);
+      if (choca) throw new Error(relativo + ' would overwrite ' + choca + ' (same name, different case)');
+    }
     const codigo = fs.readFileSync(origen, 'utf8');
     const salida = Babel.transform(codigo, { presets: ['react'], filename: path.basename(origen) }).code;
     fs.writeFileSync(path.join(carpeta, destinoRel), salida, 'utf8');

@@ -5,7 +5,7 @@
 // proyecto, que cuente sola las casillas de todas las listas de tareas. Se
 // puede poner varias veces, y cada una puede contar el proyecto entero o solo
 // el tablero donde está (con lo que tenga dentro). Lo que cuenta y cómo vive
-// en progreso.js (window.OdiProgreso), con sus pruebas.
+// en progreso-logica.js (window.OdiProgreso), con sus pruebas.
 //
 // No guarda el número: lo calcula al pintarse, así que siempre está al día y
 // no hay nada que sincronizar. Al cambiar, la barra se llena deslizándose y el

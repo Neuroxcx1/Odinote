@@ -1,5 +1,5 @@
 // Que el nodo de progreso cuente bien.  node scripts/test-progreso.js
-const P = require('../src/progreso.js');
+const P = require('../src/progreso-logica.js');
 
 let fallos = 0;
 const check = (nombre, ok, extra) => {
