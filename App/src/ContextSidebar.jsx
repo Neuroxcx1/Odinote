@@ -144,11 +144,23 @@ async function odiPngDeImagen(src) {
   if (bmp.close) bmp.close();
   return await new Promise((ok, mal) => c.toBlob(b => b ? ok(b) : mal(new Error('sin png')), 'image/png'));
 }
+// Which files to try, in order. In the desktop app the local copy goes first:
+// once an image is on Google Drive, src is a Drive address that only answers
+// with a sign-in page ("could not be decoded"), while srcLocal is the file on
+// this disk. If the first one fails, the other is tried.
+function odiFuentesImagen(it) {
+  const lista = window.electronAPI ? [it.srcLocal, it.src] : [it.src, it.srcLocal];
+  return lista.filter((v, i) => v && lista.indexOf(v) === i);
+}
 async function odiCopiaImagen(it) {
-  const src = it && (it.src || it.srcLocal);
-  if (!src) return;
+  const fuentes = it ? odiFuentesImagen(it) : [];
+  if (!fuentes.length) return;
   try {
-    const png = await odiPngDeImagen(src);
+    let png = null, fallo = null;
+    for (const src of fuentes) {
+      try { png = await odiPngDeImagen(src); break; } catch (e) { fallo = e; }
+    }
+    if (!png) throw fallo;
     if (window.electronAPI && window.electronAPI.copiaImagen) {
       const r = await window.electronAPI.copiaImagen(new Uint8Array(await png.arrayBuffer()));
       if (!r || !r.ok) throw new Error((r && r.motivo) || 'sin copiar');

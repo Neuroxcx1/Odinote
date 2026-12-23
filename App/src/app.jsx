@@ -47,7 +47,7 @@ try {
 
 // Build marker: if the console doesn't show this version, the browser is
 // serving cached JS (bumping ?v= in index.html invalidates the cache)
-window.ODINOTE_BUILD = '1.2.4-267';
+window.ODINOTE_BUILD = '1.2.4-268';
 console.log('[ODINOTE] Código cargado: ' + window.ODINOTE_BUILD);
 
 // Global shortcuts configuration
