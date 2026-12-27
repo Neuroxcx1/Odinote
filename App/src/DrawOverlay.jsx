@@ -33,6 +33,31 @@ function DrawOverlay({
   // doesn't register Apple Pencil"). Not tested on a real iPad.
   const lapizVistoRef = React.useRef(false);
 
+  // Safari on iPad (discussion 14 again, 27 Dec: the Apple Pencil still
+  // drew nothing). touch-action: none is not enough there: unless the page
+  // cancels the touch events the Pencil also produces, Safari may keep the
+  // stroke for its own gestures (Scribble handwriting, the magnifier) and
+  // cancel the pointer. Other web whiteboards fix it the same way. Native
+  // listeners because React registers touch ones as passive.
+  // And a Pencil touch must not reach the canvas: with the palm resting it
+  // counted as a two-finger pinch and zoomed the board in the middle of the
+  // stroke. Two real fingers (no stylus among them) still zoom.
+  React.useEffect(() => {
+    const el = layerRef.current;
+    if (!el) return;
+    const conLapiz = (e) => Array.prototype.some.call(e.touches || [], t => t.touchType === 'stylus');
+    const toque = (e) => {
+      if (e.cancelable) e.preventDefault();
+      if (conLapiz(e)) e.stopPropagation();
+    };
+    el.addEventListener('touchstart', toque, { passive: false });
+    el.addEventListener('touchmove', toque, { passive: false });
+    return () => {
+      el.removeEventListener('touchstart', toque);
+      el.removeEventListener('touchmove', toque);
+    };
+  }, []);
+
   const strokesRef = React.useRef(strokes);
   strokesRef.current = strokes;
   const viewRef = React.useRef({ scale, pan });
