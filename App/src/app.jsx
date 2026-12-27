@@ -47,7 +47,7 @@ try {
 
 // Build marker: if the console doesn't show this version, the browser is
 // serving cached JS (bumping ?v= in index.html invalidates the cache)
-window.ODINOTE_BUILD = '1.2.4-268';
+window.ODINOTE_BUILD = '1.2.4-270';
 console.log('[ODINOTE] Código cargado: ' + window.ODINOTE_BUILD);
 
 // Global shortcuts configuration
@@ -576,7 +576,9 @@ function App() {
 
   React.useEffect(() => {
     if (toast) {
-      const timer = setTimeout(() => setToast(null), 3500);
+      // A long explanation can't be read in 3.5 s: it stays longer.
+      const largo = String(toast.message || '').length;
+      const timer = setTimeout(() => setToast(null), Math.min(12000, Math.max(3500, largo * 55)));
       return () => clearTimeout(timer);
     }
   }, [toast]);
@@ -2340,8 +2342,10 @@ function App() {
     return true;
   };
 
+  // Returns how many projects it found on Drive (null if it couldn't look), so
+  // the refresh button can say "your Drive has none" instead of "done".
   const syncProjectsFromGoogleDrive = async (accessToken) => {
-    if (!accessToken) return;
+    if (!accessToken) return null;
     try {
       const headers = { 'Authorization': `Bearer ${accessToken}` };
 
@@ -2352,10 +2356,10 @@ function App() {
       // found them and invitations were useless.
       const searchUrl = `https://www.googleapis.com/drive/v3/files?q=name='canvas_state.json' and trashed=false&fields=files(id,parents)&pageSize=100`;
       const searchRes = await fetch(searchUrl, { headers });
-      if (searchRes.status === 401) { invalidateDriveSession(); return; }
-      if (!searchRes.ok) return;
+      if (searchRes.status === 401) { invalidateDriveSession(); return null; }
+      if (!searchRes.ok) return null;
       const searchData = await searchRes.json();
-      if (!searchData.files || searchData.files.length === 0) return;
+      if (!searchData.files || searchData.files.length === 0) return { encontrados: 0 };
 
       let hasImportedAny = false;
       const importedProjects = [];
@@ -2463,8 +2467,10 @@ function App() {
 
         window.showToast && window.showToast(window.t('¡Proyectos sincronizados desde Google Drive!', 'Projects synchronized from Google Drive!'));
       }
+      return { encontrados: seenProjects.size };
     } catch (err) {
       console.error('Error auto-syncing projects from Google Drive:', err);
+      return null;
     }
   };
 
@@ -3143,7 +3149,7 @@ function App() {
     try {
       // 1. Download first whatever is new on Drive (the import already compares
       // timestamps, so it never overwrites more recent local edits)
-      await syncProjectsFromGoogleDrive(userProfile.accessToken);
+      const enDrive = await syncProjectsFromGoogleDrive(userProfile.accessToken);
 
       // 2. If we are inside an online project, also upload its local media
       // (images/audio) — it is the guaranteed full sync
@@ -3194,9 +3200,26 @@ function App() {
           await uploadToGoogleDriveReal(p, canvases, userProfile.accessToken);
         }
       }
-      showToast(uploadedMedia > 0
-        ? window.t(`Sincronización completada: ${uploadedMedia} archivos subidos a Drive.`, `Sync finished: ${uploadedMedia} files uploaded to Drive.`)
-        : window.t('Sincronización con Google Drive completada.', 'Google Drive sync finished.'));
+      // Only projects put Online travel through Drive. Saying just "finished"
+      // when nothing went up or came down left people waiting for projects
+      // that were never going to arrive (issue 20: signed in on the computer
+      // and the phone, refresh said OK, the phone stayed empty).
+      const sinSubir = projects.filter(p => !(p.isPublic || p.useGoogleDrive || p.isRemote) && !p.deleted).length;
+      if (enDrive && enDrive.encontrados === 0 && onlineProjects.length === 0) {
+        showToast(window.t(
+          'Tu Google Drive todavía no tiene proyectos de Oddinote. Solo se suben los que están Online: en el aparato donde están, abre su menú y pulsa «Poner Online».',
+          'Your Google Drive has no Oddinote projects yet. Only projects set to Online are uploaded: on the device that has them, open their menu and press «Put Online».'
+        ), 'error');
+      } else if (sinSubir > 0) {
+        showToast(window.t(
+          `Sincronizado. ${sinSubir} proyectos están Offline: no se suben a Drive ni salen en tus otros aparatos hasta que los pongas Online.`,
+          `Synced. ${sinSubir} projects are Offline: they are not uploaded to Drive or shown on your other devices until you put them Online.`
+        ));
+      } else {
+        showToast(uploadedMedia > 0
+          ? window.t(`Sincronización completada: ${uploadedMedia} archivos subidos a Drive.`, `Sync finished: ${uploadedMedia} files uploaded to Drive.`)
+          : window.t('Sincronización con Google Drive completada.', 'Google Drive sync finished.'));
+      }
     } catch (err) {
       console.error('Manual Drive refresh failed:', err);
       showToast(window.t('La sincronización manual falló. Revisa tu conexión.', 'Manual sync failed. Check your connection.'), 'error');
