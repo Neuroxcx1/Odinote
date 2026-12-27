@@ -1850,6 +1850,14 @@ function ContextSidebar({
             <span>{(item.etiquetas || []).length ? window.t(`Etiquetas (${item.etiquetas.length})`, `Tags (${item.etiquetas.length})`) : window.t('Etiquetas', 'Tags')}</span>
           </button>
         )}
+        {/* The same card in several places, parent and children (src/Relaciones.jsx). */}
+        {window.PanelRelaciones && callbacks && callbacks.relaciones && (
+          <button className={`ctx-btn ctx-relacionar ${pane === 'relaciones' ? 'active' : ''}`} onClick={() => setPane(pane === 'relaciones' ? null : 'relaciones')}
+            title={window.t('Relacionar: la misma tarjeta en varios sitios, o tarjetas padre e hijas', 'Relate: the same card in several places, or parent and child cards')}>
+            <span className="material-symbols-rounded">account_tree</span>
+            <span>{window.t('Relacionar', 'Relate')}</span>
+          </button>
+        )}
         <button className="ctx-btn" onClick={onDuplicate} title={window.t('Duplicar', 'Duplicate')}>
           <span className="material-symbols-rounded">content_copy</span>
           <span>{window.t('Duplicar', 'Duplicate')}</span>
@@ -2030,6 +2038,13 @@ function ContextSidebar({
             </div>
           </div>
         );
+      })()}
+      {pane === 'relaciones' && window.PanelRelaciones && callbacks && callbacks.relaciones && (() => {
+        const r = callbacks.relaciones(item.id);
+        // Every action closes the panel: what happens next is on the canvas.
+        const acciones = {};
+        Object.keys(r.acciones).forEach(k => { acciones[k] = () => { setPane(null); r.acciones[k](); }; });
+        return <window.PanelRelaciones item={item} info={r.info} acciones={acciones} enColumna={!!isColChild}/>;
       })()}
       {pane === 'etiquetas' && window.PanelEtiquetas && (
         <window.PanelEtiquetas etiquetas={item.etiquetas || []} todas={window.odiEtiquetasProyecto || []}

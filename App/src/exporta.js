@@ -46,7 +46,7 @@
     sup.style.cssText = `position:absolute;left:0;top:0;transform:translate(${-caja.x}px,${-caja.y}px);transform-origin:0 0;`;
     const copia = contenido.cloneNode(true);
     // The editing parts don't appear in the image.
-    copia.querySelectorAll('.handles, .anchors, .item-drag-shield, .alignment-guides, .odi-cursor, .nodo-candado, .connectors-top').forEach(n => n.remove());
+    copia.querySelectorAll('.handles, .anchors, .item-drag-shield, .alignment-guides, .odi-cursor, .nodo-candado, .nodo-relacionado, .relaciones, .relacion-marco, .connectors-top').forEach(n => n.remove());
     copia.querySelectorAll('.selected').forEach(n => n.classList.remove('selected'));
     // Arrow labels are HTML inside the <svg> (foreignObject), and html2canvas
     // painted them without text. They are taken out of the svg and placed as

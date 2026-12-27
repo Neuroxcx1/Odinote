@@ -47,7 +47,7 @@ try {
 
 // Build marker: if the console doesn't show this version, the browser is
 // serving cached JS (bumping ?v= in index.html invalidates the cache)
-window.ODINOTE_BUILD = '1.2.4-270';
+window.ODINOTE_BUILD = '1.2.4-271';
 console.log('[ODINOTE] Código cargado: ' + window.ODINOTE_BUILD);
 
 // Global shortcuts configuration
@@ -4325,6 +4325,8 @@ function App() {
                         help: window.t('Copia los nodos seleccionados, con su contenido y su formato, listos para pegar en otro lienzo o proyecto.', 'Copies the selected nodes with their content and formatting, ready to paste into another canvas or project.') },
                       { keys: ['Ctrl', 'V'], desc: window.t('Pegar nodos / archivos', 'Paste nodes or files'),
                         help: window.t('Pega nodos copiados, y también imágenes o archivos del portapapeles: se convierten en nodos automáticamente.', 'Pastes copied nodes, and also images or files from the clipboard: they become nodes automatically.') },
+                      { keys: ['Ctrl', 'Shift', 'V'], desc: window.t('Pegar como la misma tarjeta', 'Paste as the same card'), nuevo: true,
+                        help: window.t('Lo pegado no es una copia: es la misma tarjeta en otro sitio, y lo que cambies en una cambia en todas.', 'What you paste is not a copy: it is the same card in another place, and what you change in one changes in all.') },
                       { keys: ['Ctrl', 'X'], desc: window.t('Cortar nodos', 'Cut nodes'),
                         help: window.t('Copia y elimina en un paso, para mover nodos entre tableros.', 'Copies and deletes in one step, to move nodes between boards.') },
                       { keys: ['F12', 'Ctrl+Shift+I'], desc: window.t('Consola de depuración', 'Toggle DevTools'),

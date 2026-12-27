@@ -8159,6 +8159,43 @@ body.arrastrando-proyecto .ms-sacar-card { border-color: var(--wine) !important;
 .seleccion-barra button .material-symbols-rounded { font-size: 17px; }
 
 
+/* ── Related cards (src/Relaciones.jsx) ── */
+.relaciones { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 1; }
+.relaciones line { stroke-width: 2.5; stroke-linecap: round; }
+.relacion-familia line { stroke: var(--olive); }
+.relacion-familia circle { fill: var(--olive); }
+.relacion-igual line { stroke: var(--ink-3); stroke-dasharray: 3 8; }
+.relacion-marco {
+  position: absolute; z-index: 98; pointer-events: none; box-sizing: border-box;
+  border: 2.5px solid var(--olive); border-radius: 8px;
+  animation: grupo-entra 220ms var(--muelle) backwards;
+}
+.relacion-marco.igual { border: 2px dashed var(--ink-3); }
+.nodo-relacionado {
+  position: absolute; top: -9px; right: -9px; z-index: 3; width: 20px; height: 20px;
+  display: grid; place-items: center; pointer-events: none;
+  background: var(--paper); color: var(--ink-2); border: 1.5px solid var(--line); border-radius: 50%;
+}
+.nodo-relacionado .material-symbols-rounded { font-size: 12px; }
+.item.selected > .nodo-relacionado { display: none; }
+.relaciones-barra { z-index: 46; }
+.relaciones-barra .rel-nombre { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.rel-panel { width: 280px; }
+.rel-panel .ctx-pop-section + .ctx-pop-section { border-top: 1.5px solid var(--line-soft); }
+.rel-nota { margin: 0 0 8px; font-size: 11.5px; line-height: 1.4; color: var(--ink-2); }
+.rel-opcion + .rel-nota { margin: 8px 0 0; }
+.rel-opcion {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px; border-radius: 6px;
+  text-align: start; font-size: 12.5px; font-weight: 600; color: var(--ink);
+}
+.rel-opcion:hover { background: var(--bg); }
+.rel-opcion .material-symbols-rounded { font-size: 17px; }
+.item.eligiendo-esta { cursor: pointer; }
+.item.eligiendo-esta:hover { outline: 2.5px solid var(--olive); outline-offset: 3px; border-radius: 4px; }
+.item.eligiendo-esta * { cursor: pointer !important; }
+.item.eligiendo-desde { outline: 2.5px dashed var(--olive); outline-offset: 3px; border-radius: 4px; }
+.place-hint.eligiendo-aviso { pointer-events: auto; }
+
 /* ── Templates, at the bottom right of the canvas ── */
 .plantillas-esquina { position: absolute; bottom: 16px; z-index: 41; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .icon-btn.plantillas-boton {

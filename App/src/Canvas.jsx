@@ -311,7 +311,26 @@ function closestAnchor(item, x, y) {
 }
 
 
-function duplicateCanvasState(state, origId, newId) {
+// The copy of a column carries copies of its cards: with their own ids and, if
+// one is a board, with its own canvas. Sharing it, deleting the board in the
+// copy emptied the original's.
+function renuevaHijos(copia, ids, tableros) {
+  if (!Array.isArray(copia.children)) return;
+  copia.children = copia.children.map(h => {
+    const n = { ...h, id: `it-${Date.now()}-${Math.floor(Math.random()*99999)}-${Math.floor(Math.random()*99999)}` };
+    ids[h.id] = n.id;
+    if (n.type === 'board' && n.canvasId) {
+      const cid = `b-${Date.now()}-${Math.floor(Math.random()*99999)}`;
+      tableros.push({ orig: n.canvasId, next: cid });
+      n.canvasId = cid;
+    }
+    return n;
+  });
+}
+
+function duplicateCanvasState(state, origId, newId, espejos) {
+  // Cards that were the same one are still the same among the copies.
+  espejos = espejos || {};
   if (!state[origId]) return;
   const origCanvas = state[origId];
   const canvasIdMap = {};
@@ -325,8 +344,10 @@ function duplicateCanvasState(state, origId, newId) {
       copy.canvasId = innerNewCid;
       innerCanvasDuplications.push({ orig: it.canvasId, next: innerNewCid });
     }
+    renuevaHijos(copy, canvasIdMap, innerCanvasDuplications);
     return copy;
   });
+  window.OdiTarjetas.sueltaCopias(duplicatedItems, canvasIdMap, espejos);
 
   const duplicatedConnectors = (origCanvas.connectors || []).map(co => {
     const connNewId = `co-${Date.now()}-${Math.floor(Math.random()*99999)}`;
@@ -347,7 +368,8 @@ function duplicateCanvasState(state, origId, newId) {
   };
 
   innerCanvasDuplications.forEach(({ orig, next }) => {
-    duplicateCanvasState(state, orig, next);
+    duplicateCanvasState(state, orig, next, espejos);
+    if (state[next]) state[next] = { ...state[next], parent: newId };
   });
 }
 
@@ -490,7 +512,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       // ignored: the effect below trims the stack down to a canvas that still
       // exists.
       if (prev && !prev[currentId]) return prev;
-      return updater(prev);
+      // What changes in a card changes in its other appearances.
+      return window.OdiTarjetas.iguala(prev, updater(prev));
     });
   };
 
@@ -506,7 +529,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     for (let i = 1; i < guardado.length; i++) {
       const cid = guardado[i];
       const padre = base[valido[valido.length - 1]];
-      const existe = base[cid] && padre && (padre.items || []).some(it => it.canvasId === cid);
+      const existe = base[cid] && padre && (padre.items || []).some(it => it.canvasId === cid || (it.children || []).some(h => h && h.canvasId === cid));
       if (!existe) break;
       valido.push(cid);
     }
@@ -560,6 +583,9 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   useEffectCanvas(() => {
     if (soloVer && canvasesIn) baseVistaRef.current = canvasesIn;   // the owner published another version
   }, [soloVer, canvasesIn]);
+  // Entering a board is a click too, and what is measured when it is painted
+  // (the height of its notes) was taken for an edit and scolded the visitor.
+  useEffectCanvas(() => { entradaVistaRef.current = 0; }, [currentId]);
   useEffectCanvas(() => {
     if (!soloVer) return;
     const base = baseVistaRef.current;
@@ -1072,7 +1098,10 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           const c = todo[id];
           if (!c || solo[id]) return;
           solo[id] = c;
-          (c.items || []).forEach(it => { if (it.canvasId) visita(it.canvasId); });
+          (c.items || []).forEach(it => {
+            if (it.canvasId) visita(it.canvasId);
+            (it.children || []).forEach(h => { if (h && h.canvasId) visita(h.canvasId); });
+          });
         };
         visita(projectId);
         const proy = projects ? projects.find(p => p.id === projectId) : null;
@@ -2206,6 +2235,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       // focus does scroll). That moved the interface up and threw off the zoom
       // to the cursor. We cancel it.
       if (e.key === 'Tab') { e.preventDefault(); return; }
+      if (e.key === 'Escape' && eligiendo) { e.preventDefault(); setEligiendo(null); return; }
       if (e.key === 'Escape') {
         setActiveTool(null); setSelected(null); setSelectedIds([]); setSelectedConn(null);
         setEditing(null); setPendingConn(null); setContextMenu(null); setDropTargetCol(null);
@@ -2285,6 +2315,11 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         e.preventDefault();
         if (selectedConn && !selected && !selectedIds.length) alternaBloqueoFlecha(selectedConn);
         else alternaBloqueo();
+      }
+      // Paste as the same card (Ctrl+Shift+V).
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && (e.key === 'v' || e.key === 'V') && !soloVer) {
+        e.preventDefault();
+        pegaComoLaMisma();
       }
       // Tags of the chosen node (Ctrl+Shift+E).
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && (e.key === 'e' || e.key === 'E') && selected && !soloVer) {
@@ -2778,8 +2813,14 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
             copy.canvasId = newCid;
             canvasDuplications.push({ orig: origCanvasId, next: newCid });
           }
+          renuevaHijos(copy, idMap, canvasDuplications);
           return copy;
         });
+        // What was CUT is still the same card in its new place; a copy isn't.
+        const vivos = new Set();
+        Object.keys(canvases).forEach(cid => ((canvases[cid] || {}).items || []).forEach(i => vivos.add(i.id)));
+        window.OdiTarjetas.sueltaCopias(pastedItems.filter((c, i) => vivos.has(data.items[i].id)), idMap);
+        pastedItems.forEach((c, i) => { if (!vivos.has(data.items[i].id) && idMap[c.padre]) c.padre = idMap[c.padre]; });
 
         const pastedConnectors = (data.connectors || []).map(co => {
           const newConnId = `co-${Date.now()}-${Math.floor(Math.random()*99999)}`;
@@ -3569,6 +3610,14 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
 
   const onSurfaceMouseDown = (e) => {
     if (panearSiEspacio(e)) return;
+    // Only on an empty place: a press on a board is how one goes into it. And
+    // with a finger the surface is for moving around: there it's the button.
+    if (eligiendo && eligiendo.modo === 'llevar' && e.button === 0 && !e.altKey && !window.odiLastInputWasTouch
+        && !e.target.closest('[data-item-id]')) {
+      e.preventDefault(); e.stopPropagation();
+      ponLaQueLlevo(screenToCanvas(e.clientX, e.clientY));
+      return;
+    }
     if (e.button === 2) return; // right-click is handled by the create menu, not the marquee
     if (!surfaceRef.current.contains(e.target)) return;
     const isSurface =
@@ -4370,7 +4419,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
         const cx = targetX + item.w / 2;
         const cy = targetY + item.h / 2;
         const overTodo = current.items.find(it =>
-          it.id !== itemId && it.type === 'todo' &&
+          it.id !== itemId && it.type === 'todo' && !(item.espejo && it.espejo === item.espejo) &&
           cx >= it.x && cx <= it.x + it.w &&
           cy >= it.y && cy <= it.y + it.h
         );
@@ -4884,6 +4933,8 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
           const { item: srcTodo, colId: srcColId } = findTodo(c.items, todoId);
           const { item: destTodo, colId: destColId } = findTodo(c.items, currentDropTodoId);
           if (!srcTodo || !destTodo) return prev;
+          // The same list in another place: the task is already in it.
+          if (srcTodo.id !== destTodo.id && srcTodo.espejo && srcTodo.espejo === destTodo.espejo) return prev;
 
           const taskToMove = srcTodo.items[rowIdx];
           if (!taskToMove) return prev;
@@ -5173,12 +5224,17 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       // The copy of a single node doesn't join the original's group or carry its lock.
       delete copy.grupo;
       delete copy.bloqueado;
+      const ids = {}, tableros = [];
+      renuevaHijos(copy, ids, tableros);
+      window.OdiTarjetas.sueltaCopias([copy], ids);
       const next = { ...prev, [currentId]: { ...c, items: [...c.items, copy] } };
+      tableros.forEach(t => duplicateCanvasState(next, t.orig, t.next));
       if (copy.type === 'board' && copy.canvasId) {
         const newCid = `b-${Date.now()}-${Math.floor(Math.random()*9999)}`;
         const orig = prev[copy.canvasId];
         if (orig) {
-          next[newCid] = JSON.parse(JSON.stringify(orig));
+          duplicateCanvasState(next, copy.canvasId, newCid);
+          next[newCid] = { ...next[newCid] };
           next[newCid].parent = currentId;
           next[newCid].parentLabel = c.title;
         }
@@ -5187,6 +5243,237 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
       return next;
     });
   };
+
+  // ───── The same card in several places, and parent/child cards ─────
+  // (rules in src/tarjetas.js, what is seen in src/Relaciones.jsx)
+  const buscaNodo = (id) => {
+    for (const it of (current.items || [])) {
+      if (it.id === id) return it;
+      const h = (it.children || []).find(c => c.id === id);
+      if (h) return h;
+    }
+    return null;
+  };
+  const marcaEspejo = () => `e-${Date.now()}-${Math.floor(Math.random() * 99999)}`;
+  const idNodo = () => `it-${Date.now()}-${Math.floor(Math.random() * 99999)}`;
+  const avisaMisma = () => window.showToast && window.showToast(window.t(
+    'Es la misma tarjeta: lo que cambies en una cambia en la otra. Llévala a donde quieras.',
+    'It is the same card: what you change in one changes in the other. Take it wherever you like.'));
+  // Moves the view to a card only if it isn't already in sight.
+  const traeALaVista = (n) => {
+    const r = surfaceRef.current && surfaceRef.current.getBoundingClientRect();
+    if (!r || !n) return;
+    const s = scaleRef.current || 1, q = panRef.current || pan;
+    const a = { x: n.x * s + q.x, y: n.y * s + q.y };
+    const izq = (window.odiIsMobile && window.odiIsMobile()) ? 8 : 90;
+    if (a.x < izq || a.y < 60 || a.x + n.w * s > r.width - 20 || a.y + n.h * s > r.height - 90) {
+      setPan({ x: r.width / 2 - (n.x + n.w / 2) * s, y: r.height / 2 - (n.y + n.h / 2) * s });
+    }
+  };
+  const cajasOcupadas = (items) => items.filter(o => o.type !== 'frame').map(o => ({ x: o.x, y: o.y, w: o.w || defaultDims(o.type).w, h: o.h || defaultDims(o.type).h }));
+  const repiteTarjeta = (id) => {
+    const it = buscaNodo(id);
+    if (!window.OdiTarjetas.puedeRepetirse(it)) return;
+    const nuevoId = idNodo(), marca = marcaEspejo();
+    window.playAudioTone && window.playAudioTone('create');
+    const d = defaultDims(it.type), w = it.w || d.w, h = it.h || d.h;
+    const sitio = window.OdiTarjetas.hueco(cajasOcupadas(current.items), { x: it.x + w + 40, y: it.y, w, h });
+    setCanvases(prev => {
+      const c = prev[currentId];
+      const orig = c.items.find(i => i.id === id);
+      if (!orig) return prev;
+      const con = { ...orig, espejo: orig.espejo || marca };
+      const otra = window.OdiTarjetas.otraAparicion(con, nuevoId, sitio.x, sitio.y);
+      return { ...prev, [currentId]: { ...c, items: [...c.items.map(i => i.id === id ? con : i), otra] } };
+    });
+    setSelected(nuevoId); setSelectedIds([]); setEditing(null);
+    traeALaVista({ ...sitio, w, h });
+    avisaMisma();
+  };
+  // Ctrl+Shift+V: what was copied, as the same card, here (or in another board).
+  const copiadasRepetibles = () => {
+    const d = window._odiCopiedData;
+    if (!d || !d.items) return [];
+    const vivos = {};
+    Object.keys(canvases).forEach(cid => ((canvases[cid] || {}).items || []).forEach(i => { vivos[i.id] = i; }));
+    return d.items.map(i => vivos[i.id]).filter(window.OdiTarjetas.puedeRepetirse);
+  };
+  const pegaComoLaMisma = (en, cuales) => {
+    const originales = cuales || copiadasRepetibles();
+    if (!originales.length) {
+      window.showToast && window.showToast(window.t(
+        'Copia antes una tarjeta (Ctrl+C). Los tableros, las columnas, los marcos y los dibujos no se pueden repetir.',
+        'Copy a card first (Ctrl+C). Boards, columns, frames and drawings cannot be repeated.'), 'error');
+      return;
+    }
+    const m = lastMouseRef.current || { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    const pt = en || screenToCanvas(m.x, m.y);
+    const tam = (i) => ({ w: i.w || defaultDims(i.type).w, h: i.h || defaultDims(i.type).h });
+    const x0 = Math.min(...originales.map(i => i.x)), y0 = Math.min(...originales.map(i => i.y));
+    const x1 = Math.max(...originales.map(i => i.x + tam(i).w)), y1 = Math.max(...originales.map(i => i.y + tam(i).h));
+    const plan = {};
+    originales.forEach(i => { plan[i.id] = { espejo: i.espejo || marcaEspejo(), id: idNodo() + '-' + Math.floor(Math.random() * 999) }; });
+    const dx = Math.round(pt.x - (x0 + x1) / 2), dy = Math.round(pt.y - (y0 + y1) / 2);
+    setCanvases(prev => {
+      const next = { ...prev };
+      const nuevas = [];
+      Object.keys(prev).forEach(cid => {
+        const c = prev[cid];
+        if (!c || !(c.items || []).some(i => plan[i.id])) return;
+        next[cid] = { ...c, items: c.items.map(i => {
+          const p = plan[i.id];
+          if (!p) return i;
+          const con = i.espejo ? i : { ...i, espejo: p.espejo };
+          nuevas.push(window.OdiTarjetas.otraAparicion(con, p.id, i.x + dx, i.y + dy));
+          return con;
+        }) };
+      });
+      next[currentId] = { ...next[currentId], items: [...next[currentId].items, ...nuevas] };
+      return next;
+    });
+    const ids = originales.map(i => plan[i.id].id);
+    if (ids.length === 1) { setSelected(ids[0]); setSelectedIds([]); } else { setSelected(null); setSelectedIds(ids); }
+    traeALaVista({ x: x0 + dx, y: y0 + dy, w: x1 - x0, h: y1 - y0 });
+    window.playAudioTone && window.playAudioTone('drop');
+    avisaMisma();
+  };
+  const separaTarjeta = (id) => {
+    const quita = (i) => { if (i.id !== id) return i; const n = { ...i }; delete n.espejo; return n; };
+    setCanvases(prev => {
+      const c = prev[currentId];
+      return { ...prev, [currentId]: { ...c, items: c.items.map(i => i.children ? { ...quita(i), children: i.children.map(quita) } : quita(i)) } };
+    });
+    window.playAudioTone && window.playAudioTone('click');
+    window.showToast && window.showToast(window.t('Separada: ahora es una tarjeta aparte.', 'Detached: it is a separate card now.'));
+  };
+  // In another board it travels as the search does: opens it, centers the card and lights it up.
+  const vaATarjeta = (canvasId, itemId) => {
+    if (canvasId === currentId) {
+      traeALaVista(window.getNodeRect(itemId, current.items));
+      setSelected(itemId); setSelectedIds([]); setEditingChildState(null);
+      setJumpHighlight(itemId);
+      setTimeout(() => setJumpHighlight(j => j === itemId ? null : j), 1700);
+      return;
+    }
+    const donde = window.OdiSearch && window.OdiSearch.locate({ projects: (projects || []).filter(p => p.id === projectId), canvases, itemId, canvasId, lang });
+    if (donde && onGoToNode) onGoToNode(donde);
+  };
+  const siguienteAparicion = (id) => {
+    const it = buscaNodo(id);
+    const todas = window.OdiTarjetas.apariciones(lienzosDelProyecto(canvases), it && it.espejo);
+    if (todas.length < 2) return;
+    const s = todas[(todas.findIndex(a => a.itemId === id) + 1) % todas.length];
+    vaATarjeta(s.canvasId, s.colId || s.itemId);
+  };
+  const ponPadre = (ids, padreId) => {
+    const validas = ids.filter(id => !padreId || window.OdiTarjetas.puedeSerHija(current.items, padreId, id));
+    if (padreId && validas.length < ids.length) window.showToast && window.showToast(window.t(
+      'Una tarjeta no puede ser hija de sí misma ni de una de sus hijas.',
+      'A card cannot be a child of itself or of one of its own children.'), 'error');
+    if (!validas.length) return false;
+    setCanvases(prev => {
+      const c = prev[currentId];
+      return { ...prev, [currentId]: { ...c, items: c.items.map(i => validas.includes(i.id) ? { ...i, padre: padreId || null } : i) } };
+    });
+    window.playAudioTone && window.playAudioTone('click');
+    return true;
+  };
+  const nuevaHija = (padreId) => {
+    const p = current.items.find(i => i.id === padreId);
+    if (!p) return;
+    const tam = (i) => ({ w: i.w || defaultDims(i.type).w, h: i.h || defaultDims(i.type).h });
+    // After the last sister, or below the parent if it is the first.
+    const otras = window.OdiTarjetas.hijasDe(current.items, padreId);
+    const ultima = otras[otras.length - 1];
+    const x = ultima ? ultima.x + tam(ultima).w + 30 : p.x;
+    const y = ultima ? ultima.y : p.y + tam(p).h + 70;
+    const n = makeNewItem('note', x, y, 220, 100, lang);
+    Object.assign(n, window.OdiTarjetas.hueco(cajasOcupadas(current.items), n));
+    n.padre = padreId;
+    window.playAudioTone && window.playAudioTone('create');
+    setCanvases(prev => {
+      const c = prev[currentId];
+      return { ...prev, [currentId]: { ...c, items: [...c.items, n] } };
+    });
+    setSelected(n.id); setSelectedIds([]); setEditing(n.id);
+    traeALaVista(n);
+  };
+  const familiaDe = (id) => [id, ...window.OdiTarjetas.descendencia(current.items, id).map(r => r.a)];
+  const verFamilia = (id) => {
+    const cajas = familiaDe(id).map(x => window.getNodeRect(x, current.items)).filter(Boolean);
+    const r = surfaceRef.current && surfaceRef.current.getBoundingClientRect();
+    if (!cajas.length || !r) return;
+    const x0 = Math.min(...cajas.map(c => c.x)), y0 = Math.min(...cajas.map(c => c.y));
+    const x1 = Math.max(...cajas.map(c => c.x + c.w)), y1 = Math.max(...cajas.map(c => c.y + c.h));
+    const movil = window.odiIsMobile && window.odiIsMobile();
+    const s = Math.max(0.1, Math.min(1, (r.width - (movil ? 32 : 240)) / Math.max(1, x1 - x0), (r.height - (movil ? 220 : 260)) / Math.max(1, y1 - y0)));
+    setScale(s);
+    setPan({ x: r.width / 2 - ((x0 + x1) / 2) * s, y: r.height / 2 - ((y0 + y1) / 2) * s });
+  };
+  const eligeFamilia = (id) => { setSelected(null); setSelectedIds(conGrupos(familiaDe(id))); };
+
+  // Picking on the canvas: { modo: 'hijas', de } (each press adds or removes a
+  // child, until "Done") or { modo: 'padre', hijas: [ids] } (one press and done).
+  const [eligiendo, setEligiendo] = useStateCanvas(null);
+  // …or { modo: 'llevar', id, canvasId }: the card goes where it is pressed, in
+  // whichever board one walks to; that is why it survives changing canvas.
+  useEffectCanvas(() => { setEligiendo(e => e && e.modo === 'llevar' ? e : null); }, [currentId]);
+  const ponLaQueLlevo = (en) => {
+    const it = ((canvases[eligiendo.canvasId] || {}).items || []).find(i => i.id === eligiendo.id);
+    setEligiendo(null);
+    if (it) pegaComoLaMisma(en, [it]);
+  };
+  const eligiendoNodos = eligiendo && eligiendo.modo !== 'llevar' ? eligiendo : null;
+  const empiezaAElegir = (que) => { setActiveTool(null); setEditing(null); setContextMenu(null); setEligiendo(que); };
+  const pulsaAlElegir = (id) => {
+    if (eligiendo.modo === 'padre') {
+      if (ponPadre(eligiendo.hijas, id)) { setEligiendo(null); setSelected(id); setSelectedIds([]); }
+      return;
+    }
+    if (id === eligiendo.de) return;
+    const it = current.items.find(i => i.id === id);
+    ponPadre([id], it && it.padre === eligiendo.de ? null : eligiendo.de);
+  };
+  // What the panel and the little bar need to know about a card.
+  const relaciones = (id) => {
+    const T = window.OdiTarjetas;
+    const it = buscaNodo(id);
+    const todas = it && it.espejo ? T.apariciones(lienzosDelProyecto(canvases), it.espejo) : [];
+    const p = T.padreDe(current.items, id);
+    return {
+      info: {
+        veces: todas.length,
+        puesto: todas.findIndex(a => a.itemId === id) + 1,
+        hijas: T.hijasDe(current.items, id).length,
+        padre: p ? ((window.OdiSearch.nodeText(p, lang, true) || '').trim().slice(0, 60) || window.t('Sin texto', 'No text')) : null,
+      },
+      acciones: {
+        repite: () => repiteTarjeta(id),
+        siguiente: () => siguienteAparicion(id),
+        separa: () => separaTarjeta(id),
+        lleva: () => { setSelected(null); empiezaAElegir({ modo: 'llevar', id, canvasId: currentId }); },
+        irAlPadre: () => p && vaATarjeta(currentId, p.id),
+        nuevaHija: () => nuevaHija(id),
+        nuevaHermana: () => p && nuevaHija(p.id),
+        verFamilia: () => verFamilia(id),
+        eligeFamilia: () => eligeFamilia(id),
+        eligeHijas: () => empiezaAElegir({ modo: 'hijas', de: id }),
+        eligePadre: () => empiezaAElegir({ modo: 'padre', hijas: [id] }),
+        suelta: () => ponPadre([id], null),
+      },
+    };
+  };
+  const abreRelaciones = (id) => {
+    setSelected(id);
+    setTimeout(() => window.dispatchEvent(new CustomEvent('odi-panel-nodo', { detail: { id, pane: 'relaciones' } })), 80);
+  };
+  // The small mark of the cards that appear more than once.
+  const repetidas = useMemoCanvas(() => {
+    const n = {};
+    const cuenta = (i) => { if (i && i.espejo) n[i.espejo] = (n[i.espejo] || 0) + 1; };
+    Object.keys(canvases).forEach(cid => ((canvases[cid] || {}).items || []).forEach(i => { cuenta(i); (i.children || []).forEach(cuenta); }));
+    return n;
+  }, [canvases]);
 
   const setItemColor = (itemId, color) => updateItem(itemId, { color });
 
@@ -5612,6 +5899,10 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
     // Depth tells whether people end up using boards inside
     // boards, which is what sets Odinote apart from the rest.
     window.odiTrack && window.odiTrack('tablero_abierto', { profundidad: stack.length });
+    if (!canvases[canvasId] && soloVer) {
+      window.showToast && window.showToast(window.t('Este tablero está vacío.', 'This board is empty.'));
+      return;
+    }
     if (!canvases[canvasId]) {
       let fromItem = current.items.find(i => i.id === fromItemId);
       if (!fromItem) {
@@ -5827,6 +6118,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
   // canvases, receive separately what they look at (see «lienzos» in ItemRenderer).
   const callbacksVivos = ({
     convertirEnProyecto: convierteEnProyecto,
+    relaciones,
     openBoard,
     openDoc: (id, colId) => setDocOpen({ id, colId }),
     openFile: (id) => setFileOpen({ id }),
@@ -6489,6 +6781,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                   if (!child) return prev;
                   const copy = JSON.parse(JSON.stringify(child));
                   copy.id = `it-${Date.now()}-${Math.floor(Math.random()*9999)}`;
+                  window.OdiTarjetas.sueltaCopias([copy], {});
                   if (copy.type === 'board' && copy.canvasId) {
                     const origCid = copy.canvasId;
                     const newCid = `b-${Date.now()}-${Math.floor(Math.random()*9999)}`;
@@ -6822,6 +7115,11 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
               </g>
             </svg>
 
+            {!soloVer && !drawingId && (() => {
+              const id = eligiendoNodos ? eligiendoNodos.de : (selectedIds.length <= 1 && (selected || selectedIds[0]));
+              const it = id && buscaNodo(id);
+              return it ? <window.RelacionesLineas items={current.items} id={id} espejo={eligiendoNodos ? null : it.espejo}/> : null;
+            })()}
             {(() => { varsTiradoresRef.current = { '--handle-scale': Math.min(3, 1 / scale), '--handle-libre': 1 / scale }; return null; })()}
             {[...current.items].sort((a, b) => {
               const ai = zOrder.indexOf(a.id), bi = zOrder.indexOf(b.id);
@@ -6841,7 +7139,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                 <div
                   key={item.id}
                   data-item-id={item.id}
-                  className={`item ${item.bloqueado ? 'bloqueado' : ''} ${item.type === 'frame' ? 'item-frame' : ''} ${(selected === item.id || selectedIds.includes(item.id)) ? 'selected' : ''} ${item._dragging ? 'dragging' : ''} ${isEditing ? 'editing' : ''} ${item._new ? 'new-item' : ''} ${isDropTarget ? 'drop-target' : ''} ${linkTargetId === item.id ? 'link-target' : ''} ${jumpHighlight === item.id ? 'jump-target' : ''}`}
+                  className={`item ${item.bloqueado ? 'bloqueado' : ''} ${item.type === 'frame' ? 'item-frame' : ''} ${(selected === item.id || selectedIds.includes(item.id)) ? 'selected' : ''} ${item._dragging ? 'dragging' : ''} ${isEditing ? 'editing' : ''} ${item._new ? 'new-item' : ''} ${isDropTarget ? 'drop-target' : ''} ${linkTargetId === item.id ? 'link-target' : ''} ${jumpHighlight === item.id ? 'jump-target' : ''} ${eligiendoNodos ? ((eligiendo.modo === 'hijas' ? eligiendo.de === item.id : eligiendo.hijas.includes(item.id)) ? 'eligiendo-desde' : 'eligiendo-esta') : ''}`}
                   style={{
                     left: item.x, top: item.y,
                     width: item.w !== undefined ? item.w : def.w,
@@ -6872,6 +7170,21 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                   // edit it could be confused with, and someone arriving by link
                   // doesn't know that in Oddinote you enter with a double click.
                   onClick={soloVer && item.type === 'board' && item.canvasId ? (e) => { e.stopPropagation(); openBoard(item.canvasId, item.id); } : undefined}
+                  // Picking parent or children: the press belongs to that, not to what
+                  // is inside the node (a checkbox, a button, a link).
+                  onMouseDownCapture={eligiendoNodos ? (e) => {
+                    if (e.button !== 0 || espacioRef.current || e.altKey) return;
+                    e.preventDefault(); e.stopPropagation(); pulsaAlElegir(item.id);
+                  } : undefined}
+                  // The same single click for a board inside a column; on the way down
+                  // because the column's child keeps the click for itself.
+                  onClickCapture={eligiendoNodos ? (e) => { e.preventDefault(); e.stopPropagation(); }
+                    : soloVer && item.type === 'column' ? (e) => {
+                      const el = e.target.closest('[data-item-id]');
+                      const h = el && (item.children || []).find(c => c.id === el.getAttribute('data-item-id'));
+                      if (h && h.type === 'board' && h.canvasId) { e.stopPropagation(); openBoard(h.canvasId, h.id); }
+                    } : undefined}
+                  onDoubleClickCapture={eligiendoNodos ? (e) => { e.preventDefault(); e.stopPropagation(); } : undefined}
                   onMouseDown={(e)=>{
                     // View only: the gesture carries on to the canvas, which uses it to move.
                     if (soloVer) return;
@@ -7055,6 +7368,12 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                     />
                   )}
 
+                  {/* The same card elsewhere: a small mark, so editing it is no surprise. */}
+                  {item.espejo && repetidas[item.espejo] > 1 && (
+                    <div className="nodo-relacionado" title={window.t(`Esta tarjeta está en ${repetidas[item.espejo]} sitios`, `This card is in ${repetidas[item.espejo]} places`)}>
+                      <span className="material-symbols-rounded">filter_none</span>
+                    </div>
+                  )}
                   {/* The lock: shown when selected, and it's what says why it
                       doesn't let itself be moved. */}
                   {item.bloqueado && (selected === item.id || selectedIds.includes(item.id)) && (
@@ -7313,6 +7632,54 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                 title={todosBloqueados ? window.t('Quitar el candado (Ctrl+Shift+L)', 'Unlock (Ctrl+Shift+L)') : window.t('Bloquear: no se mueven, no se estiran ni se borran (Ctrl+Shift+L)', 'Lock: they cannot be moved, resized or deleted (Ctrl+Shift+L)')}>
                 <span className="material-symbols-rounded">{todosBloqueados ? 'lock' : 'lock_open'}</span>
                 <span>{todosBloqueados ? window.t('Bloqueados', 'Locked') : window.t('Bloquear', 'Lock')}</span>
+              </button>
+              <button className="poner-padre" onClick={() => empiezaAElegir({ modo: 'padre', hijas: sel.map(it => it.id) })}
+                title={window.t('Ponerlas todas como hijas de otra tarjeta: pulsa después cuál', 'Make them all children of another card: then press which one')}>
+                <span className="material-symbols-rounded">account_tree</span>
+                <span>{window.t('Poner padre…', 'Set parent…')}</span>
+              </button>
+            </div>
+          );
+        })()}
+
+        {/* Below the chosen card: its other places, its parent, its children. */}
+        {!soloVer && !drawingId && !eligiendo && !editing && !contextMenu && selectedIds.length <= 1 && (() => {
+          const id = selected || selectedIds[0];
+          const it = id && buscaNodo(id);
+          const r = it && !it._dragging && window.getNodeRect(id, current.items);
+          if (!r) return null;
+          const { info, acciones } = relaciones(id);
+          const el = surfaceRef.current;
+          const alto = el ? el.clientHeight : window.innerHeight, ancho = el ? el.clientWidth : window.innerWidth;
+          const movil = window.odiIsMobile && window.odiIsMobile();
+          // Under a narrow card it goes lower, so as not to cover the rotate handle.
+          const arriba = (r.y + r.h) * scale + pan.y + (r.w * scale > 400 ? 16 : 60);
+          // Out of view with its card; at the edges, it stays reachable.
+          if (arriba < 60 || r.y * scale + pan.y > alto) return null;
+          return <window.RelacionesBarra info={info} acciones={acciones} estilo={{
+            left: Math.max(movil ? 120 : 230, Math.min(ancho - 130, (r.x + r.w / 2) * scale + pan.x)),
+            top: Math.min(alto - (movil ? 200 : 100), arriba),
+          }}/>;
+        })()}
+
+        {eligiendo && (() => {
+          const cuantas = eligiendo.modo === 'hijas' ? window.OdiTarjetas.hijasDe(current.items, eligiendo.de).length : 0;
+          return (
+            <div className="place-hint eligiendo-aviso" onMouseDown={(e) => e.stopPropagation()}>
+              <span className="material-symbols-rounded" style={{fontSize:15}}>ads_click</span>
+              {eligiendo.modo === 'llevar'
+                ? window.t('Entra en el tablero que quieras y pulsa dónde ponerla', 'Open the board you want and press where to put it')
+                : eligiendo.modo === 'hijas'
+                ? window.t(`Pulsa las tarjetas que son sus hijas (${cuantas})`, `Press the cards that are its children (${cuantas})`)
+                : window.t('Pulsa la tarjeta que va a ser el padre', 'Press the card that will be the parent')}
+              {eligiendo.modo === 'llevar' && (
+                <button className="esc como-boton poner-aqui" onClick={() => {
+                  const r = surfaceRef.current.getBoundingClientRect();
+                  ponLaQueLlevo(screenToCanvas(r.left + r.width / 2, r.top + r.height / 2));
+                }}>{window.t('Ponerla aquí', 'Put it here')}</button>
+              )}
+              <button className="esc como-boton" onClick={() => setEligiendo(null)}>
+                {eligiendo.modo === 'hijas' ? window.t('Listo', 'Done') : window.t('Cancelar', 'Cancel')}
               </button>
             </div>
           );
@@ -7596,6 +7963,12 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
               <span className="material-symbols-rounded">select_all</span>
               {window.t('Seleccionar todo', 'Select all')} <span style={{marginLeft:'auto', fontFamily:'var(--font-mono)', fontSize:10, color:'var(--ink-3)'}}>⌘A</span>
             </button>
+            {!soloVer && copiadasRepetibles().length > 0 && (
+              <button className="ctx-pega-misma" onClick={()=>{ pegaComoLaMisma({ x: contextMenu.cx, y: contextMenu.cy }); setContextMenu(null); }}>
+                <span className="material-symbols-rounded">filter_none</span>
+                {window.t('Pegar como la misma tarjeta', 'Paste as the same card')} <span style={{marginLeft:'auto', fontFamily:'var(--font-mono)', fontSize:10, color:'var(--ink-3)'}}>⇧⌘V</span>
+              </button>
+            )}
             {window.OdiMarkdown && !soloVer && (
               <>
                 <div className="ctx-sep"/>
@@ -7764,6 +8137,18 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
                 <button onClick={()=>{ abreEtiquetas(it.id); setContextMenu(null); }}>
                   <span className="material-symbols-rounded">label</span>
                   {window.t('Etiquetas…', 'Tags…')}
+                </button>
+              )}
+              {!soloVer && window.OdiTarjetas.puedeRepetirse(it) && (
+                <button className="ctx-repite" onClick={()=>{ repiteTarjeta(it.id); setContextMenu(null); }}>
+                  <span className="material-symbols-rounded">filter_none</span>
+                  {window.t('Repetir la misma tarjeta', 'Repeat the same card')}
+                </button>
+              )}
+              {!soloVer && (
+                <button className="ctx-relaciones" onClick={()=>{ abreRelaciones(it.id); setContextMenu(null); }}>
+                  <span className="material-symbols-rounded">account_tree</span>
+                  {window.t('Padre e hijas…', 'Parent and children…')}
                 </button>
               )}
               <button onClick={()=>{ duplicateItem(it.id); setContextMenu(null); }}>
