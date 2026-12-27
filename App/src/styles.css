@@ -3872,6 +3872,13 @@ html[data-mobile="1"] .ctx-popout.cal-dia-color { top: auto; bottom: 8px; left: 
 .tbl-corner { background: var(--paper); border-right: 1px solid var(--line-soft); }
 .tbl-colhead { padding: 6px 4px; font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--ink-2); text-align: center; border-right: 1px solid var(--line-soft); user-select: none; }
 .tbl-colhead:last-child { border-right: none; }
+/* Edges to resize a column (right of its letter) or a row (below its number). */
+.tbl-colhead, .tbl-rownum { position: relative; }
+.tbl-col-asa { position: absolute; top: 0; bottom: 0; right: -4px; width: 8px; cursor: col-resize; z-index: 3; }
+.tbl-fila-asa { position: absolute; left: 0; right: 0; bottom: -4px; height: 8px; cursor: row-resize; z-index: 3; }
+.tbl-col-asa:hover, .tbl-fila-asa:hover { background: color-mix(in srgb, var(--olive) 45%, transparent); }
+body.odi-tbl-col, body.odi-tbl-col * { cursor: col-resize !important; user-select: none; }
+body.odi-tbl-fila, body.odi-tbl-fila * { cursor: row-resize !important; user-select: none; }
 .tbl-colhead.active { background: var(--ink-2) !important; color: white; }
 .tbl-title-row { flex-shrink: 0; padding: 6px 8px; background: var(--paper); border-bottom: 1.5px solid var(--line); display: flex; align-items: center; justify-content: center; }
 .tbl-title { font-family: var(--font-display); font-weight: 700; font-size: 15px; text-align: center; background: transparent; border: none; flex: 1; color: var(--ink); }

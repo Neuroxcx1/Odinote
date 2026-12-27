@@ -1374,4 +1374,8 @@ window.ODI_FRASES = [
   /* 1369 */ ["Se ven los nodos que llevan cualquiera de las marcadas.","Nodes with any of the ticked tags are shown."],
   /* 1370 */ ["El vídeo aún no ha cargado.","The video has not loaded yet."],
   /* 1371 */ ["No se puede sacar el fotograma de este vídeo (viene de fuera y no deja leerlo).","Cannot take the frame of this video (it comes from elsewhere and does not allow it)."],
+  /* 1372 */ ["Tu Google Drive todavía no tiene proyectos de Oddinote. Solo se suben los que están Online: en el aparato donde están, abre su menú y pulsa «Poner Online».","Your Google Drive has no Oddinote projects yet. Only projects set to Online are uploaded: on the device that has them, open their menu and press «Put Online»."],
+  /* 1373 */ ["Sincronizado. {0} proyectos están Offline: no se suben a Drive ni salen en tus otros aparatos hasta que los pongas Online.","Synced. {0} projects are Offline: they are not uploaded to Drive or shown on your other devices until you put them Online."],
+  /* 1374 */ ["Arrastra para cambiar el ancho (doble clic: ajustar al texto)","Drag to change the width (double click: fit to the text)"],
+  /* 1375 */ ["Arrastra para cambiar el alto","Drag to change the height"],
 ];

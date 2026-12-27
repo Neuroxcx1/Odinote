@@ -445,6 +445,7 @@ function ContextSidebar({
   // on notes, comments, tasks and calendar; 15 on the shape), which is what
   // boards already have saved. Here it is shown in pixels.
   const baseTexto = item.type === 'shape' || item.type === 'carpeta' ? 15 : item.type === 'separator' ? 18
+    : item.type === 'table' ? 14 : item.type === 'doc' ? 12
     : ['note', 'comment', 'todo', 'calendar'].includes(item.type) ? 13.5 : null;
   if (baseTexto) {
     tamanos.texto = {

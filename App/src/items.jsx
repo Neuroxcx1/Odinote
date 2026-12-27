@@ -2269,7 +2269,7 @@ function DocItem({ item, lang, onOpenDoc }) {
               <span className="material-symbols-rounded">description</span>
               <span style={{flex:1, wordBreak:'break-word', whiteSpace:'pre-wrap'}}>{title}</span>
             </div>
-            <div className="doc-body-preview" dangerouslySetInnerHTML={{ __html: body || '' }}/>
+            <div className="doc-body-preview" style={{ fontSize: `calc(12px * var(--node-scale, 1) * var(--vista-escala, ${item.textScale || 1}))` }} dangerouslySetInnerHTML={{ __html: body || '' }}/>
           </>
         )}
       </div>
@@ -2384,7 +2384,20 @@ function TableItem({ item, lang, onUpdate, editing, selected, onSelectItem, onRe
   const isWhite = !item.color || item.color === 'white';
 
   const MIN_COL_W = 80;
-  const colTemplate = `30px repeat(${cols}, minmax(${MIN_COL_W}px, 1fr))`;
+  // Column widths and row heights set by hand (discussion 19: "like Excel").
+  // They are stored in pixels but drawn as fr / flex-grow weights, so the node
+  // keeps them exactly at its current size and, if the whole node is stretched
+  // later, every column grows in proportion instead of leaving empty space.
+  // A list that doesn't match the number of columns/rows is ignored.
+  const MIN_COL_A_MANO = 36, MIN_FILA = 30;
+  const [arrastreTbl, setArrastreTbl] = React.useState(null); // live drag: { colW, rowH, w, h }
+  const colWGuardado = Array.isArray(item.colW) && item.colW.length === cols ? item.colW : null;
+  const rowHGuardado = Array.isArray(item.rowH) && item.rowH.length === rows ? item.rowH : null;
+  const colW = (arrastreTbl && arrastreTbl.colW) || colWGuardado;
+  const rowH = (arrastreTbl && arrastreTbl.rowH) || rowHGuardado;
+  const colTemplate = colW
+    ? `30px ${colW.map(w => `minmax(${MIN_COL_A_MANO}px, ${w}fr)`).join(' ')}`
+    : `30px repeat(${cols}, minmax(${MIN_COL_W}px, 1fr))`;
 
   const [selectedCell, setSelectedCell] = React.useState(null); // 'r,c' — the focus/anchor cell
   const [selRange, setSelRange] = React.useState(null); // { anchor:'r,c', focus:'r,c' } for multi-cell selection
@@ -2436,7 +2449,7 @@ function TableItem({ item, lang, onUpdate, editing, selected, onSelectItem, onRe
   React.useEffect(() => {
     const TITLE = (item.showTitle === true) ? 36 : 0;
     const minH = 32 + TITLE + rows * 30 + 4;
-    const minW = 30 + cols * MIN_COL_W + 4;
+    const minW = 30 + cols * (colWGuardado ? MIN_COL_A_MANO : MIN_COL_W) + 4;
     const patch = {};
     if ((item.h || 0) < minH) patch.h = minH;
     if ((item.w || 0) < minW) patch.w = minW;
@@ -2558,9 +2571,20 @@ function TableItem({ item, lang, onUpdate, editing, selected, onSelectItem, onRe
           // Grow the node by one row's current height so rows stay consistent
           const headersH = 32 + (item.showTitle === true ? 36 : 0) + 4;
           const rowH = Math.max(30, ((item.h || 220) - headersH) / rows);
+          // With heights set by hand the new row gets the average one, and the list grows with it.
+          if (rowHGuardado) {
+            const media = Math.round(rowHGuardado.reduce((a, b) => a + b, 0) / rows);
+            onUpdate({ rows: rows + 1, rowH: [...rowHGuardado, media], h: Math.round((item.h || 220) + media) });
+            return;
+          }
           onUpdate({ rows: rows + 1, h: Math.round((item.h || 220) + rowH) });
         },
         addCol: () => {
+          if (colWGuardado) {
+            const media = Math.round(colWGuardado.reduce((a, b) => a + b, 0) / cols);
+            onUpdate({ cols: cols + 1, colW: [...colWGuardado, media], w: Math.round((item.w || 380) + media) });
+            return;
+          }
           const colW = Math.max(MIN_COL_W, ((item.w || 380) - 30) / cols);
           onUpdate({ cols: cols + 1, w: Math.round((item.w || 380) + colW) });
         },
@@ -2574,8 +2598,9 @@ function TableItem({ item, lang, onUpdate, editing, selected, onSelectItem, onRe
             if (r < lastR) next[k] = cells[k];
           });
           const headersH = 32 + (item.showTitle === true ? 36 : 0) + 4;
-          const rowH = Math.max(30, ((item.h || 220) - headersH) / rows);
-          onUpdate({ rows: rows - 1, cells: next, h: Math.round(Math.max(headersH + 30, (item.h || 220) - rowH)) });
+          const rowH = rowHGuardado ? rowHGuardado[lastR] : Math.max(30, ((item.h || 220) - headersH) / rows);
+          const extraFila = rowHGuardado ? { rowH: rowHGuardado.slice(0, lastR) } : {};
+          onUpdate({ rows: rows - 1, cells: next, ...extraFila, h: Math.round(Math.max(headersH + 30, (item.h || 220) - rowH)) });
           // Keep selection valid
           const [sr, sc] = selectedCell.split(',').map(Number);
           if (sr >= lastR) { const k = `${lastR - 1},${sc}`; setSelectedCell(k); setSelRange({ anchor: k, focus: k }); }
@@ -2589,8 +2614,9 @@ function TableItem({ item, lang, onUpdate, editing, selected, onSelectItem, onRe
             const [r, c] = k.split(',').map(Number);
             if (c < lastC) next[k] = cells[k];
           });
-          const colW = Math.max(MIN_COL_W, ((item.w || 380) - 30) / cols);
-          onUpdate({ cols: cols - 1, cells: next, w: Math.round(Math.max(30 + MIN_COL_W, (item.w || 380) - colW)) });
+          const colW = colWGuardado ? colWGuardado[lastC] : Math.max(MIN_COL_W, ((item.w || 380) - 30) / cols);
+          const extraCol = colWGuardado ? { colW: colWGuardado.slice(0, lastC) } : {};
+          onUpdate({ cols: cols - 1, cells: next, ...extraCol, w: Math.round(Math.max(30 + MIN_COL_A_MANO, (item.w || 380) - colW)) });
           const [sr, sc] = selectedCell.split(',').map(Number);
           if (sc >= lastC) { const k = `${sr},${lastC - 1}`; setSelectedCell(k); setSelRange({ anchor: k, focus: k }); }
         },
@@ -2642,7 +2668,65 @@ function TableItem({ item, lang, onUpdate, editing, selected, onSelectItem, onRe
         window._notifyFocusedRowChanged?.();
       }
     }
-  }, [selectedCell, selectedKeys, cells, rows, cols, item.id]);
+  }, [selectedCell, selectedKeys, cells, rows, cols, item.id, item.colW, item.rowH, item.w, item.h]);
+
+  // ── Resizing a column or a row by its edge in the header ──
+  // The first drag freezes every column (or row) at the size it has on screen,
+  // so only the one being dragged changes and the node grows or shrinks by the
+  // same amount. While dragging, only this component's state changes (the
+  // table spills over its node for a moment); on release it is ONE normal
+  // change, so a single Ctrl+Z undoes it.
+  const midePx = (sel) => {
+    const z = window.odiZoomActual || 1;
+    return Array.from(boxRef.current ? boxRef.current.querySelectorAll(sel) : []).map(el => Math.round(el.getBoundingClientRect()[sel === '.tbl-row' ? 'height' : 'width'] / z));
+  };
+  const empiezaTamano = (eje, i, e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const esCol = eje === 'col';
+    const base = esCol ? (colWGuardado ? colWGuardado.slice() : midePx('.tbl-colhead')) : (rowHGuardado ? rowHGuardado.slice() : midePx('.tbl-row'));
+    if (base.length !== (esCol ? cols : rows)) return;
+    const z = window.odiZoomActual || 1;
+    const x0 = esCol ? e.clientX : e.clientY;
+    const lado0 = esCol ? (item.w || 380) : (item.h || 220);
+    const suma0 = base.reduce((a, b) => a + b, 0);
+    const minimo = esCol ? MIN_COL_A_MANO : MIN_FILA;
+    let ultimo = null;
+    document.body.classList.add(esCol ? 'odi-tbl-col' : 'odi-tbl-fila');
+    const calcula = (ev) => {
+      const d = ((esCol ? ev.clientX : ev.clientY) - x0) / z;
+      const lista = base.slice();
+      lista[i] = Math.round(Math.max(minimo, base[i] + d));
+      const lado = Math.round(lado0 + (lista.reduce((a, b) => a + b, 0) - suma0));
+      return esCol ? { colW: lista, w: lado } : { rowH: lista, h: lado };
+    };
+    const mueve = (ev) => { ultimo = calcula(ev); setArrastreTbl(ultimo); };
+    const suelta = () => {
+      window.removeEventListener('pointermove', mueve);
+      window.removeEventListener('pointerup', suelta);
+      window.removeEventListener('pointercancel', suelta);
+      document.body.classList.remove('odi-tbl-col', 'odi-tbl-fila');
+      setArrastreTbl(null);
+      if (ultimo) onUpdate(ultimo);
+    };
+    window.addEventListener('pointermove', mueve);
+    window.addEventListener('pointerup', suelta);
+    window.addEventListener('pointercancel', suelta);
+  };
+  // Double click on a column edge: fit it to its longest text, as in Excel.
+  const ajustaColumna = (c, e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const base = colWGuardado ? colWGuardado.slice() : midePx('.tbl-colhead');
+    if (base.length !== cols || !boxRef.current) return;
+    let ancho = MIN_COL_A_MANO;
+    boxRef.current.querySelectorAll(`.tbl-cell[data-cell-key$=",${c}"] .tbl-cell-view`).forEach(v => {
+      ancho = Math.max(ancho, v.scrollWidth + 14);
+    });
+    const lista = base.slice();
+    lista[c] = Math.round(Math.min(600, ancho));
+    onUpdate({ colW: lista, w: Math.round((item.w || 380) + (lista[c] - base[c])) });
+  };
 
   const updateCellValue = (key, value) => {
     let v = value;
@@ -2773,7 +2857,10 @@ function TableItem({ item, lang, onUpdate, editing, selected, onSelectItem, onRe
   }, [buildingFormula, cellDraft, rangePreview]);
 
   return (
-    <div className="table-card" style={{width:'100%', height:'100%'}}>
+    <div className="table-card" style={{
+      width: arrastreTbl && arrastreTbl.w ? arrastreTbl.w + 'px' : '100%',
+      height: arrastreTbl && arrastreTbl.h ? arrastreTbl.h + 'px' : '100%',
+    }}>
       <div className="item-card">
         <div ref={boxRef} className="tbl-box" style={{ background: bg }}>
           {/* Title row (if enabled) — above the A,B,C references */}
@@ -2800,17 +2887,34 @@ function TableItem({ item, lang, onUpdate, editing, selected, onSelectItem, onRe
                 style={!isWhite ? { background: bg } : null}
               >
                 {colLetter(c)}
+                <span
+                  className="tbl-col-asa"
+                  title={window.t('Arrastra para cambiar el ancho (doble clic: ajustar al texto)', 'Drag to change the width (double click: fit to the text)')}
+                  onPointerDown={(e) => empiezaTamano('col', c, e)}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={(e) => e.stopPropagation()}
+                  onDoubleClick={(e) => ajustaColumna(c, e)}
+                />
               </div>
             ))}
           </div>
           {/* Data rows */}
           <div className="tbl-grid">
             {Array.from({length: rows}, (_, r) => (
-              <div key={r} className="tbl-row" style={{gridTemplateColumns: colTemplate}}>
+              <div key={r} className="tbl-row" style={rowH ? { gridTemplateColumns: colTemplate, flex: `${rowH[r]} 1 0` } : { gridTemplateColumns: colTemplate }}>
                 <div
                   className={`tbl-rownum ${selectedCell && selectedCell.split(',')[0] === String(r) ? 'active' : ''}`}
                   style={!isWhite ? { background: bg } : null}
-                >{r + 1}</div>
+                >{r + 1}
+                  <span
+                    className="tbl-fila-asa"
+                    title={window.t('Arrastra para cambiar el alto', 'Drag to change the height')}
+                    onPointerDown={(e) => empiezaTamano('fila', r, e)}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onClick={(e) => e.stopPropagation()}
+                    onDoubleClick={(e) => e.stopPropagation()}
+                  />
+                </div>
                 {Array.from({length: cols}, (_, c) => {
                   const key = `${r},${c}`;
                   const cell = cells[key] || {};
@@ -2826,6 +2930,8 @@ function TableItem({ item, lang, onUpdate, editing, selected, onSelectItem, onRe
                     textDecoration: [cell.underline && 'underline', cell.strike && 'line-through'].filter(Boolean).join(' ') || 'none',
                     textAlign: cell.align || 'left',
                     color: cell.textColor || 'inherit',
+                    // The toolbar's "Size" (discussion 19): same multiplier as notes, base 14 px.
+                    fontSize: `calc(14px * var(--vista-escala, ${item.textScale || 1}))`,
                   };
                   return (
                     <div

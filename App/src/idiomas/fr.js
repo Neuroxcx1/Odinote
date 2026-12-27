@@ -1374,4 +1374,8 @@ window.ODI_IDIOMAS.fr = {
   1369: "On voit les nœuds qui portent l'une des étiquettes cochées.",
   1370: "La vidéo n'est pas encore chargée.",
   1371: "Impossible de prendre l'image de cette vidéo (elle vient d'ailleurs et ne le permet pas).",
+  1372: "Votre Google Drive ne contient encore aucun projet Oddinote. Seuls les projets En ligne sont envoyés : sur l'appareil qui les contient, ouvrez leur menu et appuyez sur «Mettre en ligne».",
+  1373: "Synchronisé. {0} projets sont Hors ligne : ils ne sont ni envoyés sur Drive ni affichés sur vos autres appareils tant que vous ne les mettez pas En ligne.",
+  1374: "Faites glisser pour changer la largeur (double-clic : ajuster au texte)",
+  1375: "Faites glisser pour changer la hauteur",
 };

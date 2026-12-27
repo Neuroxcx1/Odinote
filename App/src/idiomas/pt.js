@@ -1374,4 +1374,8 @@ window.ODI_IDIOMAS.pt = {
   1369: "Veem-se os nós que têm qualquer uma das marcadas.",
   1370: "O vídeo ainda não carregou.",
   1371: "Não é possível tirar o fotograma deste vídeo (vem de fora e não deixa).",
+  1372: "Seu Google Drive ainda não tem projetos do Oddinote. Só são enviados os que estão Online: no aparelho onde eles estão, abra o menu deles e toque em «Colocar online».",
+  1373: "Sincronizado. {0} projetos estão Offline: não são enviados ao Drive nem aparecem nos seus outros aparelhos até você colocá-los Online.",
+  1374: "Arraste para mudar a largura (clique duplo: ajustar ao texto)",
+  1375: "Arraste para mudar a altura",
 };

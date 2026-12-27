@@ -1374,4 +1374,8 @@ window.ODI_IDIOMAS.it = {
   1369: "Si vedono i nodi che hanno una qualsiasi delle etichette spuntate.",
   1370: "Il video non è ancora caricato.",
   1371: "Non si può catturare il fotogramma di questo video (viene da fuori e non lo permette).",
+  1372: "Il tuo Google Drive non ha ancora progetti di Oddinote. Vengono caricati solo quelli Online: sul dispositivo che li contiene, apri il loro menu e premi «Metti online».",
+  1373: "Sincronizzato. {0} progetti sono Offline: non vengono caricati su Drive né compaiono sugli altri tuoi dispositivi finché non li metti Online.",
+  1374: "Trascina per cambiare la larghezza (doppio clic: adatta al testo)",
+  1375: "Trascina per cambiare l'altezza",
 };

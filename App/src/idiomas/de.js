@@ -1374,4 +1374,8 @@ window.ODI_IDIOMAS.de = {
   1369: "Es werden Knoten mit einem der angehakten Tags gezeigt.",
   1370: "Das Video ist noch nicht geladen.",
   1371: "Standbild dieses Videos nicht möglich (es kommt von außen und erlaubt es nicht).",
+  1372: "Dein Google Drive hat noch keine Oddinote-Projekte. Nur Projekte, die Online sind, werden hochgeladen: Öffne auf dem Gerät, auf dem sie sind, ihr Menü und tippe auf «Online stellen».",
+  1373: "Synchronisiert. {0} Projekte sind Offline: Sie werden weder auf Drive hochgeladen noch auf deinen anderen Geräten angezeigt, bis du sie online stellst.",
+  1374: "Ziehen, um die Breite zu ändern (Doppelklick: an den Text anpassen)",
+  1375: "Ziehen, um die Höhe zu ändern",
 };
