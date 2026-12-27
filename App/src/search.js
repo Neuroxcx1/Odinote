@@ -94,7 +94,11 @@
       if (!canvas) return;
       seen.add(id);
       pages.push({ canvasId: id, path: trail, trailIds: trailIds });
+      const nodos = [];
       (Array.isArray(canvas.items) ? canvas.items : []).forEach(it => {
+        if (it) nodos.push(it, ...(Array.isArray(it.children) ? it.children : []));   // boards inside a column
+      });
+      nodos.forEach(it => {
         if (!it || !it.canvasId) return;
         const label = nodeText(it, lang, true).slice(0, 40) || canvasTitle(canvases[it.canvasId], lang) || '…';
         visit(it.canvasId, trail.concat(label), trailIds.concat(it.canvasId));

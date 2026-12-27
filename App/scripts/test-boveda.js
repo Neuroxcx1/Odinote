@@ -448,6 +448,30 @@ const check = (nombre, ok, extra) => {
   fs.rmSync(raiz, { recursive: true, force: true });
 }
 
+// ── Boards inside a column ──
+// Their canvas wasn't written to the project folder, and they came back empty.
+{
+  const os = require('os');
+  const lienzos = () => ({ p1: { items: [{ id: 'c', type: 'column', children: [{ id: 'b', type: 'board', canvasId: 'b1' }] }] }, b1: { items: [{ id: 'n', type: 'note' }, { id: 't', type: 'board', canvasId: 'b2' }] }, b2: { items: [] } });
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'odi-col-'));
+  const io = { fs, path, log() {} };
+  const datos = { projects: [{ id: 'p1', name: 'Uno' }], canvases: lienzos() };
+  B.escribeCarpetas(io, raiz, datos, B.carpetasDeProyectos(datos.projects));
+  const vuelta = B.leeCarpetas(io, raiz).canvases;
+  check('el tablero de una columna se guarda y se vuelve a leer', !!vuelta.b1 && vuelta.b1.items.length === 2 && !!vuelta.b2);
+  fs.rmSync(raiz, { recursive: true, force: true });
+  const roto = { p1: lienzos().p1 };
+  check('y si faltaba, se recupera de odinote.json con lo de dentro', B.rescataLienzos(roto, lienzos()) === 2 && !!roto.b1 && !!roto.b2);
+  const entero = lienzos();
+  check('sin pisar lo que ya está', B.rescataLienzos(entero, { b1: { items: [] } }) === 0 && entero.b1.items.length === 2);
+  const sin = require(path.join(__dirname, '..', 'src', 'drive.js')).collectProjectCanvases(lienzos(), 'p1');
+  const nube = require(path.join(__dirname, '..', 'src', 'nube.js')).soloDelProyecto(lienzos(), 'p1');
+  const vista = require(path.join(__dirname, '..', 'src', 'vista.js')).prepara(lienzos(), 'p1').lienzos;
+  const busca = require(path.join(__dirname, '..', 'src', 'search.js')).walkProject(lienzos(), 'p1', 'Uno', 'es').map(p => p.canvasId);
+  check('va también a Drive, a la sesión en vivo, al enlace para ver y a la búsqueda',
+    [Object.keys(sin), Object.keys(nube), Object.keys(vista), busca].every(l => l.join() === 'p1,b1,b2'));
+}
+
 console.log('');
 console.log(fallos === 0 ? 'Todo en orden.' : fallos + ' fallo(s).');
 process.exit(fallos === 0 ? 0 : 1);

@@ -621,7 +621,10 @@ function canvasesOfProject(allCanvases, rootId) {
     const c = allCanvases[id];
     if (!c || out[id]) return;
     out[id] = c;
-    (c.items || []).forEach(it => { if (it.canvasId) visit(it.canvasId); });
+    (c.items || []).forEach(it => {
+      if (it.canvasId) visit(it.canvasId);
+      (it.children || []).forEach(h => { if (h && h.canvasId) visit(h.canvasId); });
+    });
   };
   visit(rootId);
   return out;
@@ -677,6 +680,13 @@ ipcMain.handle('read-vault', async (event, folderPath) => {
       Object.keys(legacy).forEach(k => {
         if (k !== 'projects' && k !== 'canvases') elegido.datos[k] = legacy[k];
       });
+    }
+    // Builds up to 270 did not write to the project folder the canvas of a
+    // board that is inside a column, but odinote.json did carry it. If it is
+    // still there, it is brought back instead of opening the board empty.
+    if (legacy && elegido.datos !== legacy && legacy.canvases) {
+      const n = Boveda.rescataLienzos(elegido.datos.canvases, legacy.canvases);
+      if (n) logToFile(`read-vault: ${n} tableros de columnas recuperados de odinote.json`);
     }
     // The media cleanup, also if nothing ends up being saved in this session
     // (just looking does not save): with what was read, which is what the app

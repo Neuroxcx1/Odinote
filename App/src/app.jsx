@@ -212,7 +212,10 @@ function olvidaPrestados(state) {
     const c = canvases[id];
     if (!c || fuera.has(id)) return;
     fuera.add(id);
-    (c.items || []).forEach(it => { if (it.canvasId) visita(it.canvasId); });
+    (c.items || []).forEach(it => {
+      if (it.canvasId) visita(it.canvasId);
+      (it.children || []).forEach(h => { if (h && h.canvasId) visita(h.canvasId); });
+    });
   };
   prestados.forEach(p => visita(p.id));
 
@@ -3511,7 +3514,10 @@ function App() {
             const can = canvases[cid];
             if (!can) return;
             total += (can.items || []).length;
-            (can.items || []).forEach(it => { if (it.type === 'board' && it.canvasId) walk(it.canvasId); });
+            (can.items || []).forEach(it => {
+              if (it.type === 'board' && it.canvasId) walk(it.canvasId);
+              (it.children || []).forEach(h => { if (h && h.canvasId) walk(h.canvasId); });
+            });
           };
           walk(p.id);
           if (p.items !== total) changed = true;

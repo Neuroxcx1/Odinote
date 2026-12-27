@@ -116,7 +116,13 @@
       };
       // Without the undefineds: Firestore doesn't accept them and the write would fail.
       Object.keys(lienzos[id]).forEach(k => { if (lienzos[id][k] === undefined) delete lienzos[id][k]; });
-      items.forEach(it => { if (it && it.canvasId) visita(it.canvasId); });
+      items.forEach(it => {
+        if (!it) return;
+        if (it.canvasId) visita(it.canvasId);
+        // Boards inside a column too: without them the visitor opened an
+        // empty board and was told they were trying to edit.
+        (Array.isArray(it.children) ? it.children : []).forEach(h => { if (h && h.canvasId) visita(h.canvasId); });
+      });
     };
     if (raiz) visita(raiz);
     const pesa = JSON.stringify(lienzos).length;

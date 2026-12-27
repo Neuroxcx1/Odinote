@@ -28,7 +28,10 @@
       const c = allCanvases[id];
       if (!c || out[id]) return;
       out[id] = c;
-      (c.items || []).forEach(it => { if (it.canvasId) visit(it.canvasId); });
+      (c.items || []).forEach(it => {
+        if (it.canvasId) visit(it.canvasId);
+        (it.children || []).forEach(h => { if (h && h.canvasId) visit(h.canvasId); });   // boards inside a column
+      });
     };
     visit(rootId);
     return out;

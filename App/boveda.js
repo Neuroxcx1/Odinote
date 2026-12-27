@@ -162,10 +162,30 @@
       var c = todos[id];
       if (!c || fuera[id]) return;
       fuera[id] = c;
-      (c.items || []).forEach(function (it) { if (it.canvasId) visita(it.canvasId); });
+      // The boards inside a column hang from its children: without them, their
+      // canvas was not written and the board came back empty on the next start.
+      (c.items || []).forEach(function (it) {
+        if (it.canvasId) visita(it.canvasId);
+        (it.children || []).forEach(function (h) { if (h && h.canvasId) visita(h.canvasId); });
+      });
     };
     visita(raiz);
     return fuera;
+  }
+
+  // Fills in the canvases that some node of `canvases` points to and are
+  // missing, if `otros` has them (and the ones hanging from those). Returns how many.
+  function rescataLienzos(canvases, otros) {
+    var n = 0;
+    var cola = Object.keys(canvases || {});
+    var mira = function (nodo) {
+      if (!nodo) return;
+      var id = nodo.canvasId;
+      if (id && !canvases[id] && otros && otros[id]) { canvases[id] = otros[id]; cola.push(id); n++; }
+      (nodo.children || []).forEach(mira);
+    };
+    while (cola.length) ((canvases[cola.pop()] || {}).items || []).forEach(mira);
+    return n;
   }
 
   // The project folders that already exist, with the identifier each one
@@ -764,6 +784,7 @@
     carpetasDeProyectos: carpetasDeProyectos,
     relativoEnBoveda: relativoEnBoveda,
     canvasesDeProyecto: canvasesDeProyecto,
+    rescataLienzos: rescataLienzos,
     carpetasConProyecto: carpetasConProyecto,
     leeCarpetas: leeCarpetas,
     leeRepartoAnterior: leeRepartoAnterior,
