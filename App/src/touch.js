@@ -343,13 +343,13 @@
   // It was hidden behind tapping the version label in Settings, and so it was
   // never read: when something doesn't work with the finger, the last thing
   // anyone does is go to Settings looking for a piece of text. Now, with
-  // ?odidebug=1 in the address, a strip appears at the bottom with what
+  // ?odidebug=1 in the address, a strip appears at the top with what
   // happened in the last gesture, which can be read or photographed without
   // leaving where the failure is.
   //
   // It is separate from `?odidebug=1`, with its own `?odidebug=2`: the remote
   // log is handy to have always on while testing on the phone, but a black
-  // strip covering the bottom edge gets in the way once what is being tested
+  // strip covering part of the canvas gets in the way once what is being tested
   // is no longer touch.
   const verCinta = /[?&]odidebug=2\b/.test(location.search);
 
@@ -359,7 +359,7 @@
     if (!cinta) {
       cinta = document.createElement('div');
       cinta.style.cssText = [
-        'position:fixed', 'left:4px', 'right:4px', 'bottom:4px', 'z-index:999999',
+        'position:fixed', 'left:4px', 'right:4px', 'top:56px', 'z-index:999999',
         'background:rgba(20,18,20,.92)', 'color:#EDEBED', 'padding:6px 8px',
         'border-radius:8px', 'font:600 10px/1.35 ui-monospace,monospace',
         'pointer-events:none',   // it must never get in the way of the gesture it measures
