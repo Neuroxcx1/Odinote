@@ -331,7 +331,7 @@
   // whether the touch arrived, whether the bridge took it or let it through, or
   // whether the browser allowed it to be canceled. Visible by tapping the
   // version label in Settings.
-  window.odiTouchDiag = 'aún no se ha tocado nada';
+  window.odiTouchDiag = 'nothing touched yet';
   let diag = null;
   const shortName = (el) => {
     if (!el || !el.tagName) return '?';
@@ -367,17 +367,30 @@
       ].join(';');
       (document.body || document.documentElement).appendChild(cinta);
     }
-    cinta.textContent = 'táctil=' + (isCoarse() ? 'sí' : 'NO') +
-      ' movil=' + (isMobile() ? 'sí' : 'no') + '\n' + texto;
+    cinta.textContent = 'build ' + (window.ODINOTE_BUILD || '?') +
+      ' | touch=' + (isCoarse() ? 'yes' : 'NO') +
+      ' mobile=' + (isMobile() ? 'yes' : 'no') + '\n' + texto +
+      '\nPENCIL: ' + (Object.keys(lapiz).map(k => k + ' ' + lapiz[k]).join(' | ') || 'nothing has arrived');
+  }
+
+  // What the drawing layer receives from a stylus, counted by event name. With
+  // ?odidebug=2 the person with the iPad can send a photo of the strip and it
+  // tells whether Safari sends the Pencil at all, or cancels it.
+  const lapiz = {};
+  if (verCinta) {
+    window.odiDiagLapiz = (tipo) => {
+      lapiz[tipo] = (lapiz[tipo] || 0) + 1;
+      pintaDiag(window.odiTouchDiag);
+    };
   }
 
   const publishDiag = () => {
     if (!diag) return;
     window.odiTouchDiag =
-      'sobre ' + diag.target +
-      ' | puente ' + (diag.bridged ? 'SÍ' : 'NO (' + diag.skipReason + ')') +
-      ' | movs ' + diag.moves +
-      ' | cancelable ' + (diag.moves ? (diag.cancelable ? 'sí' : 'NO') : '-') +
+      'on ' + diag.target +
+      ' | bridge ' + (diag.bridged ? 'YES' : 'NO (' + diag.skipReason + ')') +
+      ' | moves ' + diag.moves +
+      ' | cancelable ' + (diag.moves ? (diag.cancelable ? 'yes' : 'NO') : '-') +
       ' | ' + diag.outcome;
     pintaDiag(window.odiTouchDiag);
   };
@@ -520,14 +533,14 @@
     const t = e.changedTouches[0];
     const target = document.elementFromPoint(t.clientX, t.clientY) || e.target;
 
-    diag = { target: shortName(target), bridged: false, skipReason: '', moves: 0, cancelable: e.cancelable, outcome: 'en curso' };
+    diag = { target: shortName(target), bridged: false, skipReason: '', moves: 0, cancelable: e.cancelable, outcome: 'in progress' };
     publishDiag();
 
     if (shouldSkip(target)) {
-      diag.skipReason = closestEl(target, NATIVE_SELECTOR) ? 'campo nativo'
-        : isBareCanvasSurface(target) ? 'lienzo (lo lleva Canvas)'
-        : 'otro';
-      diag.outcome = 'ignorado';
+      diag.skipReason = closestEl(target, NATIVE_SELECTOR) ? 'native field'
+        : isBareCanvasSurface(target) ? 'canvas (Canvas handles it)'
+        : 'other';
+      diag.outcome = 'ignored';
       publishDiag();
       drag = null;
       return;
@@ -626,8 +639,8 @@
     // pulling a tool onto the canvas to create a node was literally impossible
     // with the finger.
     //
-    // The diagnostics gave it away: «sobre div.tool-icon | puente SÍ | movs 1 |
-    // en curso» — one movement, and nothing more from there.
+    // The diagnostics gave it away: «on div.tool-icon | bridge YES | moves 1 |
+    // in progress» — one movement, and nothing more from there.
     //
     // Now it is decided by axis, just as was already done inside the canvas:
     // up or down scrolls the rail; toward the canvas pulls the tool out. And
@@ -664,7 +677,7 @@
         const esScroll = (vertical && puedeY && cuerdaY()) ||
                          (horizontal && puedeX && cuerdaX());
         if (esScroll) {
-          if (diag) { diag.outcome = 'se apartó (era scroll)'; publishDiag(); }
+          if (diag) { diag.outcome = 'stepped aside (scroll)'; publishDiag(); }
           drag = null;
           return;
         }
@@ -675,7 +688,7 @@
           clientX: drag.startX, clientY: drag.startY,
           screenX: drag.startX, screenY: drag.startY,
         }, drag.target, 1);
-        if (diag) { diag.outcome = 'ARRASTRE desde zona con scroll'; publishDiag(); }
+        if (diag) { diag.outcome = 'DRAG from a scroll area'; publishDiag(); }
       }
     }
 
@@ -723,9 +736,9 @@
     drag = null;
 
     if (diag) {
-      diag.outcome = scrolling ? 'desplazó contenido'
-        : moved ? (deferred ? 'se apartó (era scroll)' : 'ARRASTRE')
-        : 'toque';
+      diag.outcome = scrolling ? 'scrolled content'
+        : moved ? (deferred ? 'stepped aside (scroll)' : 'DRAG')
+        : 'tap';
       publishDiag();
       remoteLog('gesto', window.odiTouchDiag + ' | foco=' + shortName(document.activeElement));
     }
@@ -774,7 +787,7 @@
   // and never on an emulated one: if the drag dies here, the diagnostics say so
   // in so many words instead of leaving a "doesn't work" with no cause.
   document.addEventListener('touchcancel', () => {
-    if (diag && drag) { diag.outcome = 'CANCELADO por el navegador'; publishDiag(); }
+    if (diag && drag) { diag.outcome = 'CANCELLED by the browser'; publishDiag(); }
     abortDrag();
     lastTap = null;
   }, { capture: true, passive: false });

@@ -7661,6 +7661,7 @@ html[data-mobile="1"] .odi-graph-btn span:not(.material-symbols-rounded) { displ
   touch-action: none;              /* the finger draws, it doesn't scroll the page */
   overscroll-behavior: contain;
   user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none;     /* resting the Pencil doesn't open Safari's menu */
 }
 .draw-dim {
   position: absolute; inset: 0;

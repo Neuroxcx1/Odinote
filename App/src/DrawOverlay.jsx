@@ -33,28 +33,74 @@ function DrawOverlay({
   // doesn't register Apple Pencil"). Not tested on a real iPad.
   const lapizVistoRef = React.useRef(false);
 
-  // Safari on iPad (discussion 14 again, 27 Dec: the Apple Pencil still
-  // drew nothing). touch-action: none is not enough there: unless the page
-  // cancels the touch events the Pencil also produces, Safari may keep the
-  // stroke for its own gestures (Scribble handwriting, the magnifier) and
-  // cancel the pointer. Other web whiteboards fix it the same way. Native
+  // The pen that is down right now (its pointerId) and the last one that ended,
+  // with when: a stray event of a finished stroke must not open another one.
+  const lapizRef = React.useRef(null);
+  const lapizFinRef = React.useRef({ id: null, t: 0 });
+  // A press that began outside the layer (on the bar) doesn't draw on entering.
+  const fueraRef = React.useRef(null);
+  // Where a Pencil touch landed with no pointer event for it.
+  const inicioToqueRef = React.useRef(null);
+  // The current handlers, for the native listeners below (added only once).
+  const manejaRef = React.useRef({});
+
+  // ── The Apple Pencil on iPad (discussion 14) ──
+  // touch-action: none is not enough there: unless the page cancels the touch
+  // events the Pencil also produces, Safari may keep the stroke for its own
+  // gestures (Scribble handwriting, the magnifier, double tap). Native
   // listeners because React registers touch ones as passive.
   // And a Pencil touch must not reach the canvas: with the palm resting it
   // counted as a two-finger pinch and zoomed the board in the middle of the
   // stroke. Two real fingers (no stylus among them) still zoom.
+  //
+  // The touch events are also the spare wheel: Safari sometimes cancels the
+  // Pencil's pointer, or never sends its pointerdown, while the touches keep
+  // coming. If no pen pointer is alive, the stroke is drawn from them.
   React.useEffect(() => {
     const el = layerRef.current;
     if (!el) return;
-    const conLapiz = (e) => Array.prototype.some.call(e.touches || [], t => t.touchType === 'stylus');
+    const esLapiz = (t) => t.touchType === 'stylus';
+    const busca = (l) => Array.prototype.find.call(l || [], esLapiz);
+    const comoPuntero = (e, t) => ({
+      pointerId: 'touch-' + t.identifier, pointerType: 'pen', button: 0, buttons: 1, isPrimary: true,
+      clientX: t.clientX, clientY: t.clientY, pressure: t.force, timeStamp: e.timeStamp,
+      type: e.type, preventDefault() {}, nativeEvent: {},
+    });
     const toque = (e) => {
-      if (e.cancelable) e.preventDefault();
-      if (conLapiz(e)) e.stopPropagation();
+      const t = busca(e.changedTouches);
+      const hay = t || busca(e.touches);
+      const acaba = e.type === 'touchend' || e.type === 'touchcancel';
+      // A finger's touchend goes on as always; the Pencil's is cancelled so
+      // two quick strokes are not a double tap.
+      if (e.cancelable && (hay || !acaba)) e.preventDefault();
+      if (hay) e.stopPropagation();
+      if (!t) return;
+      if (window.odiDiagLapiz) window.odiDiagLapiz(e.type);
+      const p = comoPuntero(e, t);
+      const m = manejaRef.current;
+      if (e.type === 'touchstart') {
+        inicioToqueRef.current = lapizRef.current == null ? p : null;
+      } else if (acaba) {
+        const solo = inicioToqueRef.current;
+        inicioToqueRef.current = null;
+        // Landed and lifted without moving, and no pointer event: a dot.
+        if (solo && e.type === 'touchend' && lapizRef.current == null) m.empieza(solo);
+        if (lapizRef.current === p.pointerId) m.termina(p);
+      } else if (lapizRef.current === p.pointerId) {
+        m.mueve(p);
+      } else if (e.type === 'touchmove' && lapizRef.current == null && m.puedeReanudar(null)) {
+        const desde = inicioToqueRef.current;
+        m.empieza(desde || p);
+        if (desde) m.mueve(p);
+      }
     };
-    el.addEventListener('touchstart', toque, { passive: false });
-    el.addEventListener('touchmove', toque, { passive: false });
+    const TIPOS = ['touchstart', 'touchmove', 'touchend', 'touchcancel'];
+    TIPOS.forEach(n => el.addEventListener(n, toque, { passive: false }));
+    const abajo = (e) => { fueraRef.current = el.contains(e.target) ? null : e.pointerId; };
+    window.addEventListener('pointerdown', abajo, true);
     return () => {
-      el.removeEventListener('touchstart', toque);
-      el.removeEventListener('touchmove', toque);
+      TIPOS.forEach(n => el.removeEventListener(n, toque));
+      window.removeEventListener('pointerdown', abajo, true);
     };
   }, []);
 
@@ -240,14 +286,71 @@ function DrawOverlay({
     cur.lastFactor = f;
   };
 
+  // Can a stroke be opened from a move, with no "down" seen? Not in the first
+  // moment after one ended: Safari may send a last stray move.
+  const puedeReanudar = (id) => {
+    const f = lapizFinRef.current;
+    return performance.now() - f.t > 60 || (id != null && f.id !== id);
+  };
+
+  // Closes the gesture in progress keeping what was done: the stroke is saved
+  // and a moved or erased stretch gets its undo entry.
+  const cierraGesto = (e) => {
+    const drag = dragRef.current;
+    const cur = drawingRef.current;
+    dragRef.current = null;
+    drawingRef.current = null;
+    if (drag) {
+      // The movement has been applied live; here it is only closed off so that
+      // there is ONE undo entry, not one per pixel.
+      if (drag.kind === 'move' && drag.moved) onMoveStroke(drag.id, 0, 0, true);
+      if (drag.kind === 'erase' && onEraseArea) onEraseArea(null, 0, 'fin');
+      return;
+    }
+    if (cur && cur.pts.length && e) {
+      drawingRef.current = cur;
+      addSample(e, true);
+      drawingRef.current = null;
+    } else if (cur && cur.pts.length && cur.cursor && !(radioCuerda() > 0)) {
+      // No final event: it ends at the last known position, or the smoothing
+      // lag would leave the line short.
+      cur.pts.push([cur.cursor.x, cur.cursor.y, cur.lastFactor]);
+    }
+    clearLive();
+    if (!cur) return;
+    const finished = D.finishStroke({ id: cur.id, color: cur.color, width: cur.width, pts: cur.pts });
+    if (finished) {
+      if (window.odiDiagLapiz) window.odiDiagLapiz('saved');
+      onCommitStroke(finished);
+    }
+  };
+
+  const sueltaLapiz = (id) => {
+    if (lapizRef.current !== id) return;
+    lapizRef.current = null;
+    lapizFinRef.current = { id, t: performance.now() };
+  };
+
   const onPointerDown = (e) => {
-    if (e.button != null && e.button !== 0) return;
+    // On a move `button` is -1: a stroke resumed halfway comes with one.
+    if (e.type !== 'pointermove' && e.button != null && e.button !== 0) return;
     if (e.pointerType === 'pen') {
+      inicioToqueRef.current = null;
+      // The previous stroke never got its "up" (Safari loses some when
+      // writing fast): it is saved, not overwritten by this one.
+      if (lapizRef.current != null) cierraGesto(null);
       lapizVistoRef.current = true;
+      lapizRef.current = e.pointerId;
       // A palm that arrived before the stylus doesn't count.
       pointersRef.current.clear();
+      drawingRef.current = null;
+      dragRef.current = null;
     } else if (e.pointerType === 'touch' && lapizVistoRef.current) {
       return;
+    } else if (e.isPrimary) {
+      // The first finger down: any other one still noted lost its "up", and
+      // would turn every stroke from here on into a pinch.
+      pointersRef.current.clear();
     }
     pointersRef.current.add(e.pointerId);
     // While painting, the drawing bar moves aside (styles.css, .pintando;
@@ -263,7 +366,7 @@ function DrawOverlay({
     }
     // Capturing the pointer keeps the stroke alive even if the hand leaves the
     // window. If the browser can't, drawing continues anyway.
-    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+    try { layerRef.current.setPointerCapture(e.pointerId); } catch (err) {}
     e.preventDefault();
 
     const t = toolRef.current;
@@ -313,6 +416,13 @@ function DrawOverlay({
   const onPointerMove = (e) => {
     // A finger that doesn't count (the palm, with a stylus) moves nothing.
     if (e.pointerType === 'touch' && lapizVistoRef.current && !pointersRef.current.has(e.pointerId)) return;
+    // The tip is pressing and no stroke is open: its "down" got lost, or Safari
+    // cut the stroke halfway. It goes on from here.
+    if (e.pointerType === 'pen' && lapizRef.current == null && (e.buttons & 1) &&
+        fueraRef.current !== e.pointerId && puedeReanudar(e.pointerId)) {
+      onPointerDown(e);
+      return;
+    }
     const drag = dragRef.current;
     if (toolRef.current.tool === 'eraser' && !drawingRef.current) paintRing(e);
     if (drag) {
@@ -349,37 +459,44 @@ function DrawOverlay({
   };
 
   const endPointer = (e) => {
-    // Lifting the palm doesn't end the stylus stroke.
-    if (!pointersRef.current.has(e.pointerId) && e.type !== 'pointerleave') return;
-    pointersRef.current.delete(e.pointerId);
-    if (!pointersRef.current.size) document.documentElement.classList.remove('pintando');
-    const drag = dragRef.current;
-    // When leaving the layer the eraser's circle has nowhere to be.
-    if (e.type === 'pointerleave') paintRing(null);
-    if (drag) {
-      dragRef.current = null;
-      // The movement has been applied live; here it is only closed off so that
-      // there is ONE undo entry, not one per pixel.
-      if (drag.kind === 'move' && drag.moved) onMoveStroke(drag.id, 0, 0, true);
-      if (drag.kind === 'erase' && onEraseArea) onEraseArea(null, 0, 'fin');
+    // Lifting the palm doesn't end the stylus stroke. Neither does its
+    // "leave", which the iPad sends when it discards the palm: it used to cut
+    // the Pencil's stroke right there. With no gesture open, leaving only
+    // takes away the eraser's circle.
+    if (!pointersRef.current.has(e.pointerId)) {
+      if (e.type === 'pointerleave' && !pointersRef.current.size) paintRing(null);
       return;
     }
-    const cur = drawingRef.current;
-    if (cur && cur.pts.length) addSample(e, true);
-    drawingRef.current = null;
-    clearLive();
-    if (!cur) return;
-    const finished = D.finishStroke({ id: cur.id, color: cur.color, width: cur.width, pts: cur.pts });
-    if (finished) onCommitStroke(finished);
+    pointersRef.current.delete(e.pointerId);
+    sueltaLapiz(e.pointerId);
+    if (!pointersRef.current.size) document.documentElement.classList.remove('pintando');
+    // When leaving the layer the eraser's circle has nowhere to be.
+    if (e.type === 'pointerleave') paintRing(null);
+    cierraGesto(e);
   };
 
   const onPointerCancel = (e) => {
     if (!pointersRef.current.has(e.pointerId)) return;
     pointersRef.current.delete(e.pointerId);
     if (!pointersRef.current.size) document.documentElement.classList.remove('pintando');
+    // A cancelled finger was a palm or a system gesture: thrown away. A
+    // cancelled pen is Safari taking the stroke (Scribble): what was drawn was
+    // really drawn, so it is kept. The event itself has no valid position.
+    if (e.pointerType === 'pen') {
+      sueltaLapiz(e.pointerId);
+      cierraGesto(null);
+      return;
+    }
     drawingRef.current = null;
     dragRef.current = null;
     clearLive();
+  };
+
+  manejaRef.current = { empieza: onPointerDown, mueve: onPointerMove, termina: endPointer, puedeReanudar };
+  // What arrives from the pen, for the on-screen diagnostics (touch.js).
+  const apunta = (fn) => (e) => {
+    if (e.pointerType === 'pen' && window.odiDiagLapiz) window.odiDiagLapiz(e.type);
+    fn(e);
   };
 
   // ── Painting the strokes already released ──
@@ -424,11 +541,11 @@ function DrawOverlay({
       ref={layerRef}
       className={`draw-layer tool-${tool}`}
       style={{ cursor }}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={endPointer}
-      onPointerLeave={endPointer}
-      onPointerCancel={onPointerCancel}
+      onPointerDown={apunta(onPointerDown)}
+      onPointerMove={apunta(onPointerMove)}
+      onPointerUp={apunta(endPointer)}
+      onPointerLeave={apunta(endPointer)}
+      onPointerCancel={apunta(onPointerCancel)}
       onMouseDown={(e)=>e.stopPropagation()}
       onDoubleClick={(e)=>e.stopPropagation()}
       onContextMenu={(e)=>e.preventDefault()}
