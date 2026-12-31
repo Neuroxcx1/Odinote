@@ -1420,4 +1420,7 @@ window.ODI_IDIOMAS.pt = {
   1415: "Mudar o cartão pai…",
   1416: "Escolher o cartão pai…",
   1417: "Remover de “{0}”",
+  1418: "Copiar imagem para outro app",
+  1419: "Copia a imagem para colar fora do Oddinote: WhatsApp, Word, Photoshop… (Ctrl+C copia o cartão, para colar dentro do Oddinote)",
+  1420: "Copiar para fora",
 };

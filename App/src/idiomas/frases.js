@@ -1420,4 +1420,7 @@ window.ODI_FRASES = [
   /* 1415 */ ["Cambiar su tarjeta padre…","Change its parent card…"],
   /* 1416 */ ["Elegir su tarjeta padre…","Pick its parent card…"],
   /* 1417 */ ["Quitar de «{0}»","Remove from \"{0}\""],
+  /* 1418 */ ["Copiar imagen para otra app","Copy image for another app"],
+  /* 1419 */ ["Copia la imagen para pegarla fuera de Oddinote: WhatsApp, Word, Photoshop… (Ctrl+C copia la tarjeta, para pegarla dentro de Oddinote)","Copies the image to paste it outside Oddinote: WhatsApp, Word, Photoshop… (Ctrl+C copies the card, to paste it inside Oddinote)"],
+  /* 1420 */ ["Copiar fuera","Copy to apps"],
 ];

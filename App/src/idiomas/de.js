@@ -1420,4 +1420,7 @@ window.ODI_IDIOMAS.de = {
   1415: "Übergeordnete Karte ändern…",
   1416: "Übergeordnete Karte wählen…",
   1417: "Von „{0}“ lösen",
+  1418: "Bild für eine andere App kopieren",
+  1419: "Kopiert das Bild, um es außerhalb von Oddinote einzufügen: WhatsApp, Word, Photoshop… (Ctrl+C kopiert die Karte, zum Einfügen in Oddinote)",
+  1420: "Für Apps kopieren",
 };

@@ -140,7 +140,8 @@ function makeNewItem(type, x, y, w, h, lang) {
   const defaultSize = (defW, defH) => ({ w: Math.max(80, w || defW), h: Math.max(40, h || defH) });
   switch (type) {
     case 'note':
-      return { ...base, type: 'note', ...defaultSize(300, 120), color: 'white', content: { es: '', en: '' } };
+      // No color on purpose: it follows the theme (nodeBg in items.jsx).
+      return { ...base, type: 'note', ...defaultSize(300, 120), content: { es: '', en: '' } };
     case 'todo':
       return { ...base, type: 'todo', ...defaultSize(300, 230),
         title: { es: 'Pendientes', en: 'To-do' },
@@ -8078,7 +8079,7 @@ function Canvas({ projectId, lang, setLang, theme, setTheme, onHome, canvasesIn,
               {it.type === 'image' && it.src && window.odiCopiaImagen && (
                 <button onClick={()=>{ window.odiCopiaImagen(it); setContextMenu(null); }}>
                   <span className="material-symbols-rounded">content_paste</span>
-                  {window.t('Copiar imagen', 'Copy image')}
+                  {window.t('Copiar imagen para otra app', 'Copy image for another app')}
                 </button>
               )}
               {it.type === 'doc' && (

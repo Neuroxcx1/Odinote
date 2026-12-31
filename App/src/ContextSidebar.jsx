@@ -764,7 +764,7 @@ function ContextSidebar({
             onClick={()=> isColor ? setPane(pane === 'colorHex' ? null : 'colorHex') : setPane(pane === 'color' ? null : 'color')}
             title={window.t('Color', 'Color')}
           >
-            <div className="ctx-color-chip" style={{ background: isColor ? (item.hex || '#56B3A7') : isSeparator && !item.color ? 'var(--ink-2)' : isCarpeta && !item.color ? '#F7DA84' : resolveStickyColor(item.color || 'white'), border: '1.5px solid var(--line-soft)' }}/>
+            <div className="ctx-color-chip" style={{ background: isColor ? (item.hex || '#56B3A7') : isSeparator && !item.color ? 'var(--ink-2)' : isCarpeta && !item.color ? '#F7DA84' : item.type === 'note' && !item.color ? 'var(--nota)' : resolveStickyColor(item.color || 'white'), border: '1.5px solid var(--line-soft)' }}/>
             <span>{window.t('Color', 'Color')}</span>
           </button>
         )}
@@ -1643,10 +1643,10 @@ function ContextSidebar({
               <button
                 className="ctx-btn"
                 onClick={() => window.odiCopiaImagen(item)}
-                title={window.t('Copiar la imagen para pegarla en otro programa', 'Copy the image to paste it in another program')}
+                title={window.t('Copia la imagen para pegarla fuera de Oddinote: WhatsApp, Word, Photoshop… (Ctrl+C copia la tarjeta, para pegarla dentro de Oddinote)', 'Copies the image to paste it outside Oddinote: WhatsApp, Word, Photoshop… (Ctrl+C copies the card, to paste it inside Oddinote)')}
               >
                 <span className="material-symbols-rounded">content_paste</span>
-                <span>{window.t('Copiar', 'Copy')}</span>
+                <span>{window.t('Copiar fuera', 'Copy to apps')}</span>
               </button>
             )}
             {/* Extract the image's palette: it is saved among the color picker's

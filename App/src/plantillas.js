@@ -80,7 +80,7 @@
         { ref: 'n4', tipo: 'note', x: 40, y: 330, w: 290, h: 140, color: 'sage', content: nota('Qué quiere', 'What they want', 'Lo que persigue durante la historia.', 'What they chase through the story.') },
         { ref: 'n5', tipo: 'note', x: 355, y: 330, w: 290, h: 140, color: 'rose', content: nota('Qué teme', 'What they fear', 'Lo que le impide conseguirlo.', 'What keeps them from getting it.') },
         { ref: 'n6', tipo: 'note', x: 670, y: 330, w: 290, h: 140, color: 'mist', content: nota('Relaciones', 'Relationships', 'Quién le ayuda y quién le estorba.', 'Who helps them and who stands in the way.') },
-        { ref: 'arco', tipo: 'note', x: 40, y: 500, w: 920, h: 110, color: 'white', content: nota('Su arco', 'Their arc', 'Cómo empieza, qué le cambia y cómo acaba.', 'How they start, what changes them and how they end.') },
+        { ref: 'arco', tipo: 'note', x: 40, y: 500, w: 920, h: 110, content: nota('Su arco', 'Their arc', 'Cómo empieza, qué le cambia y cómo acaba.', 'How they start, what changes them and how they end.') },
       ],
       flechas: [],
     },

@@ -1420,4 +1420,7 @@ window.ODI_IDIOMAS.fr = {
   1415: "Changer sa carte parent…",
   1416: "Choisir sa carte parent…",
   1417: "Retirer de « {0} »",
+  1418: "Copier l’image pour une autre appli",
+  1419: "Copie l’image pour la coller hors d’Oddinote : WhatsApp, Word, Photoshop… (Ctrl+C copie la carte, à coller dans Oddinote)",
+  1420: "Copier ailleurs",
 };

@@ -1420,4 +1420,7 @@ window.ODI_IDIOMAS.it = {
   1415: "Cambia la scheda genitore…",
   1416: "Scegli la scheda genitore…",
   1417: "Togli da «{0}»",
+  1418: "Copia immagine per un’altra app",
+  1419: "Copia l’immagine per incollarla fuori da Oddinote: WhatsApp, Word, Photoshop… (Ctrl+C copia la scheda, da incollare dentro Oddinote)",
+  1420: "Copia fuori",
 };

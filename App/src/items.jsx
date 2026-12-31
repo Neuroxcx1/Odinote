@@ -77,7 +77,9 @@ function conAlfa(hex, alfa) {
 window.conAlfa = conAlfa;
 
 function nodeBg(item) {
-  if (!item.color) return 'var(--paper)';
+  // A note nobody has coloured follows the theme: white in light, dark in dark
+  // (GitHub discussion 21: new notes were a white flash in the dark theme).
+  if (!item.color) return item.type === 'note' ? 'var(--nota)' : 'var(--paper)';
   // A free color is passed through untranslated: the name table doesn't know it
   // and would return white, so the chosen color would be lost.
   if (esColorLibre(item.color)) return item.color;
